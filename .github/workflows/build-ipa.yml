@@ -68,7 +68,7 @@ jobs:
         # pre-resolve above) avoids the cold full-graph registration crash.
         run: make archive_ios_ipa
         env:
-          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages
+          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=1.0.0 CURRENT_PROJECT_VERSION=1
       - name: Write metadata
         run: |-
           INFO_PLIST=build/Swipt-iOS.xcarchive/Products/Applications/Swipt.app/Info.plist
