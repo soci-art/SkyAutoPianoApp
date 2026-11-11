@@ -269,10 +269,6 @@ final class Platform {
         return try Self.result(of: installed.value)
     }
 
-    func isSwipletCompatible(_ swiplet: RepositorySwiplet) -> Bool {
-        core.swipletCompatible(swiplet.minimumAPILevel, minimumIOSVersion: swiplet.minimumIOSVersion)
-    }
-
     private static func result(of installed: LibSwiptSwipletInstall) throws -> String {
         switch installed.errorCode {
         case LibSwiptSwipletErrorNone:

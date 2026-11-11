@@ -30,7 +30,6 @@ struct HomeView: View {
         layout
             .modifier(ErrorAlertPresenter())
             #if os(iOS)
-            .modifier(SwipletOpener())
             .background {
                 if AutomatedSetupView.isRequested, !isSettingUp {
                     Color.clear
