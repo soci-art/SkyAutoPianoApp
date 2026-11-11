@@ -167,12 +167,39 @@ final class SwipletStore {
             }
             if directories[preview.id] != nil, versions[preview.id] == preview.version {
                 discard(preview)
+                stampEditionMarkers()
                 return
             }
             try await importSwiplet(preview)
+            stampEditionMarkers()
         } catch {
             AppDirectory.logger.error("install the bundled swiplet: \(error, privacy: .public)")
         }
+    }
+
+    /// Edition markers for the bundled swiplet (spec items 16/21): the
+    /// piano page probes its data directory for these two files to
+    /// switch into app-edition behaviour. `APP_EDITION` only needs to
+    /// exist; `APP_FEED` carries the host app's own marketing version,
+    /// which the page compares against the app repo's app-update.json.
+    /// They are (re)written on every launch, after the bundled swiplet
+    /// is installed, so they track the host version across updates.
+    private func stampEditionMarkers() {
+        guard let directory = dataDirectory(of: Self.bundledID) else {
+            return
+        }
+        let fileManager = FileManager.default
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let marker = directory.appendingPathComponent("APP_EDITION")
+        if !fileManager.fileExists(atPath: marker.path) {
+            fileManager.createFile(atPath: marker.path, contents: Data())
+        }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        try? version.write(
+            to: directory.appendingPathComponent("APP_FEED"),
+            atomically: true,
+            encoding: .utf8
+        )
     }
 
     nonisolated private static func bundledSwipletFile() -> URL? {

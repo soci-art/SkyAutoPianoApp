@@ -6,6 +6,16 @@ import AppKit
 
 struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/swipt")!
+    private static let appRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoApp")!
+    private static let pluginRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoSub")!
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    private var bundleID: String {
+        Bundle.main.bundleIdentifier ?? ""
+    }
 
     var body: some View {
         Form {
@@ -38,11 +48,68 @@ struct SettingsView: View {
                 }
                 #endif
             }
-            Section("About") {
-                Link(destination: Self.sourceCode) {
-                    Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
+            // About page (spec item 20, wording approved 2026-11-11):
+            // header, project links, open-source credits, app info and
+            // the disclaimer. Every row except the app-info pair jumps
+            // somewhere. No library song counts here (spec item 21).
+            Section {
+                VStack(spacing: 6) {
+                    Image(systemName: "pianokeys")
+                        .font(.system(size: 44))
+                    Text(verbatim: "SkyAutoPiano")
+                        .font(.title3.bold())
+                    Text("Version \(appVersion)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、随机播放、变速与热门歌曲。")
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            Section("项目") {
+                Link(destination: Self.appRepository) {
+                    Label("GitHub 仓库 SkyAutoPianoApp", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 .formRowButtonStyleCompat()
+                Link(destination: Self.appRepository) {
+                    Label("仓库 GitHub 主页", systemImage: "safari")
+                }
+                .formRowButtonStyleCompat()
+                Link(destination: Self.pluginRepository) {
+                    Label("插件版（在 Swipt 里用）", systemImage: "puzzlepiece.extension")
+                }
+                .formRowButtonStyleCompat()
+            }
+            Section("开源与致谢") {
+                Link(destination: Self.sourceCode) {
+                    Label("基于 Swipt 开源代码构建", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                .formRowButtonStyleCompat()
+                NavigationLink {
+                    LicenseView()
+                } label: {
+                    Label("开源许可证 GPL-3.0", systemImage: "doc.text")
+                }
+                NavigationLink {
+                    LibrarySourceView()
+                } label: {
+                    Label("曲库来源说明", systemImage: "music.note.list")
+                }
+            }
+            Section("应用信息") {
+                LabeledContent("版本") {
+                    Text(verbatim: appVersion)
+                }
+                LabeledContent("应用标识") {
+                    Text(verbatim: bundleID)
+                }
+            }
+            Section {
+                Text("SkyAutoPiano 是独立的第三方工具，与《光遇》及其运营方无关。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
         #if os(macOS)
@@ -50,6 +117,42 @@ struct SettingsView: View {
         .unboundedFormWidth()
         #endif
         .navigationTitle("Settings")
+    }
+}
+
+/// Full GPL-3.0 text, read from the LICENSE file at the repository
+/// root (it ships inside the app resources with the source tree).
+private struct LicenseView: View {
+    private var text: String {
+        if let url = Bundle.main.url(forResource: "LICENSE", withExtension: nil),
+           let contents = try? String(contentsOf: url, encoding: .utf8) {
+            return contents
+        }
+        return "许可证全文见 GitHub 仓库根目录的 LICENSE 文件（GNU 通用公共许可证第三版）。"
+    }
+
+    var body: some View {
+        ScrollView {
+            Text(verbatim: text)
+                .font(.system(.caption, design: .monospaced))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle("GPL-3.0")
+    }
+}
+
+/// Where the built-in sheets come from and how they were converted.
+private struct LibrarySourceView: View {
+    var body: some View {
+        Form {
+            Section {
+                Text("内置曲库的曲谱来自公开的 Sky Studio 曲谱分享（GitHub 上的 SkyAutoMusic 曲谱库），均为玩家自制或转录的曲谱。")
+                Text("收录时统一转成应用的曲谱格式，只保留未加密的曲谱；歌名、作者按曲谱文件里写明的信息标注。")
+                Text("曲谱版权归原作者所有；如需撤下某首，请到 GitHub 仓库提 Issue 说明。")
+            }
+        }
+        .navigationTitle("曲库来源说明")
     }
 }
 
