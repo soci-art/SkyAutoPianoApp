@@ -36,7 +36,12 @@ jobs:
       - name: Set up React Native
         run: bun dev frameworks
       - name: Build
+        # Upstream's full workflow points xcodebuild at a fresh cloned-packages
+        # dir; without it Xcode 26.6 crashes resolving the package graph
+        # (IDEOrderedSet count mismatch) on this project.
         run: make archive_ios_ipa
+        env:
+          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages
       - name: Write metadata
         run: |-
           INFO_PLIST=build/Swipt-iOS.xcarchive/Products/Applications/Swipt.app/Info.plist
