@@ -35,16 +35,37 @@ jobs:
         run: go run ./internal/cmd/build_libswipt -target ios/arm64
       - name: Set up React Native
         run: bun dev frameworks
-      - name: Cache Swift packages
-        uses: actions/cache@v4
+      - name: Restore Swift packages cache
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/SourcePackages
           key: spm-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-
+      - name: Pre-resolve Swift packages
+        # xcodebuild crashes (IDE internal exception, 17 vs 16) when it has to
+        # register a fully cold package graph into the project model.
+        # Resolve the graph in its own invocation first (crashed or not, the
+        # checkouts land in the cloned dir), so the archive build below only
+        # syncs an already-complete graph. The crash here is expected and
+        # must not fail the job.
+        continue-on-error: true
+        run: >-
+          xcodebuild -resolvePackageDependencies
+          -project Swipt.xcodeproj -scheme Swipt
+          -clonedSourcePackagesDirPath "${{ runner.temp }}/SourcePackages"
+          || true
+      - name: List resolved packages
+        if: always()
+        run: ls "${{ runner.temp }}/SourcePackages/checkouts" || true
+      - name: Save Swift packages cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: Build
-        # Mirror upstream CI: a warm, persistent cloned-packages cache.
-        # Cold resolution makes Xcode 26.6 crash while syncing the package
-        # graph into the project model (NSMutableArray count mismatch).
+        # A pre-populated cloned-packages dir (restored cache and/or the
+        # pre-resolve above) avoids the cold full-graph registration crash.
         run: make archive_ios_ipa
         env:
           XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages
