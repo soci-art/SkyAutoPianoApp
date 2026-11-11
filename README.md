@@ -1,3 +1,24 @@
+# SkyAutoPianoApp
+
+> **本仓库是 [Swipt](https://github.com/swipt-automation/swipt) 的 fork**，用于把《光遇》自动弹琴 **SkyAutoPiano** 做成一个独立 App：在 Swipt 宿主的应用层做适配，让插件版做不到的能力（页面内试听、画中画控制等）在 App 层实现。
+>
+> **目前状态：刚 fork，构建线筹备中，尚无可用的 App。** 想现在就用的，请用插件版（见下）。
+
+## 这是什么
+
+- 上游：[swipt-automation/swipt](https://github.com/swipt-automation/swipt)（作者 nekohasekai）——通用 iOS 自动化平台，GPL-3.0。本仓库与上游保持 fork 关系，上游的版权与许可声明完整保留（见文末上游 README 原文及 LICENSE）。
+- 本仓库的改动方向（规划中）：在宿主应用层为 SkyAutoPiano 做适配，例如把曲谱在页面内合成为钢琴声试听、用画中画窗口在游戏内控制播放（暂停/继续、上一首、下一首）等；构建按独立工程从源码进行，产物为未签名 IPA、由使用者自行签名。
+- 插件版仍在维护：SkyAutoPiano 插件（运行于官方 Swipt 内）的订阅与发布已转到订阅仓库 [soci-art/SkyAutoPianoSub](https://github.com/soci-art/SkyAutoPianoSub)，本仓库不发布插件订阅。
+
+## 与上游的关系
+
+- 本仓库是衍生作品，遵循 GPL-3.0 发布；上游名称与标识的使用不代表上游作者的认可（上游许可声明中亦有此要求）。
+- 除为上述适配所做的改动外，其余代码与上游一致；问题若出在上游本体，请优先到上游仓库反馈。
+
+---
+
+# 上游 README 原文（Swipt）
+
 <p align="center">
   <img src="Swipt/Resources/AppIcon.icon/Assets/scroll.svg" alt="" width="160">
 </p>
