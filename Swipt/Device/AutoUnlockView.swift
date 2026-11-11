@@ -47,6 +47,7 @@ struct AutoUnlockView: View {
 
 struct AutoUnlockSetupView: View {
     var next: (() -> Void)? = nil
+    var deferSetup: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var passcodeType: PasscodeType? = AutoUnlockSettings.shared.passcode.isEmpty ? nil : AutoUnlockSettings.shared.passcodeType
@@ -86,6 +87,9 @@ struct AutoUnlockSetupView: View {
                 SetupSecondaryButton(title: Text("No Thanks")) {
                     settings.isSetUp = true
                     next()
+                }
+                if let deferSetup {
+                    SetupSecondaryButton(title: Text("Set Up Later"), action: deferSetup)
                 }
             } else {
                 SetupPrimaryButton(title: Text("Save")) {

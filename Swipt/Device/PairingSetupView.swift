@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct PairingSetupView: View {
     var next: (() -> Void)? = nil
+    var deferSetup: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -49,6 +50,9 @@ struct PairingSetupView: View {
                     SetupSecondaryButton(title: Text("How to Get This File")) {
                         openURL(URL(string: "https://swipt.io/\(Bundle.main.preferredLocalizations.first ?? "en")/docs/setup")!)
                     }
+                }
+                if let deferSetup {
+                    SetupSecondaryButton(title: Text("Set Up Later"), action: deferSetup)
                 }
             }
             .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.item]) { result in

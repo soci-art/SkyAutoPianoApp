@@ -25,6 +25,7 @@ struct HomeView: View {
     @State private var isProbing = false
     @State private var isSettingUp = AutomatedSetupView.isRequested
     private let developer = DeveloperSettings.shared
+    private let setupDeferral = SetupDeferral.shared
     #endif
 
     var body: some View {
@@ -55,7 +56,7 @@ struct HomeView: View {
         WithPerceptionTracking {
             if Platform.isSupported, isSettingUp {
                 AutomatedSetupView { isSettingUp = false }
-            } else if Platform.isSupported, SetupView.isNeeded {
+            } else if Platform.isSupported, SetupView.isNeeded, !setupDeferral.isDeferred {
                 SetupView()
             } else if #available(iOS 18, *) {
                 TabView(selection: $selection) {

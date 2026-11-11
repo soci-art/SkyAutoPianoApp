@@ -46103,6 +46103,22 @@
         }
       }
     },
+    "Set Up Later" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍後設定"
+          }
+        }
+      }
+    },
     "Setting Up Swipt" : {
       "localizations" : {
         "ar" : {

@@ -17,25 +17,29 @@ struct SetupView: View {
     private let pairing = PairingStore.shared
     private let device = Platform.shared.device
 
+    private func deferSetup() {
+        SetupDeferral.shared.deferSetup()
+    }
+
     var body: some View {
         WithPerceptionTracking {
             NavigationStack(path: $path) {
-                PairingSetupView { path.append(device.tunnelFound == true ? .autoUnlock : .loopback) }
+                PairingSetupView(next: { path.append(device.tunnelFound == true ? .autoUnlock : .loopback) }, deferSetup: deferSetup)
                     .navigationDestination(for: SetupStep.self) { step in
                         Group {
                             switch step {
                             case .loopback:
-                                LoopbackSetupView {
+                                LoopbackSetupView(next: {
                                     if path.last == .loopback {
                                         path.append(.autoUnlock)
                                     }
-                                }
+                                }, deferSetup: deferSetup)
                             case .autoUnlock:
-                                AutoUnlockSetupView {
+                                AutoUnlockSetupView(next: {
                                     if path.last == .autoUnlock, device.tunnelFound == false {
                                         path.append(.loopback)
                                     }
-                                }
+                                }, deferSetup: deferSetup)
                             }
                         }
                         .navigationBarBackButtonHidden(true)
@@ -81,6 +85,7 @@ struct AutomatedSetupView: View {
 
 struct LoopbackSetupView: View {
     let next: () -> Void
+    var deferSetup: (() -> Void)? = nil
 
     private static let localDevVPN = URL(string: "localdevvpn://")!
     private static let localDevVPNStore = URL(string: "https://apps.apple.com/app/id6755608044")!
@@ -106,9 +111,9 @@ struct LoopbackSetupView: View {
                 } else {
                     SetupPrimaryButton(title: Text("Get LocalDevVPN")) { openURL(Self.localDevVPNStore) }
                 }
-                SetupSecondaryButton(title: Text("More Options…")) {
-                    openURL(URL(string: "https://swipt.io/\(Bundle.main.preferredLocalizations.first ?? "en")/docs/setup")!)
-                }
+            }
+            if let deferSetup {
+                SetupSecondaryButton(title: Text("Set Up Later"), action: deferSetup)
             }
         }
         .onChangeCompat(of: scenePhase == .active, initial: true) { active in
