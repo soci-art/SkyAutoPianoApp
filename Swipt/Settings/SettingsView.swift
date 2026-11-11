@@ -28,6 +28,11 @@ struct SettingsView: View {
                 #if os(iOS)
                 if Platform.isSupported {
                     NavigationLink {
+                        TutorialSetupView(onFinish: {})
+                    } label: {
+                        Label("教程设置", systemImage: "book")
+                    }
+                    NavigationLink {
                         BackgroundView()
                     } label: {
                         Label("Background Service", systemImage: "arrow.clockwise.circle")

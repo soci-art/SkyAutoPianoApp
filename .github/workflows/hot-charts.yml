@@ -1,0 +1,49 @@
+name: Hot Charts
+
+# Spec item 19: refresh the merged hot-songs chart daily. The chart
+# file itself ships through the "charts" release (the app fetches
+# releases/latest/download/hot.json, which always resolves to the
+# newest release carrying that asset), so every run publishes a
+# fresh dated release and prunes the previous chart releases.
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  hot_charts:
+    name: Build and publish hot.json
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+      - name: Extract library index from the current package
+        run: |
+          mkdir -p /tmp/libassets && cd /tmp/libassets
+          curl -fsSL -o pkg.zip \
+            "https://github.com/soci-art/SkyAutoPianoSub/releases/latest/download/sky-piano.swiplet"
+          unzip -o -q pkg.zip "assets/library/index.json"
+          DEST="$HOME/workspace/sky-auto-piano/repository/sky-piano/assets/library"
+          mkdir -p "$DEST"
+          cp assets/library/index.json "$DEST/index.json"
+      - name: Build hot.json
+        run: python3 scripts/hot-charts/build_hot.py
+      - name: Publish chart release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="charts-$(date +%F)"
+          gh release create "$TAG" data/hot.json \
+            --title "热门榜单 $(date +%F)" \
+            --notes "四榜整合的热门歌曲榜单（App 内「热门歌曲」页的数据）。"
+          # Prune older chart releases so latest/download stays fresh
+          # and the release list stays readable.
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | grep '^charts-' | grep -v "^${TAG}$" \
+            | while read -r old; do
+                gh release delete "$old" --yes --cleanup-tag || true
+              done

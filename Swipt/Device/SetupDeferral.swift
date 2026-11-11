@@ -11,14 +11,28 @@ final class SetupDeferral {
 
     private enum Key {
         static let isDeferred = "setupDeferred"
+        static let tutorialDone = "tutorialDone"
     }
 
     var isDeferred: Bool {
         didSet { PreferenceStore.shared.set(isDeferred, for: Key.isDeferred) }
     }
 
+    /// The first-run tutorial (spec item 8) has been finished or
+    /// skipped. Until then, entering the main app routes through it
+    /// once (after the setup pages); it stays re-enterable from
+    /// Settings afterwards.
+    var tutorialDone: Bool {
+        didSet { PreferenceStore.shared.set(tutorialDone, for: Key.tutorialDone) }
+    }
+
     private init() {
         isDeferred = PreferenceStore.shared.value(Bool.self, for: Key.isDeferred) ?? false
+        tutorialDone = PreferenceStore.shared.value(Bool.self, for: Key.tutorialDone) ?? false
+    }
+
+    func markTutorialDone() {
+        tutorialDone = true
     }
 
     func deferSetup() {
