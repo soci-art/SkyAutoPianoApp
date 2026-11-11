@@ -48,11 +48,9 @@ final class ContinuedTask {
             let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: subtitle)
             request.strategy = .fail
             do {
-                if #available(iOS 27, *) {
-                    try await BGTaskScheduler.shared.submitTaskRequest(request)
-                } else {
-                    try BGTaskScheduler.shared.submit(request)
-                }
+                // Xcode 26.6's iOS 26 SDK already renamed submitTaskRequest to
+                // submit(_:); upstream's Xcode 27 SDK still has the old name.
+                try BGTaskScheduler.shared.submit(request)
             } catch {
                 Self.logger.error("Couldn't submit the background task \(identifier, privacy: .public): \(error, privacy: .public)")
             }

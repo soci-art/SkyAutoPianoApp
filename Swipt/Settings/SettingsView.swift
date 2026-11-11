@@ -34,7 +34,6 @@ struct SettingsView: View {
                             Label("More Features", systemImage: "terminal")
                         }
                         .badge(DeveloperSettings.shared.isPublishing ? Text(verbatim: "") : nil)
-                        .accessibilityValue(Text("Published"), isEnabled: DeveloperSettings.shared.isPublishing)
                     }
                 }
                 #endif
