@@ -1,3 +1,4 @@
+import Perception
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -25,6 +26,15 @@ struct SettingsView: View {
                         AutoUnlockView()
                     } label: {
                         Label("Automatic Unlock", systemImage: "lock.open")
+                    }
+                    WithPerceptionTracking {
+                        NavigationLink {
+                            DeveloperView()
+                        } label: {
+                            Label("More Features", systemImage: "terminal")
+                        }
+                        .badge(DeveloperSettings.shared.isPublishing ? Text(verbatim: "") : nil)
+                        .accessibilityValue(Text("Published"), isEnabled: DeveloperSettings.shared.isPublishing)
                     }
                 }
                 #endif

@@ -12,19 +12,17 @@ final class HomeRequest {
 }
 
 enum HomeTab: Hashable {
-    case swiplets
-    case developer
+    case home
     case settings
 }
 
 struct HomeView: View {
-    @State private var selection: HomeTab = .swiplets
+    @State private var selection: HomeTab = .home
     private let homeRequest = HomeRequest.shared
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
     @State private var isProbing = false
     @State private var isSettingUp = AutomatedSetupView.isRequested
-    private let developer = DeveloperSettings.shared
     private let setupDeferral = SetupDeferral.shared
     #endif
 
@@ -60,18 +58,11 @@ struct HomeView: View {
                 SetupView()
             } else if #available(iOS 18, *) {
                 TabView(selection: $selection) {
-                    Tab("Swiplets", systemImage: "wand.and.stars", value: HomeTab.swiplets) {
+                    Tab("Home", systemImage: "pianokeys", value: HomeTab.home) {
                         NavigationStackCompat {
                             swipletsView
                         }
                     }
-                    Tab("Developer", systemImage: "terminal", value: HomeTab.developer) {
-                        NavigationStackCompat {
-                            developerView
-                        }
-                    }
-                    .badge(isPublishing ? Text(verbatim: "") : nil)
-                    .accessibilityValue(Text("Published"), isEnabled: isPublishing)
                     Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
                         NavigationStackCompat {
                             SettingsView()
@@ -84,15 +75,8 @@ struct HomeView: View {
                     NavigationStackCompat {
                         swipletsView
                     }
-                    .tabItem { Label("Swiplets", systemImage: "wand.and.stars") }
-                    .tag(HomeTab.swiplets)
-                    NavigationStackCompat {
-                        developerView
-                    }
-                    .tabItem { Label("Developer", systemImage: "terminal") }
-                    .tag(HomeTab.developer)
-                    .badge(isPublishing ? Text(verbatim: "") : nil)
-                    .accessibilityValue(isPublishing ? Text("Published") : Text(verbatim: ""))
+                    .tabItem { Label("Home", systemImage: "pianokeys") }
+                    .tag(HomeTab.home)
                     NavigationStackCompat {
                         SettingsView()
                     }
@@ -113,10 +97,8 @@ struct HomeView: View {
         #else
         NavigationSplitView {
             List(selection: Binding(get: { selection }, set: { if let page = $0 { selection = page } })) {
-                Label("Swiplets", systemImage: "wand.and.stars")
-                    .tag(HomeTab.swiplets)
-                Label("Developer", systemImage: "terminal")
-                    .tag(HomeTab.developer)
+                Label("Home", systemImage: "pianokeys")
+                    .tag(HomeTab.home)
                 Label("Settings", systemImage: "gearshape")
                     .tag(HomeTab.settings)
             }
@@ -124,12 +106,9 @@ struct HomeView: View {
         } detail: {
             NavigationStack {
                 switch selection {
-                case .swiplets:
+                case .home:
                     ContentUnavailableView("Not Available on Mac", systemImage: "desktopcomputer")
-                        .navigationTitle("Swiplets")
-                case .developer:
-                    ContentUnavailableView("Not Available on Mac", systemImage: "desktopcomputer")
-                        .navigationTitle("Developer")
+                        .navigationTitle("Home")
                 case .settings:
                     SettingsView()
                 }
@@ -145,21 +124,8 @@ struct HomeView: View {
         if #available(iOS 17.4, *), Platform.isSupported {
             SwipletsView()
         } else {
-            PlatformUnsupportedView(title: "Swiplets")
+            PlatformUnsupportedView(title: "Home")
         }
-    }
-
-    @ViewBuilder
-    private var developerView: some View {
-        if Platform.isSupported {
-            DeveloperView()
-        } else {
-            PlatformUnsupportedView(title: "Developer")
-        }
-    }
-
-    private var isPublishing: Bool {
-        Platform.isSupported && developer.isPublishing
     }
     #endif
 }

@@ -31,7 +31,7 @@ struct DeveloperView: View {
                 Text(verbatim: "API")
             }
         }
-        .navigationTitle("Developer")
+        .navigationTitle("More Features")
     }
 }
 
