@@ -52,12 +52,12 @@ archive_ios_ipa: runtime_bundle
 altstore_icon:
 	rm -rf build/altstore
 	mkdir -p build/altstore
-	"$$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" Swipt/Resources/AppIcon.icon \
-		--export-image --output-file build/altstore/icon.png --platform iOS --rendition Default --width 568 --height 568 --scale 1 > /dev/null
+	# SkyAutoPiano: the app icon is a classic full-bleed appiconset (no .icon package),
+	# so the AltStore icon is cropped from the 1024 marketing image directly.
 	# AltStore draws icons on a white background, clipped to a circle or a height/5 corner radius
-	# (AltStore fafd76e, AltStore/Components/AppIconImageView.swift:46-65), so the transparent
-	# corners and edge highlight of the exported squircle show up as a white border.
-	sips --cropToHeightWidth 512 512 build/altstore/icon.png > /dev/null
+	# (AltStore fafd76e, AltStore/Components/AppIconImageView.swift:46-65); the source is
+	# full-bleed, so no transparent corners or edge highlight can show up as a white border.
+	sips -z 512 512 Swipt/Assets.xcassets/AppIcon.appiconset/icon-1024.png --out build/altstore/icon.png > /dev/null
 
 altstore_source: altstore_icon
 	go run ./internal/cmd/build_altstore_source

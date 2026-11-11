@@ -476,7 +476,8 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Swipt/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Swipt;
+				INFOPLIST_KEY_CFBundleDisplayName = SkyAutoPiano;
+				INFOPLIST_KEY_CFBundleName = SkyAutoPiano;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Swipt connects to developer services on this device and, if you publish its API, accepts connections on the local network.";
@@ -495,7 +496,7 @@
 					"-lresolv",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.nekohasekai.swipt;
+				PRODUCT_BUNDLE_IDENTIFIER = io.skyautopiano.app;
 				PRODUCT_MODULE_NAME = Swipt;
 				PRODUCT_NAME = Swipt;
 				PROJECT_ROOT = "$(SRCROOT)/internal/automation/runtime";
@@ -524,7 +525,8 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Swipt/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Swipt;
+				INFOPLIST_KEY_CFBundleDisplayName = SkyAutoPiano;
+				INFOPLIST_KEY_CFBundleName = SkyAutoPiano;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Swipt connects to developer services on this device and, if you publish its API, accepts connections on the local network.";
@@ -543,7 +545,7 @@
 					"-lresolv",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.nekohasekai.swipt;
+				PRODUCT_BUNDLE_IDENTIFIER = io.skyautopiano.app;
 				PRODUCT_MODULE_NAME = Swipt;
 				PRODUCT_NAME = Swipt;
 				PROJECT_ROOT = "$(SRCROOT)/internal/automation/runtime";
