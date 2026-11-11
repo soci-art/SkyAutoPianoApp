@@ -35,10 +35,16 @@ jobs:
         run: go run ./internal/cmd/build_libswipt -target ios/arm64
       - name: Set up React Native
         run: bun dev frameworks
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-
       - name: Build
-        # Upstream's full workflow points xcodebuild at a fresh cloned-packages
-        # dir; without it Xcode 26.6 crashes resolving the package graph
-        # (IDEOrderedSet count mismatch) on this project.
+        # Mirror upstream CI: a warm, persistent cloned-packages cache.
+        # Cold resolution makes Xcode 26.6 crash while syncing the package
+        # graph into the project model (NSMutableArray count mismatch).
         run: make archive_ios_ipa
         env:
           XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages
