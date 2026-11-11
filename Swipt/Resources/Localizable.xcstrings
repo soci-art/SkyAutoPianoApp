@@ -40019,6 +40019,22 @@
         }
       }
     },
+    "Preparing the built-in piano…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备内置弹琴…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備內置彈琴…"
+          }
+        }
+      }
+    },
     "Privacy & Security" : {
       "localizations" : {
         "ar" : {

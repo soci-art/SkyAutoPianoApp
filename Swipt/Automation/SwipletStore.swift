@@ -175,6 +175,55 @@ final class SwipletStore {
         Self.discard(preview.file)
     }
 
+    /// The one swiplet this app ships with (spec item 12). It is installed
+    /// through the regular open/import pipeline on first launch, and again
+    /// whenever the bundled copy's version differs from the installed one,
+    /// so its per-id data directory persists across app updates exactly
+    /// like a repository install's would.
+    nonisolated static let bundledID = "sky-piano"
+
+    @available(iOS 17.4, *)
+    func installBundledSwipletIfNeeded() async {
+        guard let file = Self.bundledSwipletFile() else {
+            AppDirectory.logger.error("the bundled swiplet is missing from the app resources")
+            return
+        }
+        do {
+            let preview = try await open(file)
+            guard preview.id == Self.bundledID else {
+                discard(preview)
+                AppDirectory.logger.error("the bundled swiplet has the unexpected id \(preview.id, privacy: .public)")
+                return
+            }
+            if directories[preview.id] != nil, versions[preview.id] == preview.version {
+                discard(preview)
+                return
+            }
+            try await importSwiplet(preview)
+        } catch {
+            AppDirectory.logger.error("install the bundled swiplet: \(error, privacy: .public)")
+        }
+    }
+
+    nonisolated private static func bundledSwipletFile() -> URL? {
+        if let file = Bundle.main.url(forResource: bundledID, withExtension: "swiplet") {
+            return file
+        }
+        // The package sits at the root of the file-system synchronized
+        // group, which maps to the bundle root; scan one level down as a
+        // fallback in case a future layout moves it into a subfolder.
+        guard let resources = Bundle.main.resourceURL,
+              let entries = try? FileManager.default.contentsOfDirectory(at: resources, includingPropertiesForKeys: nil)
+        else { return nil }
+        for entry in entries where entry.hasDirectoryPath {
+            let candidate = entry.appendingPathComponent(bundledID).appendingPathExtension("swiplet")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
     func repository(_ url: String) -> Repository? {
         repositories.first { $0.url == url }
     }

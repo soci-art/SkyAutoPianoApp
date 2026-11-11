@@ -28,6 +28,11 @@ final class AppLaunch {
         BadgeDots.install()
         if Platform.isSupported {
             Platform.shared.start()
+            if #available(iOS 17.4, *) {
+                Task { @MainActor in
+                    await SwipletStore.shared.installBundledSwipletIfNeeded()
+                }
+            }
         }
         #endif
     }

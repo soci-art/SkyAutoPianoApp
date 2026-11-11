@@ -59,9 +59,7 @@ struct HomeView: View {
             } else if #available(iOS 18, *) {
                 TabView(selection: $selection) {
                     Tab("Home", systemImage: "pianokeys", value: HomeTab.home) {
-                        NavigationStackCompat {
-                            swipletsView
-                        }
+                        homeView
                     }
                     Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
                         NavigationStackCompat {
@@ -72,11 +70,9 @@ struct HomeView: View {
                 .tabViewStyle(.sidebarAdaptable)
             } else {
                 TabView(selection: $selection) {
-                    NavigationStackCompat {
-                        swipletsView
-                    }
-                    .tabItem { Label("Home", systemImage: "pianokeys") }
-                    .tag(HomeTab.home)
+                    homeView
+                        .tabItem { Label("Home", systemImage: "pianokeys") }
+                        .tag(HomeTab.home)
                     NavigationStackCompat {
                         SettingsView()
                     }
@@ -119,10 +115,13 @@ struct HomeView: View {
     }
 
     #if os(iOS)
+    // No NavigationStackCompat around the home tab: the piano surface
+    // hosts its own navigation and must not sit inside another stack
+    // (see PianoHomeView).
     @ViewBuilder
-    private var swipletsView: some View {
+    private var homeView: some View {
         if #available(iOS 17.4, *), Platform.isSupported {
-            SwipletsView()
+            PianoHomeView()
         } else {
             PlatformUnsupportedView(title: "Home")
         }
