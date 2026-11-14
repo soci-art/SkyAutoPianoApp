@@ -6,7 +6,7 @@ on:
 jobs:
   build_ios_ipa:
     name: Build iOS (IPA)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
