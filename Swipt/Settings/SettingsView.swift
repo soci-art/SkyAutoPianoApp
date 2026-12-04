@@ -37,7 +37,6 @@ private struct SettingsRowLabel: View {
 struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/swipt")!
     private static let appRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoApp")!
-    private static let pluginRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoSub")!
 
     private let setupDeferral = SetupDeferral.shared
 
@@ -133,10 +132,6 @@ struct SettingsView: View {
                 }
                 .formRowButtonStyleCompat()
                 .formRowButtonStyleCompat()
-                Link(destination: Self.pluginRepository) {
-                    SettingsRowLabel(color: .purple, systemImage: "puzzlepiece.extension", symbolSize: 13, title: Text("插件版（在 Swipt 里用）"))
-                }
-                .formRowButtonStyleCompat()
             }
             Section("开源与致谢") {
                 Link(destination: Self.sourceCode) {
@@ -216,6 +211,15 @@ private struct AppSettingsView: View {
     @State private var language = AppLanguage.selected
     @State private var cacheSize: Int64?
     @State private var alert: AlertState?
+    @State private var isCheckingUpdate = false
+    @Environment(\.openURL) private var openURL
+
+    private var versionDisplay: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? version : "\(version)(\(build))"
+    }
 
     var body: some View {
         Form {
@@ -244,6 +248,24 @@ private struct AppSettingsView: View {
                         actions: actions
                     )
                 }
+            }
+            Section("Version") {
+                LabeledContentCompat {
+                    Text(verbatim: versionDisplay)
+                } label: {
+                    Label("Current Version", systemImage: "number")
+                }
+                Button {
+                    Task { await checkForUpdates() }
+                } label: {
+                    Label {
+                        Text(isCheckingUpdate ? String(localized: "Checking for Updates…") : String(localized: "Check for Updates"))
+                    } icon: {
+                        Image(systemName: "arrow.down.circle")
+                    }
+                }
+                .disabled(isCheckingUpdate)
+                .formRowButtonStyleCompat()
             }
             Section("Cache") {
                 LabeledContentCompat {
@@ -277,7 +299,43 @@ private struct AppSettingsView: View {
         .navigationTitle("App")
         .alert($alert)
         .task {
-            cacheSize = await Task.detached(priority: .utility) { AppDirectory.size(of: AppDirectory.caches) }.value
+            cacheSize = await Task.detached(priority: .utility) { AppDirectory.cacheSize() }.value
+        }
+    }
+
+    private func checkForUpdates() async {
+        isCheckingUpdate = true
+        let outcome = await AppUpdateChecker.shared.checkManually()
+        isCheckingUpdate = false
+        switch outcome {
+        case .update(let info):
+            alert = AlertState(
+                title: String(localized: "Update Available"),
+                message: String(
+                    format: String(localized: "A new version %@ is available. You have %@."),
+                    info.display,
+                    AppUpdateChecker.shared.currentDisplay
+                ),
+                actions: [
+                    AlertState.Action(label: String(localized: "Go to Update"), role: nil, isDefault: true) {
+                        openURL(info.pageURL)
+                    },
+                    AlertState.Action(label: String(localized: "OK"), role: .cancel) {},
+                ]
+            )
+        case .latest:
+            alert = AlertState(
+                title: String(localized: "You're Up to Date"),
+                message: String(
+                    format: String(localized: "You have the latest version (%@)."),
+                    AppUpdateChecker.shared.currentDisplay
+                )
+            )
+        case .failed:
+            alert = AlertState(
+                title: String(localized: "Update Check Failed"),
+                message: String(localized: "Couldn't reach the update source. Check your connection and try again.")
+            )
         }
     }
 
@@ -288,7 +346,7 @@ private struct AppSettingsView: View {
         } catch {
             alert = AlertState(String(localized: "Couldn’t Clear the Cache"), error: error)
         }
-        cacheSize = await Task.detached(priority: .utility) { AppDirectory.size(of: AppDirectory.caches) }.value
+        cacheSize = await Task.detached(priority: .utility) { AppDirectory.cacheSize() }.value
     }
 
     #if os(macOS)

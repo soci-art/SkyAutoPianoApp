@@ -45,9 +45,29 @@ nonisolated enum AppDirectory {
         try clearCaches()
     }
 
+    /// Everything the Settings page reports as "cache": the caches
+    /// directory (which also holds the per-swiplet cache folders and
+    /// the URL cache's on-disk store) plus this app's own temporary
+    /// directory. User data — pairing record, swiplet data folders,
+    /// settings — lives elsewhere and is never counted here.
+    static func cacheSize() -> Int64 {
+        size(of: caches) + size(of: FileManager.default.temporaryDirectory)
+    }
+
     static func clearCaches() throws {
         for item in try FileManager.default.contentsOfDirectory(at: caches, includingPropertiesForKeys: nil) {
             try FileManager.default.removeItem(at: item)
+        }
+        // The shared URL cache keeps responses in memory as well as on
+        // disk inside the caches directory above; empty both.
+        URLCache.shared.removeAllCachedResponses()
+        // The temporary directory is this app's own scratch space
+        // inside its container. Files still in use simply stay.
+        let temporary = FileManager.default.temporaryDirectory
+        if let items = try? FileManager.default.contentsOfDirectory(at: temporary, includingPropertiesForKeys: nil) {
+            for item in items {
+                try? FileManager.default.removeItem(at: item)
+            }
         }
     }
 }

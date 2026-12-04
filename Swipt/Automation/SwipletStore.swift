@@ -213,12 +213,14 @@ final class SwipletStore {
     }
 
     /// Edition markers for the bundled swiplet (spec items 16/21): the
-    /// piano page probes its data directory for these two files to
-    /// switch into app-edition behaviour. `APP_EDITION` only needs to
-    /// exist; `APP_FEED` carries the host app's own marketing version,
-    /// which the page compares against the app repo's app-update.json.
-    /// They are (re)written on every launch, after the bundled swiplet
-    /// is installed, so they track the host version across updates.
+    /// piano page probes its data directory for these files to switch
+    /// into app-edition behaviour. `APP_EDITION` only needs to exist;
+    /// `APP_FEED` carries the host app's own marketing version and
+    /// `APP_BUILD` its build number, which the page compares against
+    /// the app repo's app-update.json (same-version replacement builds
+    /// are updates too). They are (re)written on every launch, after
+    /// the bundled swiplet is installed, so they track the host
+    /// version across updates.
     private func stampEditionMarkers() {
         guard let directory = dataDirectory(of: Self.bundledID) else {
             return
@@ -232,6 +234,12 @@ final class SwipletStore {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         try? version.write(
             to: directory.appendingPathComponent("APP_FEED"),
+            atomically: true,
+            encoding: .utf8
+        )
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        try? build.write(
+            to: directory.appendingPathComponent("APP_BUILD"),
             atomically: true,
             encoding: .utf8
         )

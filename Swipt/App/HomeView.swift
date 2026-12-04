@@ -19,6 +19,8 @@ enum HomeTab: Hashable {
 struct HomeView: View {
     @State private var selection: HomeTab = .home
     private let homeRequest = HomeRequest.shared
+    @ObservedObject private var updateChecker = AppUpdateChecker.shared
+    @Environment(\.openURL) private var openURL
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
     @State private var isProbing = false
@@ -45,6 +47,44 @@ struct HomeView: View {
                 case .settings: selection = .settings
                 }
             }
+            // Automatic update reminder (1.0.1 build 2): the checker
+            // runs on launch and on each return to the foreground
+            // (throttled inside), and a found update surfaces here
+            // once per remote version+build.
+            .alert(
+                String(localized: "Update Available"),
+                isPresented: Binding(
+                    get: { updateChecker.pendingUpdate != nil },
+                    set: { if !$0 { updateChecker.pendingUpdate = nil } }
+                ),
+                presenting: updateChecker.pendingUpdate
+            ) { info in
+                Button(String(localized: "Go to Update")) {
+                    openURL(info.pageURL)
+                    updateChecker.pendingUpdate = nil
+                }
+                Button(String(localized: "Remind Me Later"), role: .cancel) {
+                    updateChecker.pendingUpdate = nil
+                }
+            } message: { info in
+                Text(String(
+                    format: String(localized: "A new version %@ is available. You have %@."),
+                    info.display,
+                    updateChecker.currentDisplay
+                ))
+            }
+            #if os(iOS)
+            .task {
+                if Platform.isSupported {
+                    await updateChecker.checkAutomatically()
+                }
+            }
+            .onChangeCompat(of: scenePhase == .active) { active in
+                if active, Platform.isSupported {
+                    Task { await updateChecker.checkAutomatically() }
+                }
+            }
+            #endif
     }
 
     @ViewBuilder

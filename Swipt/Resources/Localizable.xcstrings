@@ -42468,19 +42468,19 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "執行 Swiplet 動作"
+            "value": "執行彈琴動作"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "运行 Swiplet 操作"
+            "value": "运行弹琴操作"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "執行 Swiplet 動作"
+            "value": "執行彈琴動作"
           }
         }
       }
@@ -43684,19 +43684,19 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定 Swiplet 服務"
+            "value": "設定彈琴服務"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设置 Swiplet 服务"
+            "value": "设置弹琴服务"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定 Swiplet 服務"
+            "value": "設定彈琴服務"
           }
         }
       }
@@ -46454,19 +46454,19 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet"
+            "value": "彈琴"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet"
+            "value": "弹琴"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet"
+            "value": "彈琴"
           }
         }
       }
@@ -46758,19 +46758,19 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet 動作"
+            "value": "彈琴操作"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet 操作"
+            "value": "弹琴操作"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swiplet 動作"
+            "value": "彈琴操作"
           }
         }
       }
@@ -66591,6 +66591,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」需要更新才能在此版本的 SkyAutoPiano 中使用。"
+          }
+        }
+      }
+    },
+    "Current Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本"
+          }
+        }
+      }
+    },
+    "Check for Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测更新"
+          }
+        }
+      }
+    },
+    "Checking for Updates…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for Updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检测更新…"
+          }
+        }
+      }
+    },
+    "Update Available": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本"
+          }
+        }
+      }
+    },
+    "You're Up to Date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're Up to Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版"
+          }
+        }
+      }
+    },
+    "Update Check Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Check Failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测更新失败"
+          }
+        }
+      }
+    },
+    "Go to Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Update"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去更新"
+          }
+        }
+      }
+    },
+    "Remind Me Later": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind Me Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        }
+      }
+    },
+    "A new version %@ is available. You have %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new version %@ is available. You have %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本 %@，你现在是 %@。"
+          }
+        }
+      }
+    },
+    "You have the latest version (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have the latest version (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你现在是 %@，已经是最新版了。"
+          }
+        }
+      }
+    },
+    "Couldn't reach the update source. Check your connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the update source. Check your connection and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连不上更新源，检查一下网络再试。"
           }
         }
       }
