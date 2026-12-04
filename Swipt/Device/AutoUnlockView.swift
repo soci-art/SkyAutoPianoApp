@@ -4,7 +4,7 @@ import SwiftUI
 struct AutoUnlockView: View {
     @State private var isEditing = false
 
-    @Perception.Bindable private var settings = AutoUnlockSettings.shared
+    @Bindable private var settings = AutoUnlockSettings.shared
 
     var body: some View {
         WithPerceptionTracking {

@@ -2,7 +2,7 @@ import Perception
 import SwiftUI
 
 struct BackgroundView: View {
-    @Perception.Bindable private var settings = BackgroundSettings.shared
+    @Bindable private var settings = BackgroundSettings.shared
 
     var body: some View {
         WithPerceptionTracking {

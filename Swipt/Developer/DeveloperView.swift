@@ -60,7 +60,7 @@ private struct LocalNetworkView: View {
     @State private var localHostName = LocalHostName()
     @State private var host = ""
 
-    @Perception.Bindable private var settings = DeveloperSettings.shared
+    @Bindable private var settings = DeveloperSettings.shared
 
     var body: some View {
         WithPerceptionTracking {
@@ -122,7 +122,7 @@ private struct LocalNetworkView: View {
 }
 
 private struct CloudflareView: View {
-    @Perception.Bindable private var settings = DeveloperSettings.shared
+    @Bindable private var settings = DeveloperSettings.shared
 
     var body: some View {
         WithPerceptionTracking {
@@ -309,7 +309,7 @@ private struct CloudflareModeView: View {
 }
 
 private struct TailscaleView: View {
-    @Perception.Bindable private var settings = DeveloperSettings.shared
+    @Bindable private var settings = DeveloperSettings.shared
     @State private var host = ""
     @State private var isWorking = false
     @State private var alert: AlertState?
