@@ -429,7 +429,7 @@ struct PianoDotView: View {
             // reads a snapshot of the pairing state when it opens.
             // Both automatic actions need pairing (§2 items 19/21),
             // so both sit in this section and both grey out unpaired.
-            Section("One-Tap Add (Pairing Required)") {
+            Section {
                 Text("The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
                     .font(.subheadline)
                 PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
@@ -438,6 +438,8 @@ struct PianoDotView: View {
                 PianoBlockButton(kind: .primary, title: String(localized: "Go to AssistiveTouch Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
                     store.goToAssistive()
                 }
+            } header: {
+                Text("One-Tap Add (Pairing Required)")
             } footer: {
                 if !PairingStore.shared.isPaired {
                     Text("Pair first to use the automatic actions.")
