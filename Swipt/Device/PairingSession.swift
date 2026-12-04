@@ -17,7 +17,7 @@ final class PairingSession {
 
     let hostName: String = {
         let info = Bundle.main.localizedInfoDictionary ?? Bundle.main.infoDictionary
-        return info?["CFBundleDisplayName"] as? String ?? "Swipt"
+        return info?["CFBundleDisplayName"] as? String ?? "SkyAutoPiano"
     }()
 
     private var settingsPath: String {
@@ -104,7 +104,7 @@ final class PairingSession {
                 fail(DeviceProblem(kind: .pairing, message: error.localizedDescription))
                 return
             }
-            continuedTask?.update(title: String(localized: "Paired"), subtitle: String(localized: "Tap to return to Swipt"))
+            continuedTask?.update(title: String(localized: "Paired"), subtitle: String(localized: "Tap to return to SkyAutoPiano"))
             continuedTask?.setProgress(completed: 3, total: 3)
             finish(succeeded: true)
             state = .idle
@@ -137,7 +137,7 @@ final class PairingSession {
 
     private func backgroundTimeRanOut() {
         guard isInProgress, UIApplication.shared.applicationState == .background else { return }
-        fail(DeviceProblem(kind: .pairing, message: String(localized: "Swipt couldn’t keep waiting for Settings in the background.")))
+        fail(DeviceProblem(kind: .pairing, message: String(localized: "SkyAutoPiano couldn’t keep waiting for Settings in the background.")))
     }
 
     static func grouped(_ pin: String) -> String {
@@ -152,7 +152,7 @@ final class PairingSession {
 
     private static func publishingMessage(_ errorCode: DNSServiceErrorType) -> String {
         if errorCode == kDNSServiceErr_PolicyDenied {
-            return String(localized: "Swipt isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.")
+            return String(localized: "SkyAutoPiano isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.")
         }
         return String(localized: "Couldn’t publish the pairing service (error \(errorCode)).")
     }

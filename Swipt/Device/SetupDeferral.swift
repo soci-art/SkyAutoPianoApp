@@ -38,4 +38,10 @@ final class SetupDeferral {
     func deferSetup() {
         isDeferred = true
     }
+
+    /// Undo a deferral: the first-run gate in HomeView takes over
+    /// again and walks the user through the remaining setup.
+    func resumeSetup() {
+        isDeferred = false
+    }
 }

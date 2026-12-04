@@ -26,10 +26,10 @@ from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-INDEX = os.path.join(
-    os.path.expanduser("~/workspace/sky-auto-piano"),
-    "repository", "sky-piano", "assets", "library", "index.json",
-)
+# The workflow extracts the library index from the current plugin
+# package and points LIBRARY_INDEX at it; a local run falls back to a
+# copy placed next to this script. (No machine-specific paths.)
+INDEX = os.environ.get("LIBRARY_INDEX") or os.path.join(HERE, "index.json")
 OUT = os.path.join(REPO, "data", "hot.json")
 UA = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
 

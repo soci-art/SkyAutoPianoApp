@@ -114,7 +114,7 @@ final class DeveloperSettings {
         isLocalNetworkEnabled = publishesLocalNetwork || store.value(Bool.self, for: Key.localNetworkEnabled) ?? false
         let storedPort = store.value(Int.self, for: Key.localPort)
         localPort = storedPort ?? Int.random(in: 10000...49151)
-        localAuthenticates = store.value(Bool.self, for: Key.localAuthenticates) ?? false
+        localAuthenticates = store.value(Bool.self, for: Key.localAuthenticates) ?? true
         isCloudflareEnabled = store.value(Bool.self, for: Key.cloudflareEnabled) ?? false
         cloudflarePath = store.value(String.self, for: Key.cloudflarePath) ?? "/"
         cloudflareMode = store.value(Int32.self, for: Key.cloudflareMode).flatMap(CloudflareMode.init(rawValue:)) ?? .quickTunnel

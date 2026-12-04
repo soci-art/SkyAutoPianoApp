@@ -3,6 +3,9 @@ name: Build IPA
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build_ios_ipa:
     name: Build iOS (IPA)
@@ -16,6 +19,9 @@ jobs:
         run: ls -d /Applications/Xcode*.app
       - name: Select Xcode
         run: .github/select_xcode.sh
+      - name: Get Xcode version
+        id: xcode
+        run: echo "version=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
@@ -39,8 +45,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/SourcePackages
-          key: spm-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-
+          key: spm-${{ steps.xcode.outputs.version }}-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ steps.xcode.outputs.version }}-
       - name: Pre-resolve Swift packages
         # xcodebuild crashes (IDE internal exception, 17 vs 16) when it has to
         # register a fully cold package graph into the project model.
@@ -57,29 +63,38 @@ jobs:
       - name: List resolved packages
         if: always()
         run: ls "${{ runner.temp }}/SourcePackages/checkouts" || true
+      - name: Verify resolved packages
+        # Only a complete checkout set may enter the cache: a partial
+        # resolve saved under an immutable key would poison every
+        # later build (audit fix).
+        run: |
+          test -d "${{ runner.temp }}/SourcePackages/checkouts"
+          test -n "$(ls -A "${{ runner.temp }}/SourcePackages/checkouts")"
       - name: Save Swift packages cache
-        if: always()
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/SourcePackages
-          key: spm-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: spm-${{ steps.xcode.outputs.version }}-${{ hashFiles('Swipt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: Build
         # A pre-populated cloned-packages dir (restored cache and/or the
         # pre-resolve above) avoids the cold full-graph registration crash.
         run: make archive_ios_ipa
         env:
-          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=1.1.0 CURRENT_PROJECT_VERSION=1
+          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=1.0.1 CURRENT_PROJECT_VERSION=1
       - name: Write metadata
         run: |-
           INFO_PLIST=build/Swipt-iOS.xcarchive/Products/Applications/Swipt.app/Info.plist
           VERSION=$(plutil -extract CFBundleShortVersionString raw "$INFO_PLIST")
           BUILD=$(plutil -extract CFBundleVersion raw "$INFO_PLIST")
           printf '{"version":"%s","build":%s}\n' "$VERSION" "$BUILD" > build/metadata.json
+          printf '{"version": "%s"}\n' "$VERSION" > build/app-update.json
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: Swipt-iOS-IPA
+          name: SkyAutoPiano-iOS-IPA
           path: |-
             build/Swipt.ipa
             build/metadata.json
+            build/app-update.json
+            build/Swipt-iOS.xcarchive/dSYMs
           if-no-files-found: error

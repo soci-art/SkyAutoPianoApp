@@ -39,6 +39,8 @@ struct SettingsView: View {
     private static let appRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoApp")!
     private static let pluginRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoSub")!
 
+    private let setupDeferral = SetupDeferral.shared
+
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }
@@ -57,6 +59,20 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            #if os(iOS)
+            if SetupView.isNeeded {
+                // Deferred first-run setup stays reachable here
+                // (audit fix): tapping clears the deferral and the
+                // HomeView gate walks through pairing/VPN again.
+                Section {
+                    Button {
+                        setupDeferral.resumeSetup()
+                    } label: {
+                        SettingsRowLabel(color: .blue, systemImage: "link.badge.plus", title: Text("继续完成设置（配对与连接）"))
+                    }
+                }
+            }
+            #endif
             Section {
                 NavigationLink {
                     AppSettingsView()
@@ -116,9 +132,6 @@ struct SettingsView: View {
                     SettingsRowLabel(color: Color(white: 0.22), systemImage: "chevron.left.forwardslash.chevron.right", symbolSize: 11, title: Text("GitHub 仓库 SkyAutoPianoApp"))
                 }
                 .formRowButtonStyleCompat()
-                Link(destination: Self.appRepository) {
-                    SettingsRowLabel(color: .blue, systemImage: "safari", title: Text("仓库 GitHub 主页"))
-                }
                 .formRowButtonStyleCompat()
                 Link(destination: Self.pluginRepository) {
                     SettingsRowLabel(color: .purple, systemImage: "puzzlepiece.extension", symbolSize: 13, title: Text("插件版（在 Swipt 里用）"))
@@ -254,14 +267,6 @@ private struct AppSettingsView: View {
                     .formRowButtonStyleCompat()
                 }
             }
-            #if os(iOS)
-            Section("Tips") {
-                Button {} label: {
-                    Label("Show Tips", systemImage: "lightbulb")
-                }
-                .disabled(true)
-            }
-            #endif
         }
         #if os(macOS)
         .formStyle(.grouped)

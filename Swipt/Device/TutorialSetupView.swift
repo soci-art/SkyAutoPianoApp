@@ -71,14 +71,6 @@ struct TutorialSetupView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button {
-                        SetupDeferral.shared.markTutorialDone()
-                        onFinish()
-                    } label: {
-                        Text("跳过")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
                 }
             }
             .navigationTitle("教程设置")

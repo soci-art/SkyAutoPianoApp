@@ -23,7 +23,6 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var isProbing = false
     @State private var isSettingUp = AutomatedSetupView.isRequested
-    @State private var showTutorial = false
     private let setupDeferral = SetupDeferral.shared
     #endif
 
@@ -56,14 +55,12 @@ struct HomeView: View {
                 AutomatedSetupView { isSettingUp = false }
             } else if Platform.isSupported, SetupView.isNeeded, !setupDeferral.isDeferred {
                 SetupView()
-            } else if showTutorial || (Platform.isSupported && !setupDeferral.tutorialDone) {
+            } else if Platform.isSupported && !setupDeferral.tutorialDone {
                 // Spec item 8: VPN/setup pages first, then the
-                // tutorial (skippable), then the main app. The flag
-                // also lets Settings re-enter it any time.
+                // tutorial (skippable), then the main app. It stays
+                // re-enterable from Settings at any time.
                 NavigationStackCompat {
-                    TutorialSetupView {
-                        showTutorial = false
-                    }
+                    TutorialSetupView {}
                 }
             } else if #available(iOS 18, *) {
                 TabView(selection: $selection) {

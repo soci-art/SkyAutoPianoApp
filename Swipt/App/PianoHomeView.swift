@@ -21,11 +21,26 @@ struct PianoHomeView: View {
                 if let entry = swiplets.interfaces[SwipletStore.bundledID] {
                     SwipletInterface(name: SwipletStore.bundledID, entry: entry)
                 } else {
-                    ContentUnavailableViewCompat {
-                        Label("SkyAutoPiano", systemImage: "pianokeys")
-                    } description: {
-                        Text("Preparing the built-in piano…")
+                    VStack(spacing: 16) {
+                        ContentUnavailableViewCompat {
+                            Label("SkyAutoPiano", systemImage: "pianokeys")
+                        } description: {
+                            Text("Preparing the built-in piano…")
+                        }
+                        // If the first-launch install failed, the page
+                        // must not sit here forever with no way out.
+                        Text(verbatim: "如果长时间停在这一步，点重试；还是不行就重启应用。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button {
+                            Task { await swiplets.installBundledSwipletIfNeeded() }
+                        } label: {
+                            Text(verbatim: "重试")
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
+                    .padding()
                 }
             }
             .onAppear {

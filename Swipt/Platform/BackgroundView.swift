@@ -10,7 +10,7 @@ struct BackgroundView: View {
                 Section {
                     Toggle("Enabled", isOn: $settings.isEnabled)
                 } footer: {
-                    Text("Swipt needs to stay running in the background to keep automating this device.")
+                    Text("SkyAutoPiano needs to stay running in the background to keep automating this device.")
                 }
                 if settings.isEnabled {
                     Section("Keep Running With") {

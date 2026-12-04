@@ -147,13 +147,29 @@ final class SwipletStore {
 
     /// The one swiplet this app ships with (spec item 12). It is installed
     /// through the regular open/import pipeline on first launch, and again
-    /// whenever the bundled copy's version differs from the installed one,
-    /// so its per-id data directory persists across app updates exactly
-    /// like a repository install's would.
+    /// whenever the bundled copy is NEWER than the installed one, so its
+    /// per-id data directory persists across app updates exactly like a
+    /// repository install's would.
     nonisolated static let bundledID = "sky-piano"
 
+    private var bundledInstallTask: Task<Void, Never>?
+
+    /// Concurrent callers (app launch + the home tab) share one
+    /// in-flight install instead of racing two imports (audit fix).
     @available(iOS 17.4, *)
     func installBundledSwipletIfNeeded() async {
+        if let task = bundledInstallTask {
+            await task.value
+            return
+        }
+        let task = Task { await self.performBundledInstall() }
+        bundledInstallTask = task
+        await task.value
+        bundledInstallTask = nil
+    }
+
+    @available(iOS 17.4, *)
+    private func performBundledInstall() async {
         guard let file = Self.bundledSwipletFile() else {
             AppDirectory.logger.error("the bundled swiplet is missing from the app resources")
             return
@@ -165,7 +181,11 @@ final class SwipletStore {
                 AppDirectory.logger.error("the bundled swiplet has the unexpected id \(preview.id, privacy: .public)")
                 return
             }
-            if directories[preview.id] != nil, versions[preview.id] == preview.version {
+            // Only a newer bundled copy replaces the installed one:
+            // sideloading an older app build later must not silently
+            // downgrade the piano along with it (audit fix).
+            if directories[preview.id] != nil, let installed = versions[preview.id],
+               !Self.version(installed, isLessThan: preview.version) {
                 discard(preview)
                 stampEditionMarkers()
                 return
@@ -173,8 +193,23 @@ final class SwipletStore {
             try await importSwiplet(preview)
             stampEditionMarkers()
         } catch {
+            // An intact installed copy still deserves its edition
+            // markers for this launch even when the install failed.
+            stampEditionMarkers()
             AppDirectory.logger.error("install the bundled swiplet: \(error, privacy: .public)")
         }
+    }
+
+    /// Dotted-numeric version compare ("0.4.1" is not less than "0.4.0").
+    nonisolated static func version(_ a: String, isLessThan b: String) -> Bool {
+        let pa = a.split(separator: ".").map { Int($0) ?? 0 }
+        let pb = b.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0 ..< max(pa.count, pb.count) {
+            let x = i < pa.count ? pa[i] : 0
+            let y = i < pb.count ? pb[i] : 0
+            if x != y { return x < y }
+        }
+        return false
     }
 
     /// Edition markers for the bundled swiplet (spec items 16/21): the
@@ -289,7 +324,7 @@ nonisolated struct SwipletPreview: Identifiable, Sendable {
 
 nonisolated struct SwiptOutdatedError: LocalizedError, RecoverableError {
     var errorDescription: String? {
-        String(localized: "This swiplet requires a newer version of Swipt.")
+        String(localized: "This swiplet requires a newer version of SkyAutoPiano.")
     }
 
     var recoveryOptions: [String] {

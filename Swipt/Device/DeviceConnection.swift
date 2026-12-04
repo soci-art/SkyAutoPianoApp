@@ -62,10 +62,10 @@ final class DeviceConnection {
 
     var unavailableReason: String? {
         if !pairing.isPaired {
-            return String(localized: "Pair this device in Swipt first.")
+            return String(localized: "Pair this device in SkyAutoPiano first.")
         }
         if usesCellular {
-            return String(localized: "Swipt only stops working on cellular data, due to Apple’s restrictions on developer services.")
+            return String(localized: "SkyAutoPiano only stops working on cellular data, due to Apple’s restrictions on developer services.")
         }
         if autoUnlock.problem != nil {
             return String(localized: "Check Settings › Automatic Unlock.")

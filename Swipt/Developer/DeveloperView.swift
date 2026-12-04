@@ -11,21 +11,21 @@ struct DeveloperView: View {
                 NavigationLink {
                     LocalNetworkView()
                 } label: {
-                    PublishRow(icon: "wifi", title: Text("Local Network"), description: Text("Provides the Swipt API and MCP to the local network."))
+                    PublishRow(icon: "wifi", title: Text("Local Network"), description: Text("Provides the SkyAutoPiano API and MCP to the local network."))
                 }
                 NavigationLink {
                     CloudflareView()
                 } label: {
                     PublishRow(
                         icon: "cloud", title: Text(verbatim: "Cloudflare"),
-                        description: Text("Securely provides the Swipt API and MCP to the internet through Cloudflare."))
+                        description: Text("Securely provides the SkyAutoPiano API and MCP to the internet through Cloudflare."))
                 }
                 NavigationLink {
                     TailscaleView()
                 } label: {
                     PublishRow(
                         icon: "point.3.connected.trianglepath.dotted", title: Text(verbatim: "Tailscale"),
-                        description: Text("Provides the Swipt API and MCP to your Tailscale network."))
+                        description: Text("Provides the SkyAutoPiano API and MCP to your Tailscale network."))
                 }
             } header: {
                 Text(verbatim: "API")
@@ -94,7 +94,7 @@ private struct LocalNetworkView: View {
                     let selected = hosts.contains(host) ? host : hosts[0]
                     let address = "\(selected):\(settings.localPort)"
                     let token = settings.localAuthenticates ? settings.localToken : nil
-                    UsageSection(title: Text(verbatim: "Swipt API")) {
+                    UsageSection(title: Text(verbatim: "SkyAutoPiano API")) {
                         Picker("Host", selection: Binding(get: { selected }, set: { host = $0 })) {
                             ForEach(hosts, id: \.self) { host in
                                 Text(verbatim: host).tag(host)
@@ -165,7 +165,7 @@ private struct CloudflareView: View {
                 let hostname = settings.cloudflarePublicHostname
                 if !hostname.isEmpty {
                     let address = { (revealed: Bool) in "\(maskedHost(hostname, revealed: revealed))\(settings.cloudflarePathPrefix)" }
-                    UsageSection(title: Text(verbatim: "Swipt API")) {
+                    UsageSection(title: Text(verbatim: "SkyAutoPiano API")) {
                     } items: { revealed in
                         apiUsage(scheme: "https", address: address(revealed), token: settings.cloudflareToken, revealed: revealed)
                     }
@@ -372,7 +372,7 @@ private struct TailscaleView: View {
                     if !hosts.isEmpty {
                         let selected = hosts.contains(host) ? host : hosts[0]
                         let token = settings.tailscaleAuthenticates ? settings.tailscaleToken : nil
-                        UsageSection(title: Text(verbatim: "Swipt API")) {
+                        UsageSection(title: Text(verbatim: "SkyAutoPiano API")) {
                             Picker("Host", selection: Binding(get: { selected }, set: { host = $0 })) {
                                 ForEach(hosts, id: \.self) { host in
                                     Text(verbatim: host).tag(host)
@@ -443,7 +443,7 @@ private func apiUsage(scheme: String, address: String, token: String?, revealed:
     let url = apiURL(scheme: scheme, address: address, token: token, revealed: revealed)
     return [
         UsageItem(label: String(localized: "URL"), text: url),
-        UsageItem(label: "Swipt CLI", text: "swipt device add \(url)"),
+        UsageItem(label: "SkyAutoPiano CLI", text: "swipt device add \(url)"),
     ]
 }
 

@@ -65,7 +65,7 @@ struct AutomatedSetupView: View {
     let finished: () -> Void
 
     var body: some View {
-        SetupPage("gearshape.2", Text("Setting Up Swipt")) {
+        SetupPage("gearshape.2", Text("Setting Up SkyAutoPiano")) {
             ProgressView()
                 .controlSize(.large)
         } actions: {
@@ -101,8 +101,8 @@ struct LoopbackSetupView: View {
             device.usesCellular ? "antenna.radiowaves.left.and.right.slash" : "network",
             device.usesCellular ? Text("Unsupported Network") : Text("Loopback VPN"),
             description: device.usesCellular
-                ? Text("Swipt only stops working on cellular data, due to Apple’s restrictions on developer services.")
-                : Text("Swipt needs a loopback VPN to connect to developer services.")
+                ? Text("SkyAutoPiano only stops working on cellular data, due to Apple’s restrictions on developer services.")
+                : Text("SkyAutoPiano needs a loopback VPN to connect to developer services.")
         ) {
         } actions: {
             if !device.usesCellular {

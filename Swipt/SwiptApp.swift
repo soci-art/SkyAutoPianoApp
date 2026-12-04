@@ -50,7 +50,7 @@ struct SwiptApp: App {
             HomeView()
         }
         #else
-        Window(Text(verbatim: "Swipt"), id: "home") {
+        Window(Text(verbatim: "SkyAutoPiano"), id: "home") {
             HomeView()
         }
         .defaultSize(width: 900, height: 560)

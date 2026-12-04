@@ -159,7 +159,7 @@ final class Platform {
                 } catch {
                     let message = error.localizedDescription
                     DispatchQueue.main.async {
-                        ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Start Swipt"), errorMessage: message))
+                        ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Start SkyAutoPiano"), errorMessage: message))
                     }
                 }
             }
@@ -404,7 +404,7 @@ final class Platform {
     }
 
     private func apiFailed(_ message: String) {
-        ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Publish the Swipt API"), errorMessage: message))
+        ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Publish the SkyAutoPiano API"), errorMessage: message))
     }
 
     private var apiOptions: LibSwiptAPIOptions? {

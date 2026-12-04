@@ -1,10 +1,10 @@
 name: Hot Charts
 
 # Spec item 19: refresh the merged hot-songs chart daily. The chart
-# file itself ships through the "charts" release (the app fetches
-# releases/latest/download/hot.json, which always resolves to the
-# newest release carrying that asset), so every run publishes a
-# fresh dated release and prunes the previous chart releases.
+# ships through ONE rolling release (tag "charts") that is updated
+# in place, so it never competes with the app releases for the
+# "latest release" pointer (audit fix); the app resolves the chart
+# release by its tag prefix through the releases API.
 
 on:
   schedule:
@@ -13,6 +13,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: hot-charts
+  cancel-in-progress: false
 
 jobs:
   hot_charts:
@@ -23,27 +27,31 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
       - name: Extract library index from the current package
         run: |
-          mkdir -p /tmp/libassets && cd /tmp/libassets
+          mkdir -p .chart-index && cd .chart-index
           curl -fsSL -o pkg.zip \
             "https://github.com/soci-art/SkyAutoPianoSub/releases/latest/download/sky-piano.swiplet"
           unzip -o -q pkg.zip "assets/library/index.json"
-          DEST="$HOME/workspace/sky-auto-piano/repository/sky-piano/assets/library"
-          mkdir -p "$DEST"
-          cp assets/library/index.json "$DEST/index.json"
+          mv assets/library/index.json index.json
       - name: Build hot.json
+        env:
+          LIBRARY_INDEX: ${{ github.workspace }}/.chart-index/index.json
         run: python3 scripts/hot-charts/build_hot.py
       - name: Publish chart release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="charts-$(date +%F)"
-          gh release create "$TAG" data/hot.json \
-            --title "热门榜单 $(date +%F)" \
-            --notes "四榜整合的热门歌曲榜单（App 内「热门歌曲」页的数据）。"
-          # Prune older chart releases so latest/download stays fresh
-          # and the release list stays readable.
+          # Create the rolling release once, then update it in place.
+          if ! gh release view charts >/dev/null 2>&1; then
+            gh release create charts \
+              --title "热门榜单 $(date +%F)" \
+              --notes "四榜整合的热门歌曲榜单（App 内「热门歌曲」页的数据），每天更新。"
+          fi
+          gh release upload charts data/hot.json --clobber
+          gh release edit charts --title "热门榜单 $(date +%F)"
+          # Remove the old dated chart releases: the rolling release
+          # supersedes them.
           gh release list --limit 100 --json tagName --jq '.[].tagName' \
-            | grep '^charts-' | grep -v "^${TAG}$" \
+            | grep '^charts-' \
             | while read -r old; do
                 gh release delete "$old" --yes --cleanup-tag || true
               done
