@@ -4,6 +4,36 @@ import SwiftUI
 import AppKit
 #endif
 
+/// Settings-app style row icon: a coloured rounded square with a
+/// white symbol (0.4.0 design pass, matching the piano pages).
+private struct SettingsIcon: View {
+    let color: Color
+    let systemImage: String
+    var size: CGFloat = 15
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+}
+
+private struct SettingsRowLabel: View {
+    let color: Color
+    let systemImage: String
+    var symbolSize: CGFloat = 15
+    let title: Text
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsIcon(color: color, systemImage: systemImage, size: symbolSize)
+            title
+        }
+    }
+}
+
 struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/swipt")!
     private static let appRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoApp")!
@@ -11,6 +41,14 @@ struct SettingsView: View {
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    private var appBuild: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+    }
+
+    private var versionDisplay: String {
+        appBuild.isEmpty ? appVersion : "\(appVersion)(\(appBuild))"
     }
 
     private var bundleID: String {
@@ -23,30 +61,30 @@ struct SettingsView: View {
                 NavigationLink {
                     AppSettingsView()
                 } label: {
-                    Label("App", systemImage: "app")
+                    SettingsRowLabel(color: .gray, systemImage: "app", title: Text("App"))
                 }
                 #if os(iOS)
                 if Platform.isSupported {
                     NavigationLink {
                         TutorialSetupView(onFinish: {})
                     } label: {
-                        Label("教程设置", systemImage: "book")
+                        SettingsRowLabel(color: .blue, systemImage: "book", title: Text("教程设置"))
                     }
                     NavigationLink {
                         BackgroundView()
                     } label: {
-                        Label("Background Service", systemImage: "arrow.clockwise.circle")
+                        SettingsRowLabel(color: .green, systemImage: "arrow.clockwise.circle", symbolSize: 13, title: Text("Background Service"))
                     }
                     NavigationLink {
                         AutoUnlockView()
                     } label: {
-                        Label("Automatic Unlock", systemImage: "lock.open")
+                        SettingsRowLabel(color: .orange, systemImage: "lock.open", title: Text("Automatic Unlock"))
                     }
                     WithPerceptionTracking {
                         NavigationLink {
                             DeveloperView()
                         } label: {
-                            Label("More Features", systemImage: "terminal")
+                            SettingsRowLabel(color: .purple, systemImage: "terminal", title: Text("More Features"))
                         }
                         .badge(DeveloperSettings.shared.isPublishing ? Text(verbatim: "") : nil)
                     }
@@ -63,7 +101,7 @@ struct SettingsView: View {
                         .font(.system(size: 44))
                     Text(verbatim: "SkyAutoPiano")
                         .font(.title3.bold())
-                    Text("Version \(appVersion)")
+                    Text(verbatim: versionDisplay)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、随机播放、变速与热门歌曲。")
@@ -75,37 +113,37 @@ struct SettingsView: View {
             }
             Section("项目") {
                 Link(destination: Self.appRepository) {
-                    Label("GitHub 仓库 SkyAutoPianoApp", systemImage: "chevron.left.forwardslash.chevron.right")
+                    SettingsRowLabel(color: Color(white: 0.22), systemImage: "chevron.left.forwardslash.chevron.right", symbolSize: 11, title: Text("GitHub 仓库 SkyAutoPianoApp"))
                 }
                 .formRowButtonStyleCompat()
                 Link(destination: Self.appRepository) {
-                    Label("仓库 GitHub 主页", systemImage: "safari")
+                    SettingsRowLabel(color: .blue, systemImage: "safari", title: Text("仓库 GitHub 主页"))
                 }
                 .formRowButtonStyleCompat()
                 Link(destination: Self.pluginRepository) {
-                    Label("插件版（在 Swipt 里用）", systemImage: "puzzlepiece.extension")
+                    SettingsRowLabel(color: .purple, systemImage: "puzzlepiece.extension", symbolSize: 13, title: Text("插件版（在 Swipt 里用）"))
                 }
                 .formRowButtonStyleCompat()
             }
             Section("开源与致谢") {
                 Link(destination: Self.sourceCode) {
-                    Label("基于 Swipt 开源代码构建", systemImage: "chevron.left.forwardslash.chevron.right")
+                    SettingsRowLabel(color: .teal, systemImage: "chevron.left.forwardslash.chevron.right", symbolSize: 11, title: Text("基于 Swipt 开源代码构建"))
                 }
                 .formRowButtonStyleCompat()
                 NavigationLink {
                     LicenseView()
                 } label: {
-                    Label("开源许可证 GPL-3.0", systemImage: "doc.text")
+                    SettingsRowLabel(color: .gray, systemImage: "doc.text", title: Text("开源许可证 GPL-3.0"))
                 }
                 NavigationLink {
                     LibrarySourceView()
                 } label: {
-                    Label("曲库来源说明", systemImage: "music.note.list")
+                    SettingsRowLabel(color: .orange, systemImage: "music.note.list", symbolSize: 13, title: Text("曲库来源说明"))
                 }
             }
             Section("应用信息") {
                 LabeledContent("版本") {
-                    Text(verbatim: appVersion)
+                    Text(verbatim: versionDisplay)
                 }
                 LabeledContent("应用标识") {
                     Text(verbatim: bundleID)
