@@ -59,6 +59,7 @@
 			membershipExceptions = (
 				Info.plist,
 				Resources/DeveloperDiskImage,
+				Resources/PianoSamples,
 			);
 			target = 5C0000000000000000000502 /* Swipt macOS */;
 		};
@@ -73,6 +74,7 @@
 			);
 			explicitFolders = (
 				Resources/DeveloperDiskImage,
+				Resources/PianoSamples,
 			);
 			path = Swipt;
 			sourceTree = "<group>";

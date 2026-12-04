@@ -1,0 +1,639 @@
+import Foundation
+import LibSwipt
+import SwiftUI
+import UIKit
+
+/// Wire shapes for the bundled piano engine's actions and files.
+/// The JSON contract is the one the embedded page has always used:
+/// inputs are `JSON.stringify(value ?? null)`, outputs are the JSON
+/// encoding of the action's return value (see the runtime's `call`).
+struct PianoCalibration: Codable, Equatable {
+    var x0: Double
+    var y0: Double
+    var dx: Double
+    var dy: Double
+
+    var summary: String {
+        "\(Int(x0.rounded()))/\(Int(y0.rounded()))/\(Int(dx.rounded()))/\(Int(dy.rounded()))"
+    }
+}
+
+struct PianoStatusView: Decodable {
+    var state: String
+    var song: String
+    var queueIndex: Int
+    var queueTotal: Int
+    var notesPlayed: Int
+    var speed: Double
+    var feedVersion: String?
+    var heartbeatAge: Double?
+    var calibrated: Bool
+    var calText: String
+    var log: [String]
+}
+
+/// The status file the resident service writes (storage.ts
+/// PlayerStatus). The native layer only reads it.
+struct PianoPlayerStatus: Decodable, Equatable {
+    var state: String = "idle"
+    var song: String = ""
+    var queueIndex: Int = 0
+    var queueTotal: Int = 0
+    var notesPlayed: Int = 0
+    var speed: Double = 1
+    var lastCmd: String = ""
+    var heartbeat: Double = 0
+    var log: [String] = []
+}
+
+struct PianoSongEntry: Decodable, Identifiable {
+    var id: String
+    var name: String
+    var meta: String
+    var section: String?
+}
+
+struct PianoSongList: Decodable {
+    var total: Int
+    var entries: [PianoSongEntry]
+    var libtotal: Int?
+}
+
+struct PianoQueueEntry: Decodable, Equatable {
+    var name: String
+    var meta: String
+}
+
+struct PianoQueueView: Decodable, Equatable {
+    var entries: [PianoQueueEntry] = []
+    var state: String = "idle"
+    var song: String = ""
+    var mode: String = "normal"
+}
+
+struct PianoRecognizeResult: Decodable {
+    var text: String
+    var fit: PianoCalibration?
+}
+
+struct PianoHotRow: Equatable, Codable {
+    var name: String
+    var meta: String
+    var bid: Int
+}
+
+/// Native bridge to the bundled piano engine (NATIVE-PLAN §1): every
+/// command and query goes through `Platform.callAction` with the app
+/// caller, playback state is read straight from the service's status
+/// file, and the service itself is switched on by the host — the UI
+/// has no service switch and no "loading" placeholder.
+@available(iOS 17.4, *)
+@MainActor
+final class PianoStore: ObservableObject {
+    static let shared = PianoStore()
+
+    static let pipEnabledKey = "piano.pipEnabled"
+    static let autoSwipeKey = "piano.autoSwipeBanner"
+    private static let hotCacheKey = "piano.hotCache"
+    private static let dndShownKey = "piano.dndReminderShown"
+
+    @Published private(set) var player = PianoPlayerStatus()
+    @Published private(set) var statusView: PianoStatusView?
+    @Published private(set) var speed: Double = 1
+    @Published private(set) var queue = PianoQueueView()
+    @Published private(set) var mineTotal = 0
+    @Published private(set) var hotDate: String?
+    @Published private(set) var hotRows: [PianoHotRow] = []
+    @Published private(set) var serviceFailed = false
+    @Published private(set) var vpnInstalled = false
+    @Published var report: AlertState?
+    @Published var recognizeText: String?
+    @Published var pendingFit: PianoCalibration?
+    @Published private(set) var dndReminderPending = false
+    @Published private(set) var isBusy = false
+
+    /// Picture-in-picture switch: UserDefaults is the only source of
+    /// truth (§2 item 16 memory spec) — the display value is read
+    /// from there and written straight back, never reset by reloads.
+    @Published var pipEnabled: Bool = UserDefaults.standard.bool(forKey: PianoStore.pipEnabledKey) {
+        didSet { UserDefaults.standard.set(pipEnabled, forKey: Self.pipEnabledKey) }
+    }
+
+    /// "Swipe the banner away and resume": UserDefaults is the
+    /// source, the engine's settings.json is a write-through copy
+    /// (§2 memory spec at the end of §2).
+    @Published private(set) var autoSwipe: Bool = UserDefaults.standard.bool(forKey: PianoStore.autoSwipeKey)
+
+    private var started = false
+    private var pollingTask: Task<Void, Never>?
+    private var watchSource: DispatchSourceFileSystemObject?
+    private var watchFD: Int32 = -1
+    private var seenLogLines: [String] = []
+
+    private init() {
+        // First frame: paint from the last status file the service
+        // left behind, so the home page never opens on a blank
+        // "reading" state (§3).
+        if let status = Self.readPlayerStatus() {
+            player = status
+            seenLogLines = status.log
+        }
+        if let view = Self.readQueueFile() {
+            queue = view
+        }
+        loadHotCache()
+    }
+
+    // MARK: - Lifecycle
+
+    /// Called when the native home appears: installs the bundled
+    /// engine if needed, switches its service on unconditionally
+    /// (§3), aligns the remembered settings and starts watching the
+    /// status file.
+    func start() async {
+        refreshVPNInstalled()
+        if !started {
+            started = true
+            await SwipletStore.shared.installBundledSwipletIfNeeded()
+            await ensureServiceEnabled()
+            await alignAutoSwipe()
+            await refreshStatusView()
+            await refreshQueue()
+            await refreshMineTotal()
+            PreviewStore.shared.loadDataIfNeeded()
+        }
+        startWatching()
+    }
+
+    func stop() {
+        pollingTask?.cancel()
+        pollingTask = nil
+        stopWatching()
+    }
+
+    func refreshVPNInstalled() {
+        if let url = URL(string: "localdevvpn://") {
+            vpnInstalled = UIApplication.shared.canOpenURL(url)
+        }
+    }
+
+    private func ensureServiceEnabled() async {
+        let id = SwipletStore.bundledID
+        guard SwipletStore.shared.directories[id] != nil else { return }
+        if !SwipletStore.shared.service(of: id).enabled {
+            try? await SwipletStore.shared.setServiceEnabled(id, true)
+        }
+    }
+
+    // MARK: - Status file
+
+    private static func statusFileURL() -> URL? {
+        SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID)?
+            .appendingPathComponent("status.json")
+    }
+
+    private static func readPlayerStatus() -> PianoPlayerStatus? {
+        guard let url = statusFileURL(),
+              let data = try? Data(contentsOf: url),
+              let status = try? JSONDecoder().decode(PianoPlayerStatus.self, from: data) else {
+            return nil
+        }
+        return status
+    }
+
+    private static func readQueueFile() -> PianoQueueView? {
+        guard let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID) else { return nil }
+        struct FileEntry: Decodable {
+            var name: String
+            var notes: [Int]?
+            var noteCount: Int?
+        }
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("queue.json")),
+              let entries = try? JSONDecoder().decode([FileEntry].self, from: data) else {
+            return nil
+        }
+        var mode = "normal"
+        if let modeData = try? Data(contentsOf: directory.appendingPathComponent("queuemode.json")),
+           let object = try? JSONSerialization.jsonObject(with: modeData) as? [String: Any],
+           let value = object["mode"] as? String {
+            mode = value
+        }
+        return PianoQueueView(
+            entries: entries.map { PianoQueueEntry(name: $0.name, meta: "\($0.noteCount ?? ($0.notes?.count ?? 0) / 2) 音") },
+            mode: mode)
+    }
+
+    private func startWatching() {
+        if pollingTask == nil {
+            pollingTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    self?.pollStatusFile()
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+            }
+        }
+        guard watchSource == nil,
+              let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID) else { return }
+        let fd = open(directory.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        watchFD = fd
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+        source.setEventHandler { [weak self] in
+            self?.pollStatusFile()
+        }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        watchSource = source
+    }
+
+    private func stopWatching() {
+        watchSource?.cancel()
+        watchSource = nil
+        watchFD = -1
+    }
+
+    private func pollStatusFile() {
+        if let status = Self.readPlayerStatus(), status != player {
+            let oldLog = player.log
+            player = status
+            checkLogForReminders(oldLog: oldLog, newLog: status.log)
+        }
+        // The fault banner (§3) shows only when the heartbeat has
+        // gone stale *and* the core reports the service as failed.
+        let service = SwipletStore.shared.service(of: SwipletStore.bundledID)
+        let heartbeatAge = player.heartbeat > 0 ? Date().timeIntervalSince1970 * 1000 - player.heartbeat : 0
+        serviceFailed = service.enabled && service.status == .failed && heartbeatAge > 30_000
+    }
+
+    /// Spec item 26 / §2 item 18: the engine leaves the one-time
+    /// Focus-mode reminder as a recognizable line in the status log;
+    /// the native layer turns it into a native alert, once.
+    private func checkLogForReminders(oldLog: [String], newLog: [String]) {
+        guard !UserDefaults.standard.bool(forKey: Self.dndShownKey) else { return }
+        let fresh = newLog.filter { !oldLog.contains($0) }
+        if fresh.contains(where: { $0.contains("先开专注模式") }) {
+            dndReminderPending = true
+        }
+    }
+
+    func dismissDNDReminder() {
+        dndReminderPending = false
+        UserDefaults.standard.set(true, forKey: Self.dndShownKey)
+    }
+
+    // MARK: - Action bridge
+
+    private func callRaw(_ action: String, inputJSON: String) async throws -> String {
+        try await Platform.shared.callAction(
+            SwipletStore.bundledID, action: action, input: inputJSON,
+            caller: LibSwiptCallerApp, dialogs: .app)
+    }
+
+    private static func encode<T: Encodable>(_ value: T) -> String {
+        guard let data = try? JSONEncoder().encode(value), let text = String(data: data, encoding: .utf8) else {
+            return "null"
+        }
+        return text
+    }
+
+    private static func decodeString(_ output: String) -> String {
+        if let value = try? JSONDecoder().decode(String.self, from: Data(output.utf8)) {
+            return value
+        }
+        return output
+    }
+
+    private static func decode<T: Decodable>(_ type: T.Type, from output: String) -> T? {
+        try? JSONDecoder().decode(type, from: Data(output.utf8))
+    }
+
+    /// A report (plain-text) action with no input.
+    private func callReport(_ action: String) async throws -> String {
+        Self.decodeString(try await callRaw(action, inputJSON: "null"))
+    }
+
+    /// A report action with a string input.
+    private func callReport(_ action: String, input: String) async throws -> String {
+        Self.decodeString(try await callRaw(action, inputJSON: Self.encode(input)))
+    }
+
+    /// Runs a tap-and-wait action and reports its text (or its
+    /// failure) as a dialog, following the standing result-feedback
+    /// rule. Silent actions use the dedicated methods below instead.
+    func run(_ title: String, _ body: @escaping () async throws -> String?) {
+        guard !isBusy else { return }
+        isBusy = true
+        Task {
+            defer { isBusy = false }
+            do {
+                if let message = try await body(), !message.isEmpty {
+                    report = AlertState(title: title, message: message)
+                }
+            } catch {
+                report = AlertState(title, error: error)
+            }
+        }
+    }
+
+    // MARK: - Status / calibration (low frequency)
+
+    func refreshStatusView() async {
+        guard let output = try? await callRaw("status", inputJSON: "null"),
+              let view = Self.decode(PianoStatusView.self, from: output) else { return }
+        statusView = view
+        speed = view.speed
+    }
+
+    var calibrated: Bool { statusView?.calibrated ?? false }
+    var calText: String { statusView?.calText ?? "" }
+
+    /// Recognition results land in a sheet (§2 item 4/5): the text,
+    /// the fitted positions when there are any, and Save / Discard.
+    func recognize() {
+        guard !isBusy else { return }
+        isBusy = true
+        Task {
+            defer { isBusy = false }
+            do {
+                let output = try await callRaw("recognize", inputJSON: "null")
+                guard let result = Self.decode(PianoRecognizeResult.self, from: output) else {
+                    report = AlertState(
+                        title: String(localized: "Recognize Key Positions"),
+                        message: String(localized: "Recognition failed and returned nothing. Go back to the game, make sure all 15 keys are fully on screen, then try again."))
+                    return
+                }
+                pendingFit = result.fit
+                recognizeText = result.text
+            } catch {
+                report = AlertState(String(localized: "Recognize Key Positions"), error: error)
+            }
+        }
+    }
+
+    func savePendingCalibration() {
+        guard let fit = pendingFit else { return }
+        recognizeText = nil
+        run(String(localized: "Save Calibration")) {
+            let message = Self.decodeString(try await self.callRaw("savecal", inputJSON: Self.encode(fit)))
+            self.pendingFit = nil
+            await self.refreshStatusView()
+            return message
+        }
+    }
+
+    func discardPendingCalibration() {
+        pendingFit = nil
+        recognizeText = nil
+        report = AlertState(
+            title: String(localized: "Recognize Key Positions"),
+            message: String(localized: "The recognition result was discarded; the positions were not changed."))
+    }
+
+    // MARK: - Transport (silent on success, §2 item 13/15 pattern)
+
+    func playOrPauseResume() {
+        Task {
+            do {
+                switch player.state {
+                case "playing", "paused":
+                    _ = try await callReport("pauseresume")
+                default:
+                    _ = try await callReport("play")
+                }
+                pollStatusFile()
+            } catch {
+                report = AlertState(String(localized: "Playback"), error: error)
+            }
+        }
+    }
+
+    func next() {
+        Task {
+            do {
+                _ = try await callReport("next")
+                pollStatusFile()
+            } catch {
+                report = AlertState(String(localized: "Next Song"), error: error)
+            }
+        }
+    }
+
+    func stopPlayback() {
+        Task {
+            do {
+                _ = try await callReport("stop")
+                pollStatusFile()
+            } catch {
+                report = AlertState(String(localized: "Stop"), error: error)
+            }
+        }
+    }
+
+    func shufflePlay() {
+        run(String(localized: "Shuffle Play")) {
+            let message = try await self.callReport("shuffleplay")
+            await self.refreshQueue()
+            return message
+        }
+    }
+
+    // MARK: - Speed
+
+    func setSpeed(_ value: Double) {
+        let clamped = min(2, max(0.5, (value * 20).rounded() / 20))
+        Task {
+            do {
+                _ = try await callReport("setspeed", input: String(format: "%.2f", clamped))
+                speed = clamped
+            } catch {
+                report = AlertState(String(localized: "Speed"), error: error)
+            }
+        }
+    }
+
+    // MARK: - Import
+
+    func importFromClipboard() {
+        run(String(localized: "Clipboard Import")) {
+            let message = try await self.callReport("clipboard")
+            await self.refreshMineTotal()
+            return message
+        }
+    }
+
+    func importFromFile() {
+        run(String(localized: "File Import")) {
+            let message = try await self.callReport("pickfile")
+            await self.refreshMineTotal()
+            return message
+        }
+    }
+
+    // MARK: - Queue
+
+    func refreshQueue() async {
+        guard let output = try? await callRaw("queueview", inputJSON: "null"),
+              let view = Self.decode(PianoQueueView.self, from: output) else { return }
+        queue = view
+    }
+
+    func addToQueue(id: String) {
+        Task {
+            do {
+                let message = try await callReport("queueadd", input: id)
+                // Adding stays quiet on success (the queue entry row
+                // shows the new count); failures surface as a dialog.
+                if message.contains("没找到") || message.contains("读不出来") {
+                    report = AlertState(title: String(localized: "Play Queue"), message: message)
+                }
+                await refreshQueue()
+            } catch {
+                report = AlertState(String(localized: "Play Queue"), error: error)
+            }
+        }
+    }
+
+    func removeFromQueue(at index: Int) {
+        Task {
+            guard let output = try? await callRaw("queueremove", inputJSON: Self.encode(index)),
+                  let view = Self.decode(PianoQueueView.self, from: output) else { return }
+            queue = view
+        }
+    }
+
+    func moveInQueue(from: Int, to destination: Int) {
+        // SwiftUI's onMove destination counts positions before the
+        // removal; the engine's queuemove wants the final index.
+        let target = destination > from ? destination - 1 : destination
+        guard target != from else { return }
+        struct Move: Encodable { var from: Int; var to: Int }
+        Task {
+            guard let output = try? await callRaw("queuemove", inputJSON: Self.encode(Move(from: from, to: target))),
+                  let view = Self.decode(PianoQueueView.self, from: output) else { return }
+            queue = view
+        }
+    }
+
+    func clearQueue() {
+        Task {
+            guard let output = try? await callRaw("queueclear", inputJSON: "null"),
+                  let view = Self.decode(PianoQueueView.self, from: output) else { return }
+            queue = view
+            report = AlertState(
+                title: String(localized: "Clear Play Queue"),
+                message: String(localized: "Play Queue Cleared"))
+        }
+    }
+
+    // MARK: - Libraries
+
+    func refreshMineTotal() async {
+        struct Search: Encodable { var query: String; var limit: Int }
+        guard let output = try? await callRaw("listmine", inputJSON: Self.encode(Search(query: "", limit: 1))),
+              let list = Self.decode(PianoSongList.self, from: output) else { return }
+        mineTotal = list.total
+    }
+
+    func fetchMine() async -> [PianoSongEntry] {
+        struct Search: Encodable { var query: String; var limit: Int }
+        guard let output = try? await callRaw("listmine", inputJSON: Self.encode(Search(query: "", limit: 100_000))),
+              let list = Self.decode(PianoSongList.self, from: output) else { return [] }
+        mineTotal = list.total
+        return list.entries
+    }
+
+    func deleteMine(id: String) async -> [PianoSongEntry] {
+        guard let output = try? await callRaw("deletemine", inputJSON: Self.encode(id)),
+              let list = Self.decode(PianoSongList.self, from: output) else { return [] }
+        mineTotal = list.total
+        return list.entries
+    }
+
+    // MARK: - Hot chart
+
+    private struct HotCache: Codable {
+        var date: String
+        var rows: [PianoHotRow]
+    }
+
+    private func loadHotCache() {
+        guard let data = UserDefaults.standard.data(forKey: Self.hotCacheKey),
+              let cache = try? JSONDecoder().decode(HotCache.self, from: data) else { return }
+        hotDate = cache.date
+        hotRows = cache.rows
+    }
+
+    /// fetchhot answers with a text protocol: the chart date on the
+    /// first line, then one tab-separated row per song
+    /// (rank, name, meta, library id) — the same parse the page did.
+    func refreshHot() async {
+        guard let payload = try? await callReport("fetchhot"), !payload.isEmpty else { return }
+        let lines = payload.split(separator: "\n", omittingEmptySubsequences: false)
+        guard let first = lines.first else { return }
+        var rows: [PianoHotRow] = []
+        for line in lines.dropFirst() {
+            let parts = line.split(separator: "\t")
+            guard parts.count == 4, let bid = Int(parts[3]) else { continue }
+            rows.append(PianoHotRow(name: String(parts[1]), meta: String(parts[2]), bid: bid))
+        }
+        guard !rows.isEmpty else { return }
+        hotDate = String(first)
+        hotRows = rows
+        if let data = try? JSONEncoder().encode(HotCache(date: String(first), rows: rows)) {
+            UserDefaults.standard.set(data, forKey: Self.hotCacheKey)
+        }
+    }
+
+    // MARK: - Anti-mistouch memory (§2 memory spec)
+
+    func setAutoSwipe(_ on: Bool) {
+        autoSwipe = on
+        UserDefaults.standard.set(on, forKey: Self.autoSwipeKey)
+        Task {
+            _ = try? await callReport("setautoswipe", input: on ? "on" : "off")
+        }
+    }
+
+    /// Startup alignment: UserDefaults is the source, the engine's
+    /// settings.json is the copy. If the preference was never set on
+    /// the native side, adopt the engine's current value once so an
+    /// existing choice survives the move; afterwards the engine never
+    /// writes back over the user's choice.
+    private func alignAutoSwipe() async {
+        guard let engineValue = try? await callReport("getautoswipe") else { return }
+        let engineOn = engineValue == "on"
+        if UserDefaults.standard.object(forKey: Self.autoSwipeKey) == nil {
+            autoSwipe = engineOn
+            UserDefaults.standard.set(engineOn, forKey: Self.autoSwipeKey)
+            return
+        }
+        if engineOn != autoSwipe {
+            _ = try? await callReport("setautoswipe", input: autoSwipe ? "on" : "off")
+        }
+    }
+
+    // MARK: - Assistive dot (staging pages; full page is batch 3)
+
+    func addShortcut(_ which: String) {
+        run(String(localized: "Add Shortcut")) {
+            try await self.callReport("addshortcut", input: which)
+        }
+    }
+
+    func addAllShortcuts() {
+        run(String(localized: "Auto-Add")) {
+            var messages: [String] = []
+            for which in ["pauseresume", "next", "stop"] {
+                let message = try await self.callReport("addshortcut", input: which)
+                if !message.isEmpty { messages.append(message) }
+            }
+            return messages.joined(separator: "；")
+        }
+    }
+
+    func goToAssistive() {
+        run(String(localized: "Auto Setup")) {
+            try await self.callReport("gotoassistive")
+        }
+    }
+}

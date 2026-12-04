@@ -13,9 +13,9 @@ import SwiftUI
 /// - Not paired: the manual path - plain-language instructions with
 ///   the exact settings paths, nothing automatic.
 ///
-/// The whole tutorial is skippable and stays re-enterable from
-/// Settings; finishing or skipping marks it done so it gates the
-/// first launch only once.
+/// The tutorial no longer gates the first launch (the whole setup
+/// gate was removed, NATIVE-PLAN §5): it is simply a page that stays
+/// re-enterable from Settings.
 struct TutorialSetupView: View {
     var onFinish: () -> Void
 
@@ -64,7 +64,6 @@ struct TutorialSetupView: View {
 
                 Section {
                     Button {
-                        SetupDeferral.shared.markTutorialDone()
                         onFinish()
                     } label: {
                         Text("开始使用")

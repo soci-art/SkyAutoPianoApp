@@ -1,14 +1,11 @@
 import Perception
 import SwiftUI
 
-/// The home tab *is* the piano (spec item 12): the bundled swiplet's
-/// interface is embedded directly as the tab's root view rather than being
-/// reached through a list. The surface is deliberately neither pushed nor
-/// presented — pushing a view that hosts its own NavigationStack onto
-/// another NavigationStack hangs the main thread on iOS 27.2 (see
-/// SwipletPresentation), and the modal route stays reserved for
-/// notification deep links. As a tab root the surface avoids both paths;
-/// its own in-page navigation lives entirely inside the surface.
+/// The home tab *is* the piano (spec item 12). Since the full
+/// native pass (NATIVE-PLAN §5) the tab renders the native
+/// PianoRootView; the bundled package is still installed on first
+/// launch — it carries the engine (extension + service) — but its
+/// embedded interface is no longer presented anywhere in the app.
 /// While the first-launch bundled install is still running, a placeholder
 /// stands in; the install is kicked off from AppLaunch and retried here.
 @available(iOS 17.4, *)
@@ -18,8 +15,8 @@ struct PianoHomeView: View {
     var body: some View {
         WithPerceptionTracking {
             Group {
-                if let entry = swiplets.interfaces[SwipletStore.bundledID] {
-                    SwipletInterface(name: SwipletStore.bundledID, entry: entry)
+                if swiplets.interfaces[SwipletStore.bundledID] != nil {
+                    PianoRootView()
                 } else {
                     VStack(spacing: 16) {
                         ContentUnavailableViewCompat {

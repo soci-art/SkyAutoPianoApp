@@ -1,0 +1,601 @@
+import SwiftUI
+
+/// Pages the native home pushes. The four library pages are simple
+/// native lists over the same data sources in this batch; batch 2
+/// fleshes them out (batch-1 staging decision, see NATIVE-PLAN §6).
+enum PianoPage: Hashable {
+    case builtin
+    case hot
+    case mine
+    case queue
+    case dot
+    case tutorial
+}
+
+/// A big filled block button, the redesign's one button shape:
+/// primary blue, secondary dark gray, danger red; the whole block is
+/// the tap target and presses scale to 0.96 (§4 motion spec).
+struct PianoBlockButton: View {
+    enum Kind {
+        case primary
+        case secondary
+        case danger
+    }
+
+    let kind: Kind
+    let title: String
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(PianoPressButtonStyle())
+        .disabled(disabled)
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private var background: Color {
+        switch kind {
+        case .primary: .blue
+        case .secondary: Color(white: 0.17)
+        case .danger: .red
+        }
+    }
+}
+
+struct PianoPressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// A library entry row: coloured glyph square, title, gray value.
+struct PianoEntryRow: View {
+    let glyph: String
+    let color: Color
+    let title: String
+    var value: String?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(verbatim: glyph)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(verbatim: title)
+            Spacer()
+            if let value {
+                Text(verbatim: value)
+                    .foregroundStyle(.secondary)
+            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.tertiary)
+        }
+    }
+}
+
+/// The native piano home (NATIVE-PLAN §2): preview card, connection
+/// status, calibration, import, library entries, playback, speed,
+/// picture-in-picture, anti-mistouch, and the dot / tutorial entries.
+/// No service switch, no version line, no refresh button, no log.
+@available(iOS 17.4, *)
+struct PianoRootView: View {
+    @ObservedObject private var store = PianoStore.shared
+    @ObservedObject private var preview = PreviewStore.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var clearAlert: AlertState?
+    @State private var pipAlert: AlertState?
+
+    var body: some View {
+        NavigationStackCompat {
+            List {
+                if store.serviceFailed {
+                    Section {
+                        Label(String(localized: "The piano service ran into a problem. Restarting the app may fix it."), systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                previewSection
+                connectionSection
+                calibrationSection
+                importSection
+                librarySection
+                playbackSection
+                speedSection
+                pipSection
+                antiMistouchSection
+                entriesSection
+                Section {
+                    // Breathing room so the floating tab bar never
+                    // covers the last rows.
+                    Color.clear.frame(height: 60)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
+            .navigationTitle(Text(verbatim: "SkyAutoPiano"))
+            .navigationDestination(for: PianoPage.self) { page in
+                switch page {
+                case .builtin: PianoBuiltinListView()
+                case .hot: PianoHotListView()
+                case .mine: PianoMineListView()
+                case .queue: PianoQueueListView()
+                case .dot: PianoDotView()
+                case .tutorial: PianoTutorialView()
+                }
+            }
+        }
+        .alert($store.report)
+        .alert($clearAlert)
+        .alert($pipAlert)
+        .alert(
+            String(localized: "Before You Play"),
+            isPresented: Binding(
+                get: { store.dndReminderPending },
+                set: { if !$0 { store.dismissDNDReminder() } }
+            )
+        ) {
+            Button(String(localized: "OK"), role: .cancel) { store.dismissDNDReminder() }
+        } message: {
+            Text("Turn on Focus (Do Not Disturb) before playing, so notification banners cannot cover the keys and make you tap out of the game.")
+        }
+        .sheet(isPresented: Binding(
+            get: { store.recognizeText != nil },
+            set: { if !$0 { store.recognizeText = nil } }
+        )) {
+            recognizeSheet
+        }
+        .onAppear {
+            Task { await store.start() }
+        }
+        .onDisappear {
+            store.stop()
+        }
+        .onChangeCompat(of: scenePhase == .active) { active in
+            if active {
+                store.refreshVPNInstalled()
+            }
+        }
+    }
+
+    // MARK: - Preview card (§2 item 3, §4)
+
+    private var previewSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Preview")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(.blue, in: Capsule())
+                    Spacer()
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: preview.current?.title ?? "")
+                            .font(.title3.weight(.bold))
+                            .lineLimit(2)
+                        Text(verbatim: previewSubtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Button {
+                        preview.toggle()
+                    } label: {
+                        Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 62, height: 62)
+                            .background(.blue, in: Circle())
+                    }
+                    .buttonStyle(PianoPressButtonStyle())
+                    .disabled(preview.current == nil)
+                }
+                keyGrid
+                progressBar
+                if preview.current == nil {
+                    Text("Tap the preview button beside a song in the library to preview it here.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        }
+    }
+
+    private var previewSubtitle: String {
+        guard let song = preview.current else { return "" }
+        var parts: [String] = []
+        if !song.author.isEmpty { parts.append(song.author) }
+        if song.noteCount > 0 { parts.append("\(song.noteCount) 音") }
+        parts.append(timeText(song.durationMs))
+        return parts.joined(separator: " · ")
+    }
+
+    private var keyGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+            ForEach(0 ..< 15, id: \.self) { key in
+                let light = preview.keyLights[key]
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(light > 0 ? Color.blue.opacity(0.35 + 0.65 * light) : Color(white: 0.16))
+                        .shadow(color: light >= 1 ? .blue.opacity(0.8) : .clear, radius: 8)
+                    Text(verbatim: "\(key + 1)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(light > 0 ? .white : .secondary)
+                }
+                .frame(height: 46)
+            }
+        }
+    }
+
+    private var progressBar: some View {
+        let duration = max(1, preview.current?.durationMs ?? 0)
+        let fraction = min(1, max(0, preview.positionMs / Double(duration)))
+        return VStack(spacing: 6) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(white: 0.22))
+                    Capsule().fill(Color.blue)
+                        .frame(width: proxy.size.width * fraction)
+                }
+            }
+            .frame(height: 5)
+            HStack {
+                Text(verbatim: timeText(Int(preview.positionMs)))
+                Spacer()
+                Text(verbatim: timeText(preview.current?.durationMs ?? 0))
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func timeText(_ ms: Int) -> String {
+        let total = max(0, ms / 1000)
+        return "\(total / 60):\(String(format: "%02d", total % 60))"
+    }
+
+    // MARK: - Connection (§2 item 27: status only, no buttons)
+
+    private var connectionSection: some View {
+        Section("Connection") {
+            // One tracked row per WithPerceptionTracking: it is an
+            // opaque view, so wrapping two rows would collapse them
+            // into a single cell.
+            WithPerceptionTracking {
+                let device = Platform.shared.device
+                HStack(spacing: 10) {
+                    Circle().fill(vpnColor(device.tunnelFound)).frame(width: 10, height: 10)
+                    Text(verbatim: "LocalDevVPN")
+                    Spacer()
+                    Text(verbatim: vpnText(device.tunnelFound))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            WithPerceptionTracking {
+                let pairing = PairingStore.shared
+                HStack(spacing: 10) {
+                    Circle().fill(pairing.isPaired ? Color.green : Color.orange).frame(width: 10, height: 10)
+                    Text("Pairing File")
+                    Spacer()
+                    Text(verbatim: pairingText(pairing))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func vpnColor(_ found: Bool?) -> Color {
+        switch found {
+        case true: .green
+        case false: store.vpnInstalled ? .orange : .gray
+        case nil: .gray
+        }
+    }
+
+    private func vpnText(_ found: Bool?) -> String {
+        switch found {
+        case true: String(localized: "Connected")
+        case false: store.vpnInstalled ? String(localized: "Not Connected") : String(localized: "Not Installed")
+        case nil: String(localized: "Checking…")
+        }
+    }
+
+    private func pairingText(_ pairing: PairingStore) -> String {
+        guard pairing.isPaired else { return String(localized: "Not Paired") }
+        let name = pairing.device?.name ?? ""
+        return name.isEmpty ? String(localized: "Paired") : "\(String(localized: "Paired")) · \(name)"
+    }
+
+    // MARK: - Calibration (§2 items 4–6)
+
+    private var calibrationSection: some View {
+        Section("Key Calibration") {
+            HStack(spacing: 10) {
+                Circle().fill(store.calibrated ? Color.green : Color.orange).frame(width: 10, height: 10)
+                Text("Calibration Status")
+                Spacer()
+                Text(verbatim: store.calibrated
+                    ? String(format: String(localized: "Calibrated · %@"), store.calText)
+                    : String(localized: "Not Recognized (Default Positions in Use)"))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if !store.calibrated {
+                Text("Recognize once before playing for the first time.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            PianoBlockButton(kind: .primary, title: String(localized: "Recognize Key Positions"), disabled: store.isBusy) {
+                store.recognize()
+            }
+        }
+    }
+
+    private var recognizeSheet: some View {
+        NavigationStackCompat {
+            Form {
+                Section {
+                    Text(verbatim: store.recognizeText ?? "")
+                }
+                if let fit = store.pendingFit {
+                    Section {
+                        LabeledContentCompat {
+                            Text(verbatim: fit.summary)
+                        } label: {
+                            Text("Coordinates")
+                        }
+                        Button {
+                            store.savePendingCalibration()
+                        } label: {
+                            Text("Save the Recognized Positions")
+                                .fontWeight(.semibold)
+                        }
+                        Button(role: .destructive) {
+                            store.discardPendingCalibration()
+                        } label: {
+                            Text("Discard This Recognition")
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Recognition Result")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "OK")) {
+                        store.recognizeText = nil
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    // MARK: - Import (§2 items 7–8)
+
+    private var importSection: some View {
+        Section("Import Sheets") {
+            PianoBlockButton(kind: .primary, title: String(localized: "Import from Clipboard (Sky Studio JSON)"), disabled: store.isBusy) {
+                store.importFromClipboard()
+            }
+            PianoBlockButton(kind: .secondary, title: String(localized: "Import from a Local File"), disabled: store.isBusy) {
+                store.importFromFile()
+            }
+        }
+    }
+
+    // MARK: - Library entries (§2 items 9–11, 14)
+
+    private var librarySection: some View {
+        Section("Library") {
+            NavigationLink(value: PianoPage.builtin) {
+                PianoEntryRow(glyph: "乐", color: .blue, title: String(localized: "Built-in Library"))
+            }
+            NavigationLink(value: PianoPage.hot) {
+                PianoEntryRow(glyph: "热", color: Color(red: 1, green: 0.22, blue: 0.37), title: String(localized: "Hot Songs"))
+            }
+            NavigationLink(value: PianoPage.mine) {
+                PianoEntryRow(
+                    glyph: "我", color: Color(red: 0.75, green: 0.35, blue: 0.95),
+                    title: String(localized: "My Library"),
+                    value: String(format: String(localized: "%lld Songs"), store.mineTotal))
+            }
+            PianoBlockButton(kind: .primary, title: String(localized: "Shuffle Play"), disabled: store.isBusy) {
+                store.shufflePlay()
+            }
+        }
+    }
+
+    // MARK: - Playback (§2 items 2, 12, 13)
+
+    private var playbackSection: some View {
+        Section("Playback") {
+            HStack(spacing: 10) {
+                Circle().fill(gameDotColor).frame(width: 10, height: 10)
+                Text(verbatim: gameStatusText)
+                    .lineLimit(2)
+            }
+            NavigationLink(value: PianoPage.queue) {
+                PianoEntryRow(
+                    glyph: "列", color: .green, title: String(localized: "Play Queue"),
+                    value: queueEntryValue)
+            }
+            PianoBlockButton(kind: .primary, title: transportTitle) {
+                store.playOrPauseResume()
+            }
+            HStack(spacing: 12) {
+                PianoBlockButton(kind: .secondary, title: String(localized: "Next Song"), disabled: !isActivePlayback) {
+                    store.next()
+                }
+                PianoBlockButton(kind: .secondary, title: String(localized: "Stop"), disabled: !isActivePlayback) {
+                    store.stopPlayback()
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            PianoBlockButton(kind: .danger, title: String(localized: "Clear Play Queue"), disabled: store.queue.entries.isEmpty) {
+                clearAlert = AlertState(
+                    title: String(localized: "Clear Play Queue"),
+                    message: String(localized: "Clear the Play Queue?"),
+                    actions: [
+                        AlertState.Action(label: String(localized: "Cancel"), role: .cancel) {},
+                        AlertState.Action(label: String(localized: "Clear Play Queue"), role: .destructive) {
+                            store.clearQueue()
+                        },
+                    ])
+            }
+        }
+    }
+
+    private var isActivePlayback: Bool {
+        store.player.state == "playing" || store.player.state == "paused"
+    }
+
+    private var transportTitle: String {
+        switch store.player.state {
+        case "playing": String(localized: "Pause")
+        case "paused": String(localized: "Resume")
+        default: String(localized: "Start Playing")
+        }
+    }
+
+    private var gameDotColor: Color {
+        switch store.player.state {
+        case "playing": .green
+        case "paused": .orange
+        default: .gray
+        }
+    }
+
+    private var gameStatusText: String {
+        let player = store.player
+        switch player.state {
+        case "playing", "paused":
+            let head = player.state == "playing"
+                ? String(localized: "Playing in the Game")
+                : String(localized: "Paused")
+            return "\(head) · 《\(player.song)》 · \(String(format: String(localized: "Song %lld of %lld"), player.queueIndex, player.queueTotal))"
+        default:
+            return String(localized: "Not Playing")
+        }
+    }
+
+    private var queueEntryValue: String {
+        if isActivePlayback {
+            return String(localized: "Now Playing")
+        }
+        if store.queue.mode == "shuffle" {
+            return String(localized: "Random Queue")
+        }
+        return String(format: String(localized: "%lld Songs"), store.queue.entries.count)
+    }
+
+    // MARK: - Speed (§2 item 15)
+
+    private var speedSection: some View {
+        Section("Speed") {
+            Picker("", selection: speedSegment) {
+                Text("Slow 0.8×").tag(0 as Int?)
+                Text("Normal Speed 1.0×").tag(1 as Int?)
+                Text("Fast 1.25×").tag(2 as Int?)
+            }
+            .pickerStyle(.segmented)
+            Stepper(value: speedBinding, in: 0.5 ... 2.0, step: 0.05) {
+                Text(verbatim: "\(String(localized: "Custom Speed")) \(String(format: "%.2f", store.speed))×")
+            }
+            Text("Speed takes effect from the next song.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var speedSegment: Binding<Int?> {
+        Binding(
+            get: {
+                switch store.speed {
+                case 0.8: 0
+                case 1: 1
+                case 1.25: 2
+                default: nil
+                }
+            },
+            set: { index in
+                if let index {
+                    store.setSpeed([0.8, 1.0, 1.25][index])
+                }
+            })
+    }
+
+    private var speedBinding: Binding<Double> {
+        Binding(get: { store.speed }, set: { store.setSpeed($0) })
+    }
+
+    // MARK: - Picture in picture (§2 item 16, remembered)
+
+    private var pipSection: some View {
+        Section("Picture in Picture") {
+            Text("When you switch to the game while playing, a small floating window keeps the song name, progress and next song in a corner of the screen. The switch is here ahead of time; tapping it explains the current state.")
+                .font(.subheadline)
+            Toggle(isOn: $store.pipEnabled) {
+                Text(verbatim: String(localized: "Picture in Picture"))
+            }
+            .onChangeCompat(of: store.pipEnabled) { on in
+                    if on {
+                        pipAlert = AlertState(
+                            title: String(localized: "Picture in Picture"),
+                            message: String(localized: "Picture in Picture is still experimental. This will be noted in the update notes when it is ready."))
+                    }
+                }
+        }
+    }
+
+    // MARK: - Anti-mistouch (§2 item 17, remembered)
+
+    private var antiMistouchSection: some View {
+        Section("Notification Anti-Mistouch") {
+            Text("If a notification banner arrives or you leave the game while playing, playback pauses at once so nothing is tapped by mistake. The first time you start playing, you will be reminded to turn on Focus mode (once only).")
+                .font(.subheadline)
+            Toggle(isOn: Binding(get: { store.autoSwipe }, set: { store.setAutoSwipe($0) })) {
+                Text(verbatim: String(localized: "Swipe the Banner Away and Resume"))
+            }
+        }
+    }
+
+    // MARK: - Dot / tutorial entries (§2 items 19–22)
+
+    private var entriesSection: some View {
+        Section {
+            NavigationLink(value: PianoPage.dot) {
+                PianoEntryRow(glyph: "点", color: .orange, title: String(localized: "Assistive Dot"))
+            }
+            NavigationLink(value: PianoPage.tutorial) {
+                PianoEntryRow(glyph: "教", color: .teal, title: String(localized: "Tutorial"))
+            }
+        }
+    }
+}

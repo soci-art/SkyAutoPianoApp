@@ -2,62 +2,12 @@ import Perception
 import SwiftUI
 import UIKit
 
-enum SetupStep {
-    case loopback
-    case autoUnlock
-}
-
-struct SetupView: View {
-    static var isNeeded: Bool {
-        !PairingStore.shared.isPaired || Platform.shared.device.tunnelFound == false || !AutoUnlockSettings.shared.isDecided
-    }
-
-    @State private var path: [SetupStep] = []
-
-    private let pairing = PairingStore.shared
-    private let device = Platform.shared.device
-
-    private func deferSetup() {
-        SetupDeferral.shared.deferSetup()
-    }
-
-    var body: some View {
-        WithPerceptionTracking {
-            NavigationStack(path: $path) {
-                PairingSetupView(next: { path.append(device.tunnelFound == true ? .autoUnlock : .loopback) }, deferSetup: deferSetup)
-                    .navigationDestination(for: SetupStep.self) { step in
-                        Group {
-                            switch step {
-                            case .loopback:
-                                LoopbackSetupView(next: {
-                                    if path.last == .loopback {
-                                        path.append(.autoUnlock)
-                                    }
-                                }, deferSetup: deferSetup)
-                            case .autoUnlock:
-                                AutoUnlockSetupView(next: {
-                                    if path.last == .autoUnlock, device.tunnelFound == false {
-                                        path.append(.loopback)
-                                    }
-                                }, deferSetup: deferSetup)
-                            }
-                        }
-                        .navigationBarBackButtonHidden(true)
-                    }
-            }
-            .onAppear {
-                if pairing.isPaired {
-                    path = device.tunnelFound == false ? [.loopback] : [.autoUnlock]
-                }
-            }
-            .onChangeCompat(of: pairing.isPaired) { paired in
-                if !paired {
-                    path = []
-                }
-            }
-        }
-    }
-}
+// The first-run setup gate (the intercepting SetupView stack) was
+// removed with the full native pass (NATIVE-PLAN §5 items 5–7): a
+// fresh install now lands straight on the tabs, pairing lives in
+// Settings ("Pairing & Connection"), and the home page's connection
+// section shows the LocalDevVPN / pairing state. The automated
+// `--setup` entry below is a test hook, not a user gate, and stays.
 
 struct AutomatedSetupView: View {
     static let isRequested = ProcessInfo.processInfo.arguments.contains("--setup")

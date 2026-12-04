@@ -1,5 +1,6 @@
 import Perception
 import SwiftUI
+import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
 #endif
@@ -38,7 +39,9 @@ struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/swipt")!
     private static let appRepository = URL(string: "https://github.com/soci-art/SkyAutoPianoApp")!
 
-    private let setupDeferral = SetupDeferral.shared
+    #if os(iOS)
+    @State private var isPickingPairingFile = false
+    #endif
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -59,15 +62,38 @@ struct SettingsView: View {
     var body: some View {
         Form {
             #if os(iOS)
-            if SetupView.isNeeded {
-                // Deferred first-run setup stays reachable here
-                // (audit fix): tapping clears the deferral and the
-                // HomeView gate walks through pairing/VPN again.
-                Section {
-                    Button {
-                        setupDeferral.resumeSetup()
+            if Platform.isSupported {
+                // Pairing & connection (NATIVE-PLAN §2 item 28): the
+                // first-run setup gate is gone, so the two pairing
+                // actions live here now — wireless pairing pushes its
+                // flow page, importing a pairing file runs the same
+                // PairingStore.save path PairingSetupView used.
+                Section("Pairing & Connection") {
+                    WithPerceptionTracking {
+                        let pairing = PairingStore.shared
+                        LabeledContentCompat {
+                            Text(verbatim: pairing.isPaired
+                                ? (pairing.device?.name ?? String(localized: "Paired"))
+                                : String(localized: "Not Paired"))
+                        } label: {
+                            SettingsRowLabel(color: .blue, systemImage: "link", title: Text("Pairing File"))
+                        }
+                    }
+                    NavigationLink {
+                        PairingSettingsView()
                     } label: {
-                        SettingsRowLabel(color: .blue, systemImage: "link.badge.plus", title: Text("继续完成设置（配对与连接）"))
+                        SettingsRowLabel(color: .blue, systemImage: "wifi", title: Text("Wireless Pairing"))
+                    }
+                    Button {
+                        isPickingPairingFile = true
+                    } label: {
+                        SettingsRowLabel(color: .teal, systemImage: "doc.badge.plus", title: Text("Import Pairing File"))
+                    }
+                    .formRowButtonStyleCompat()
+                }
+                .fileImporter(isPresented: $isPickingPairingFile, allowedContentTypes: [.item]) { result in
+                    if case .success(let url) = result {
+                        importPairingFile(url)
                     }
                 }
             }
@@ -169,6 +195,21 @@ struct SettingsView: View {
         #endif
         .navigationTitle("Settings")
     }
+
+    #if os(iOS)
+    /// The import path PairingSetupView used during setup:
+    /// read the picked file, validate and store it via
+    /// PairingStore.save; failures go through the global presenter.
+    private func importPairingFile(_ url: URL) {
+        Task {
+            do {
+                try PairingStore.shared.save(try await url.pickedFileContents())
+            } catch {
+                ErrorAlert.shared.report(String(localized: "Couldn’t Import the Pairing File"), error: error)
+            }
+        }
+    }
+    #endif
 }
 
 /// Full GPL-3.0 text, read from the LICENSE file at the repository
