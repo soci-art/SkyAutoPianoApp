@@ -89,10 +89,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         let content = response.notification.request.content
         guard content.categoryIdentifier == ErrorAlert.notificationCategory else { return }
         await MainActor.run {
-            if #available(iOS 17.4, *), let name = content.userInfo[ErrorAlert.swipletKey] as? String, !SwipletHost.shared.isPresented(name),
-               let entry = SwipletStore.shared.interfaces[name] {
-                SwipletPresentation.open(name: name, entry: entry)
-            }
+            // The old plugin page is gone for good (NATIVE-PLAN §5):
+            // tapping an error notification lands on the home tab and
+            // re-shows the error itself — it never opens a swiplet
+            // interface again.
+            HomeRequest.shared.pending = .home
             ErrorAlert.shared.reopen(content)
         }
     }

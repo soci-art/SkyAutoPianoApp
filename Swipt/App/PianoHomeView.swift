@@ -40,12 +40,6 @@ struct PianoHomeView: View {
                     .padding()
                 }
             }
-            .onAppear {
-                SwipletHost.shared.prepare(swiplets.interfaces)
-            }
-            .onChange(of: swiplets.interfaces) {
-                SwipletHost.shared.prepare(swiplets.interfaces)
-            }
             .task {
                 await swiplets.installBundledSwipletIfNeeded()
             }

@@ -36,7 +36,7 @@ final class SwipletStore {
         do {
             swiplets = try Platform.shared.swiplets()
         } catch {
-            ErrorAlert.shared.report(String(localized: "Couldn’t Load the Swiplets"), error: error)
+            ErrorAlert.shared.report(String(localized: "Couldn’t Load the Piano"), error: error)
             return
         }
         manifests = Dictionary(uniqueKeysWithValues: swiplets.compactMap { swiplet in swiplet.manifest.map { (swiplet.id_, $0) } })

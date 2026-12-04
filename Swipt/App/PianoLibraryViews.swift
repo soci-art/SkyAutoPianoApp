@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Pages for the four library entries, the assistive dot and the
 /// tutorial (NATIVE-PLAN §6). Batch 2 fleshed out the three song
-/// libraries and the play queue; the dot and tutorial pages are
-/// still the batch-1 staging versions (full pages are batch 3).
+/// libraries and the play queue; batch 3 finished the dot and
+/// tutorial pages against mockups native-07 / native-08.
 
 /// Light row highlight while this row's song is the one previewing
 /// (§4); rows that are not previewing keep the system background.
@@ -421,16 +421,29 @@ struct PianoDotView: View {
 
     var body: some View {
         Form {
-            Section {
-                Text("Single-tap the dot: pause / resume; double-tap: next song; long-press: stop. Bind one shortcut to each gesture in Settings → Accessibility → Touch → AssistiveTouch, and you never need to leave the game while playing. Keep the dot in a corner of the screen, off the piano keys.")
+            Section("How to Use") {
+                Text("Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop.")
                     .font(.subheadline)
             }
             // Pairing is done in Settings, so this page only ever
             // reads a snapshot of the pairing state when it opens.
-            Section {
+            // Both automatic actions need pairing (§2 items 19/21),
+            // so both sit in this section and both grey out unpaired.
+            Section("One-Tap Add (Pairing Required)") {
+                Text("The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
+                    .font(.subheadline)
                 PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
                     store.addAllShortcuts()
                 }
+                PianoBlockButton(kind: .primary, title: String(localized: "Go to AssistiveTouch Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
+                    store.goToAssistive()
+                }
+            } footer: {
+                if !PairingStore.shared.isPaired {
+                    Text("Pair first to use the automatic actions.")
+                }
+            }
+            Section("Add Manually") {
                 PianoBlockButton(kind: .secondary, title: String(localized: "Add “Pause / Resume”"), disabled: store.isBusy) {
                     store.addShortcut("pauseresume")
                 }
@@ -440,20 +453,11 @@ struct PianoDotView: View {
                 PianoBlockButton(kind: .secondary, title: String(localized: "Add “Stop Playing”"), disabled: store.isBusy) {
                     store.addShortcut("stop")
                 }
-            } footer: {
-                if !PairingStore.shared.isPaired {
-                    Text("Pair first to use the automatic actions.")
-                }
-            }
-            Section {
                 Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = stop).")
                     .font(.subheadline)
-                PianoBlockButton(kind: .primary, title: String(localized: "Go to AssistiveTouch Automatically (Pairing Required)"), disabled: store.isBusy) {
-                    store.goToAssistive()
-                }
             }
         }
-        .navigationTitle("Assistive Dot")
+        .navigationTitle("Assistive Dot (In-Game Control)")
     }
 }
 
@@ -462,11 +466,11 @@ struct PianoTutorialView: View {
     var body: some View {
         List {
             Section("Getting Ready") {
-                Text("1. Open LocalDevVPN and make sure it is connected (the Connection section on the home page shows the state); pairing is done under “Pairing & Connection” in Settings.")
+                Text("1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings.")
                 Text("2. Open Sky, walk up to a piano, take out the instrument, and make sure all 15 keys are fully on screen.")
             }
             Section("Calibration (Required the First Time)") {
-                Text("3. Back here, tap “Recognize Key Positions”. Recognition test-plays all 15 keys one by one; only save the recognized positions once every key matches.")
+                Text("3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”.")
             }
             Section("Choosing Songs and Playing") {
                 Text("4. Add songs from the built-in library or my library to the queue; your own sheets can be imported from the clipboard or a local file (only unencrypted Sky Studio JSON is accepted).")

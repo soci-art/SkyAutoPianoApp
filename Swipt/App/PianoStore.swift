@@ -635,7 +635,7 @@ final class PianoStore: ObservableObject {
         }
     }
 
-    // MARK: - Assistive dot (staging pages; full page is batch 3)
+    // MARK: - Assistive dot (§2 items 19–21)
 
     func addShortcut(_ which: String) {
         run(String(localized: "Add Shortcut")) {

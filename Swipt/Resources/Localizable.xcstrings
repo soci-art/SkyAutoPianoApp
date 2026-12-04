@@ -321,6 +321,38 @@
         }
       }
     },
+    "1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 打开应用就能弹，播放服务会自己准备好，不用开任何开关。进游戏前先打开 LocalDevVPN 并保持连接（首页「连接」里能看到状态）；还没配对的话，去设置页的「配对与连接」里配好。"
+          }
+        }
+      }
+    },
+    "3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 回到本页点「识别按键位置」，应用会跳进游戏拍照认键，再从第 1 个键到第 15 个键挨个点一遍验证；全对上了，再点「保存识别到的坐标」。"
+          }
+        }
+      }
+    },
     "4 or 6 digits on a keypad": {
       "localizations": {
         "ar": {
@@ -2153,6 +2185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入"
+          }
+        }
+      }
+    },
+    "Add Manually": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Manually"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动添加"
           }
         }
       }
@@ -12551,6 +12599,22 @@
         }
       }
     },
+    "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进游戏后用辅助触控的小圆点控制播放，不用切回应用：单点＝暂停或继续，轻点两下＝下一首，长按＝停止。"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "ar": {
@@ -14371,6 +14435,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法輸入配對檔案"
+          }
+        }
+      }
+    },
+    "Couldn’t Load the Piano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Load the Piano"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载弹琴功能"
           }
         }
       }
@@ -24775,6 +24855,22 @@
         }
       }
     },
+    "How to Use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to Use"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "怎么用"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "ar": {
@@ -34567,6 +34663,22 @@
           "stringUnit": {
             "state": "machine_translated",
             "value": "官方 Swiplet"
+          }
+        }
+      }
+    },
+    "One-Tap Add (Pairing Required)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Tap Add (Pairing Required)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键添加（需已配对）"
           }
         }
       }
@@ -49299,6 +49411,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "VPN 提供的是回送位址"
+          }
+        }
+      }
+    },
+    "The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用自己去快捷指令里把三个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
           }
         }
       }

@@ -4,6 +4,7 @@ import SwiftUI
 @Perceptible
 final class HomeRequest {
     enum Pending: Equatable {
+        case home
         case settings
     }
 
@@ -43,6 +44,7 @@ struct HomeView: View {
                 guard let pending else { return }
                 homeRequest.pending = nil
                 switch pending {
+                case .home: selection = .home
                 case .settings: selection = .settings
                 }
             }

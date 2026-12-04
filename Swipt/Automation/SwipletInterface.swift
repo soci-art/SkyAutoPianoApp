@@ -10,93 +10,11 @@ import SwiftUI
 internal import SwiptHost
 import os
 
-@available(iOS 17.4, *)
-struct SwipletInterface: View {
-    let name: String
-    let entry: SwipletEntry
-
-    private let swiplets = SwipletStore.shared
-
-    var body: some View {
-        WithPerceptionTracking {
-            SwipletSurfaceView(name: name, entry: swiplets.interfaces[name] ?? entry)
-                .ignoresSafeArea()
-        }
-    }
-}
-
-@available(iOS 17.4, *)
-private struct SwipletSurfaceView: UIViewControllerRepresentable {
-    let name: String
-    let entry: SwipletEntry
-
-    func makeUIViewController(context: Context) -> SwipletViewController {
-        SwipletViewController(name: name, entry: entry)
-    }
-
-    func updateUIViewController(_ controller: SwipletViewController, context: Context) {
-        controller.show(entry)
-    }
-
-    static func dismantleUIViewController(_ controller: SwipletViewController, coordinator: ()) {
-        controller.stop()
-    }
-}
-
-@available(iOS 17.4, *)
-private final class SwipletViewController: UIViewController {
-    private let name: String
-    private var displayed: SwipletSurface
-    private var loading: SwipletSurface?
-
-    init(name: String, entry: SwipletEntry) {
-        self.name = name
-        displayed = SwipletHost.shared.take(name, entry: entry)
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError()
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        attach(displayed)
-    }
-
-    func stop() {
-        displayed.stop()
-        loading?.stop()
-    }
-
-    private func attach(_ surface: SwipletSurface) {
-        surface.view.frame = view.bounds
-        surface.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(surface.view)
-        surface.whenFailed { [name] message in
-            let title = SwipletStore.shared.titles[name] ?? name
-            ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Open “\(title)”"), errorMessage: message) {
-                SwipletHost.shared.exit(swiplet: name)
-            })
-        }
-    }
-
-    func show(_ entry: SwipletEntry) {
-        guard entry != (loading ?? displayed).entry else { return }
-        loading?.stop()
-        let next = SwipletHost.shared.makeSurface(name, entry: entry)
-        loading = next
-        next.whenMounted { [weak self, weak next] in
-            guard let self, let next, loading === next else { return }
-            loading = nil
-            attach(next)
-            displayed.view.removeFromSuperview()
-            displayed.stop()
-            displayed = next
-        }
-    }
-}
+// The SwiftUI presentation of swiplet interfaces (the old plugin
+// page) is deleted for good (NATIVE-PLAN §5): nothing in the app
+// renders an interface any more. What remains in this file is the
+// inert runtime machinery the interface used to run on; with no
+// presentation route left, no surface is ever taken or shown.
 
 @available(iOS 17.4, *)
 private final class SwipletRuntime: SwiptHostDelegate {
