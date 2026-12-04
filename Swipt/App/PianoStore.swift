@@ -105,6 +105,10 @@ final class PianoStore: ObservableObject {
     @Published private(set) var mineTotal = 0
     @Published private(set) var hotDate: String?
     @Published private(set) var hotRows: [PianoHotRow] = []
+    /// Set when the latest chart refresh could not produce a new
+    /// chart; the rows on screen are then the cached ones from the
+    /// last success, and the page says so (§2 item 10).
+    @Published private(set) var hotRefreshFailed = false
     @Published private(set) var serviceFailed = false
     @Published private(set) var vpnInstalled = false
     @Published var report: AlertState?
@@ -567,19 +571,37 @@ final class PianoStore: ObservableObject {
     /// fetchhot answers with a text protocol: the chart date on the
     /// first line, then one tab-separated row per song
     /// (rank, name, meta, library id) — the same parse the page did.
+    ///
+    /// Cache contract (§2 item 10): a successful refresh replaces
+    /// the rows and rewrites the UserDefaults cache (date + rows).
+    /// A failed one — the action errors, answers empty, or parses
+    /// to no rows — changes nothing on screen: the cached chart from
+    /// the last success stays up and `hotRefreshFailed` flags it, so
+    /// the page can label it as the last chart instead of silently
+    /// pretending it is fresh. The next success clears the flag.
     func refreshHot() async {
-        guard let payload = try? await callReport("fetchhot"), !payload.isEmpty else { return }
+        guard let payload = try? await callReport("fetchhot"), !payload.isEmpty else {
+            hotRefreshFailed = true
+            return
+        }
         let lines = payload.split(separator: "\n", omittingEmptySubsequences: false)
-        guard let first = lines.first else { return }
+        guard let first = lines.first else {
+            hotRefreshFailed = true
+            return
+        }
         var rows: [PianoHotRow] = []
         for line in lines.dropFirst() {
             let parts = line.split(separator: "\t")
             guard parts.count == 4, let bid = Int(parts[3]) else { continue }
             rows.append(PianoHotRow(name: String(parts[1]), meta: String(parts[2]), bid: bid))
         }
-        guard !rows.isEmpty else { return }
+        guard !rows.isEmpty else {
+            hotRefreshFailed = true
+            return
+        }
         hotDate = String(first)
         hotRows = rows
+        hotRefreshFailed = false
         if let data = try? JSONEncoder().encode(HotCache(date: String(first), rows: rows)) {
             UserDefaults.standard.set(data, forKey: Self.hotCacheKey)
         }

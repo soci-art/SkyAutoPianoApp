@@ -1,18 +1,111 @@
+import Foundation
 import SwiftUI
 
-/// Batch-1 staging pages for the four library entries, the assistive
-/// dot and the tutorial (NATIVE-PLAN §6): simple native lists over
-/// the same data sources the full pages will use, so no entry on the
-/// home page is ever a dead button. Batch 2 fleshes the three song
-/// libraries out; batch 3 the dot and tutorial pages.
+/// Pages for the four library entries, the assistive dot and the
+/// tutorial (NATIVE-PLAN §6). Batch 2 fleshed out the three song
+/// libraries and the play queue; the dot and tutorial pages are
+/// still the batch-1 staging versions (full pages are batch 3).
 
-/// Two-line song row: name (up to two lines), then a fixed meta line,
-/// with a round add button at the end.
+/// Light row highlight while this row's song is the one previewing
+/// (§4); rows that are not previewing keep the system background.
+private struct PianoRowHighlightModifier: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.listRowBackground(Color.blue.opacity(0.16))
+        } else {
+            content
+        }
+    }
+}
+
+/// Three bars bouncing at different phases — the "this song is
+/// sounding" face of the preview button (§4 allows a system
+/// equivalent motion for the equalizer).
+private struct PianoEqualizerBars: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 2.5) {
+                ForEach(0 ..< 3, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(Color.white)
+                        .frame(width: 3, height: CGFloat(5 + 9 * (0.5 + 0.5 * sin(t * 5 + Double(index) * 1.15))))
+                }
+            }
+        }
+        .frame(width: 15, height: 14)
+    }
+}
+
+/// The round preview button at the end of a song row (§4
+/// PreviewStore): a play glyph when the song is not loaded in the
+/// preview player, animated equalizer bars while it is previewing,
+/// ❚❚ while it is loaded but paused. All state comes from the one
+/// shared PreviewStore — the row stores nothing, so switching songs
+/// resets the previous row on its own.
+@available(iOS 17.4, *)
+private struct PianoPreviewButton: View {
+    @ObservedObject private var preview = PreviewStore.shared
+    let source: PreviewSong.Source
+    let onPlay: () -> Void
+
+    private var isCurrent: Bool { preview.current?.source == source }
+    private var isPlaying: Bool { isCurrent && preview.isPlaying }
+
+    var body: some View {
+        Button {
+            if isCurrent {
+                preview.toggle()
+            } else {
+                onPlay()
+            }
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(isPlaying ? Color.blue : Color.blue.opacity(0.3))
+                Circle()
+                    .strokeBorder(Color.blue, lineWidth: 1.5)
+                if isPlaying {
+                    PianoEqualizerBars()
+                } else if isCurrent {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                } else {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .offset(x: 1)
+                }
+            }
+            .frame(width: 34, height: 34)
+            .contentShape(Circle())
+        }
+        .buttonStyle(PianoPressButtonStyle())
+        .accessibilityLabel(String(localized: "Preview"))
+    }
+}
+
+/// Two-line song row: name (up to two lines, semibold), then a fixed
+/// meta line. At the end sit two independent round buttons —
+/// preview (§4) on the left, add-to-queue on the right — while the
+/// row body itself does nothing, so the two never collide.
+@available(iOS 17.4, *)
 private struct PianoSongRow: View {
+    @ObservedObject private var preview = PreviewStore.shared
     let name: String
     let meta: String
     var rank: Int?
+    var previewSource: PreviewSong.Source?
+    var onPreview: (() -> Void)?
     let onAdd: () -> Void
+
+    private var isPreviewPlaying: Bool {
+        guard let previewSource else { return false }
+        return preview.isPlaying && preview.current?.source == previewSource
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -24,12 +117,16 @@ private struct PianoSongRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
+                    .fontWeight(.semibold)
                     .lineLimit(2)
                 Text(verbatim: meta)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if let previewSource, let onPreview {
+                PianoPreviewButton(source: previewSource, onPlay: onPreview)
+            }
             Button(action: onAdd) {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
@@ -39,6 +136,7 @@ private struct PianoSongRow: View {
             }
             .buttonStyle(PianoPressButtonStyle())
         }
+        .modifier(PianoRowHighlightModifier(active: isPreviewPlaying))
     }
 }
 
@@ -62,12 +160,19 @@ struct PianoBuiltinListView: View {
                         ForEach(section.entries) { entry in
                             PianoSongRow(
                                 name: entry.n,
-                                meta: "\(entry.a) · \(entry.c) 音 · \(entry.durationText)"
+                                meta: metaText(for: entry),
+                                previewSource: .builtin(entry.i),
+                                onPreview: { preview.preview(builtin: entry.i) }
                             ) {
                                 store.addToQueue(id: "b\(entry.i)")
                             }
                         }
                     }
+                }
+                Section {
+                    Text(verbatim: String(format: String(localized: "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"), preview.library.count))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -76,6 +181,13 @@ struct PianoBuiltinListView: View {
             prompt: Text(verbatim: String(format: String(localized: "Search Songs (%lld in Total)"), preview.library.count)))
         .navigationTitle("Built-in Library")
         .task { PreviewStore.shared.loadDataIfNeeded() }
+    }
+
+    /// "Author · N notes · duration", skipping an empty author.
+    private func metaText(for entry: PianoLibraryEntry) -> String {
+        [entry.a, "\(entry.c) 音", entry.durationText]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     private var sections: [(letter: String, entries: [PianoLibraryEntry])] {
@@ -113,6 +225,13 @@ struct PianoHotListView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                if store.hotRefreshFailed, !store.hotRows.isEmpty {
+                    // The rows below are the cached chart from the
+                    // last successful refresh — say so (§2 item 10).
+                    Text("Refresh Failed — Showing the Last Chart")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
                 Button {
                     isRefreshing = true
                     Task {
@@ -126,13 +245,19 @@ struct PianoHotListView: View {
             }
             if store.hotRows.isEmpty {
                 Section {
-                    Text("No chart yet. Tap Refresh the Chart.")
+                    Text(verbatim: store.hotRefreshFailed
+                        ? String(localized: "The Chart Could Not Be Refreshed. Check the Connection and Try Again.")
+                        : String(localized: "No chart yet. Tap Refresh the Chart."))
                         .foregroundStyle(.secondary)
                 }
             } else {
                 Section {
                     ForEach(Array(store.hotRows.enumerated()), id: \.offset) { index, row in
-                        PianoSongRow(name: row.name, meta: row.meta, rank: index + 1) {
+                        PianoSongRow(
+                            name: row.name, meta: row.meta, rank: index + 1,
+                            previewSource: .builtin(row.bid),
+                            onPreview: { PreviewStore.shared.preview(builtin: row.bid) }
+                        ) {
                             store.addToQueue(id: "b\(row.bid)")
                         }
                     }
@@ -140,7 +265,10 @@ struct PianoHotListView: View {
             }
         }
         .navigationTitle("Hot Songs")
-        .task { await store.refreshHot() }
+        .task {
+            PreviewStore.shared.loadDataIfNeeded()
+            await store.refreshHot()
+        }
     }
 }
 
@@ -157,7 +285,11 @@ struct PianoMineListView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(shown) { entry in
-                    PianoSongRow(name: entry.name, meta: entry.meta) {
+                    PianoSongRow(
+                        name: entry.name, meta: entry.meta,
+                        previewSource: .mine(entry.id),
+                        onPreview: { PreviewStore.shared.previewMine(id: entry.id) }
+                    ) {
                         store.addToQueue(id: entry.id)
                     }
                     .swipeActions(edge: .trailing) {
@@ -168,11 +300,17 @@ struct PianoMineListView: View {
                         }
                     }
                 }
+                Section {
+                    Text("Tap the Round Button to Preview, Tap + to Add to the Play Queue")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .searchable(text: $query, prompt: Text("Search My Library"))
         .navigationTitle("My Library")
         .task {
+            PreviewStore.shared.loadDataIfNeeded()
             entries = await store.fetchMine()
         }
     }
@@ -190,12 +328,6 @@ struct PianoQueueListView: View {
 
     var body: some View {
         List {
-            if store.queue.mode == "shuffle" {
-                Section {
-                    Text("Random Queue")
-                        .foregroundStyle(.secondary)
-                }
-            }
             if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
@@ -205,8 +337,13 @@ struct PianoQueueListView: View {
                 Section {
                     ForEach(Array(store.queue.entries.enumerated()), id: \.offset) { index, entry in
                         HStack(spacing: 10) {
+                            Text(verbatim: "\(index + 1)")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 26, alignment: .trailing)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: entry.name)
+                                    .fontWeight(.semibold)
                                     .lineLimit(2)
                                 Text(verbatim: entry.meta)
                                     .font(.subheadline)
@@ -216,10 +353,10 @@ struct PianoQueueListView: View {
                             if isCurrent(index) {
                                 Text("Now Playing")
                                     .font(.caption.weight(.bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(.green)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(.green, in: Capsule())
+                                    .background(Color.green.opacity(0.22), in: Capsule())
                             }
                         }
                     }
@@ -233,6 +370,10 @@ struct PianoQueueListView: View {
                             store.removeFromQueue(at: index)
                         }
                     }
+                } header: {
+                    Text(verbatim: queueHeader)
+                } footer: {
+                    Text("In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song.")
                 }
                 Section {
                     PianoBlockButton(kind: .danger, title: String(localized: "Clear Play Queue")) {
@@ -257,6 +398,15 @@ struct PianoQueueListView: View {
         }
         .alert($clearAlert)
         .task { await store.refreshQueue() }
+    }
+
+    /// "N Songs · Played in Order", or "Random Queue" in shuffle
+    /// mode (§2 item 12: the mode shows in the title area).
+    private var queueHeader: String {
+        if store.queue.mode == "shuffle" {
+            return String(localized: "Random Queue")
+        }
+        return String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
     }
 
     private func isCurrent(_ index: Int) -> Bool {

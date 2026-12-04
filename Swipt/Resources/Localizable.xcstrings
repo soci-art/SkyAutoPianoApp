@@ -305,6 +305,22 @@
         }
       }
     },
+    "%lld Songs · Played in Order": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Songs · Played in Order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 首 · 按顺序播放"
+          }
+        }
+      }
+    },
     "4 or 6 digits on a keypad": {
       "localizations": {
         "ar": {
@@ -2745,6 +2761,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入 Swiplet"
+          }
+        }
+      }
+    },
+    "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 %lld 首 · 拼音 A–Z 排 · 点圆钮试听，点＋加入播放列表"
           }
         }
       }
@@ -25971,6 +26003,22 @@
         }
       }
     },
+    "In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑模式下拖动调顺序，往左划删掉一首"
+          }
+        }
+      }
+    },
     "Info": {
       "localizations": {
         "ar": {
@@ -40357,6 +40405,22 @@
         }
       }
     },
+    "Refresh Failed — Showing the Last Chart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Failed — Showing the Last Chart"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新失败，显示的是上次的榜单"
+          }
+        }
+      }
+    },
     "Repository": {
       "localizations": {
         "ar": {
@@ -48295,6 +48359,22 @@
         }
       }
     },
+    "Tap the Round Button to Preview, Tap + to Add to the Play Queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the Round Button to Preview, Tap + to Add to the Play Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点圆钮试听，点＋加入播放列表"
+          }
+        }
+      }
+    },
     "Tap “%@”.": {
       "localizations": {
         "ar": {
@@ -48595,6 +48675,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "點一下「%@」。"
+          }
+        }
+      }
+    },
+    "The Chart Could Not Be Refreshed. Check the Connection and Try Again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Chart Could Not Be Refreshed. Check the Connection and Try Again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "榜单没刷出来，检查网络后再试"
           }
         }
       }
