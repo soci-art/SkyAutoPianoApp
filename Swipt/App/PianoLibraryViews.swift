@@ -364,6 +364,13 @@ struct PianoQueueListView: View {
                                         .padding(.vertical, 3)
                                         .background(Color.green.opacity(0.22), in: Capsule())
                                 }
+                                // Playlist preview (fix ⑱): the
+                                // same round button the library rows
+                                // carry, fed from the entry's own
+                                // notes in queue.json.
+                                PianoPreviewButton(source: .queue(entry.previewID)) {
+                                    store.previewQueueEntry(at: index, previewID: entry.previewID)
+                                }
                             }
                             // Per-song speed gear (acceptance fix
                             // ⑬): the same three presets as the

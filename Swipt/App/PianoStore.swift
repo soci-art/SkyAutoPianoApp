@@ -73,6 +73,11 @@ struct PianoQueueEntry: Decodable, Equatable {
     /// Per-song speed gear (engine 0.4.5): 0.8 / 1 / 1.25, or
     /// 0 = follow the global speed.
     var gear: Double = 0
+
+    /// Identity for the row's preview button state (fix ⑱). The
+    /// same song added twice shares one preview state — it is the
+    /// same song, so the shared state is honest.
+    var previewID: String { "\(name)|\(meta)" }
 }
 
 struct PianoQueueView: Decodable, Equatable {
@@ -609,6 +614,40 @@ final class PianoStore: ObservableObject {
             guard let output = try? await callRaw("queuesetgear", inputJSON: Self.encode(GearInput(index: index, gear: gear))),
                   let view = Self.decode(PianoQueueView.self, from: output) else { return }
             queue = view
+        }
+    }
+
+    /// Playlist preview (fix ⑱): resolve one entry's notes at tap
+    /// time from a fresh read of queue.json — the file is the
+    /// queue's source of truth, so the index matches the page.
+    /// Ordinary entries carry their notes inline; reference
+    /// entries (empty notes) resolve through their library ids.
+    func previewQueueEntry(at index: Int, previewID: String) {
+        struct FileEntry: Decodable {
+            var name: String
+            var notes: [Int]?
+            var bid: Int?
+            var mid: String?
+        }
+        let failure = AlertState(
+            title: String(localized: "Preview"),
+            message: String(localized: "This song's sheet could not be read, so it cannot be previewed."))
+        guard let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID),
+              let data = try? Data(contentsOf: directory.appendingPathComponent("queue.json")),
+              let entries = try? JSONDecoder().decode([FileEntry].self, from: data),
+              entries.indices.contains(index) else {
+            report = failure
+            return
+        }
+        let entry = entries[index]
+        if let notes = entry.notes, !notes.isEmpty {
+            PreviewStore.shared.previewQueue(id: previewID, title: entry.name, flatNotes: notes)
+        } else if let bid = entry.bid {
+            PreviewStore.shared.preview(builtin: bid)
+        } else if let mid = entry.mid {
+            PreviewStore.shared.previewMine(id: mid)
+        } else {
+            report = failure
         }
     }
 

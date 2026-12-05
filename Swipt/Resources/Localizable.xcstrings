@@ -3321,6 +3321,16 @@
         }
       }
     },
+    "This song's sheet could not be read, so it cannot be previewed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这首的谱面读不出来，没法试听。"
+          }
+        }
+      }
+    },
     "This swiplet requires a newer version of SkyAutoPiano." : {
       "localizations" : {
         "zh-Hans" : {

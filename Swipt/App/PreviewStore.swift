@@ -40,6 +40,10 @@ struct PreviewSong: Equatable {
     enum Source: Equatable {
         case builtin(Int)
         case mine(String)
+        /// A playlist entry previewed from its own inline notes
+        /// (fix ⑱); the string is the entry's preview identity
+        /// (name + note-count line).
+        case queue(String)
     }
 
     var source: Source
@@ -71,6 +75,9 @@ final class PreviewStore: ObservableObject {
 
     private var songsNotes: [[Int]] = []
     private var mySongs: [PianoMySongFile] = []
+    /// Inline notes of playlist entries previewed in this session,
+    /// keyed by the entry's preview identity (fix ⑱).
+    private var queueNotes: [String: [Int]] = [:]
     private var loadingTask: Task<Void, Never>?
     private var speed: Double = 1
     private var speedCancellable: AnyCancellable?
@@ -153,6 +160,8 @@ final class PreviewStore: ObservableObject {
                         source: .mine(id), title: song.name, author: "",
                         noteCount: song.notes.count / 2, durationMs: song.notes.dropLast().last ?? 0)
                 }
+            case .queue:
+                break // Notes arrive with the tap; nothing to refill.
             }
         } else if let first = library.first {
             current = PreviewSong(
@@ -215,6 +224,8 @@ final class PreviewStore: ObservableObject {
             return id >= 0 && id < songsNotes.count ? songsNotes[id] : nil
         case .mine(let id):
             return mySongs.first(where: { $0.id == id })?.notes
+        case .queue(let id):
+            return queueNotes[id]
         }
     }
 
@@ -236,6 +247,18 @@ final class PreviewStore: ObservableObject {
             noteCount: song.notes.count / 2, durationMs: song.notes.dropLast().last ?? 0))
     }
 
+    /// Playlist preview (fix ⑱): the entry's own inline notes,
+    /// handed over by PianoStore at tap time. Reference entries
+    /// (bid/mid) never come through here — PianoStore routes those
+    /// to the builtin/mine previews instead.
+    func previewQueue(id: String, title: String, flatNotes: [Int]) {
+        guard !flatNotes.isEmpty else { return }
+        queueNotes[id] = flatNotes
+        select(PreviewSong(
+            source: .queue(id), title: title, author: "",
+            noteCount: flatNotes.count / 2, durationMs: flatNotes.dropLast().last ?? 0))
+    }
+
     private func select(_ song: PreviewSong) {
         stopClock()
         current = song
@@ -247,6 +270,7 @@ final class PreviewStore: ObservableObject {
         switch song.source {
         case .builtin(let id): defaults.set("b\(id)", forKey: Self.lastSourceKey)
         case .mine(let id): defaults.set("m\(id)", forKey: Self.lastSourceKey)
+        case .queue: break // Session-only; the idle card can't reload it after a relaunch.
         }
         defaults.set(song.title, forKey: Self.lastTitleKey)
         defaults.set(song.author, forKey: Self.lastAuthorKey)
