@@ -3,9 +3,10 @@
 
 The swiplet is a build product of the piano plugin's own project; this script
 is the bridge that lets the app repo carry the three fixes below without
-forking that project. It refuses to touch anything it does not recognise, so a
-future 0.4.x drop from upstream fails loudly here instead of silently losing
-the changes.
+forking that project. It looks for its own before/after text, so it applies to
+whatever engine version the bundle happens to hold and refuses to guess: a
+locale the anchors do not match fails loudly instead of silently losing the
+changes.
 
 Fix 1 — chords of three or more notes.
     buildDispatches packed at most two keys into one gesture and flushed the
@@ -31,8 +32,9 @@ Run from the repository root (make sky-piano runs it before an IPA build):
 
     python3 scripts/engine/patch-sky-piano.py
 
-Version 0.4.6 is the marker: the app only replaces an installed swiplet when
-the bundled version is newer, so bumping it is what makes devices pick this up.
+The version marker is bumped one patch above whatever the bundle carried: the
+app only replaces an installed swiplet when the bundled version is newer, so
+that bump is what makes devices pick the patched engine up.
 """
 
 from __future__ import annotations
@@ -43,9 +45,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-BASE_VERSION = "0.4.5"
-TARGET_VERSION = "0.4.6"
 SWIPLET = Path("Swipt/sky-piano.swiplet")
+PROBE_NAME = "probe3"
 
 # (anchor, replacement): each anchor must occur exactly once.
 EDITS = [
@@ -81,15 +82,15 @@ EDITS = [
         "  // enough to delay a note that is already due; skip it while one is\n"
         "  // within reach (it still runs at least every 8 s).\n"
         "  var noteDueSoon = () => {\n"
-        "    if (status.state !== \"playing\" || dispatchIdx >= dispatches.length) {\n"
+        '    if (status.state !== "playing" || dispatchIdx >= dispatches.length) {\n'
         "      return false;\n"
         "    }\n"
         "    return songStartAt + dispatches[dispatchIdx].t / status.speed - Date.now() <= 250;\n"
         "  };\n",
     ),
     (
-        "      if (status.state === \"playing\" && Date.now() - lastBannerCheckAt > 3e3) {\n",
-        "      if (status.state === \"playing\" && Date.now() - lastBannerCheckAt > 3e3 && "
+        '      if (status.state === "playing" && Date.now() - lastBannerCheckAt > 3e3) {\n',
+        '      if (status.state === "playing" && Date.now() - lastBannerCheckAt > 3e3 && '
         "(!noteDueSoon() || Date.now() - lastBannerCheckAt > 8e3)) {\n",
     ),
     # 3. The three-finger probe.
@@ -119,7 +120,7 @@ EDITS = [
 ]
 
 PROBE_ACTION = {
-    "name": "probe3",
+    "name": PROBE_NAME,
     "title": "Probe: three-finger touch",
     "output": {"type": "string"},
 }
@@ -130,10 +131,21 @@ def apply_edits(source: str) -> str:
         count = source.count(anchor)
         if count != 1:
             raise SystemExit(
-                f"anchor matched {count} times, expected 1:\n{anchor[:120]!r}"
+                f"anchor matched {count} times, expected 1:\n{anchor[:120]!r}\n"
+                "re-check the anchors against this engine drop"
             )
         source = source.replace(anchor, replacement)
     return source
+
+
+def bumped(version: str) -> str:
+    """0.4.6 -> 0.4.7: one patch above the base, whatever the base is."""
+    parts = version.split(".")
+    try:
+        parts[-1] = str(int(parts[-1]) + 1)
+    except ValueError:
+        parts.append("1")
+    return ".".join(parts)
 
 
 def main() -> int:
@@ -148,27 +160,25 @@ def main() -> int:
         if required not in names:
             raise SystemExit(f"{SWIPLET} has no {required}; not a piano swiplet")
 
-    manifest_info, manifest_bytes = entries[names.index("manifest.json")]
-    manifest = json.loads(manifest_bytes)
-    if manifest.get("version") == TARGET_VERSION:
-        print(f"{SWIPLET} is already {TARGET_VERSION}, nothing to do")
-        return 0
-    if manifest.get("version") != BASE_VERSION:
-        raise SystemExit(
-            f"{SWIPLET} is version {manifest.get('version')!r}, expected {BASE_VERSION!r}; "
-            "re-check the anchors against the new drop before patching"
-        )
+    manifest = json.loads(entries[names.index("manifest.json")][1])
+    source = entries[names.index("src/extension.js")][1].decode("utf-8")
+    version = manifest.get("version")
+    if not isinstance(version, str) or not version:
+        raise SystemExit("the manifest carries no version")
 
-    script_index = names.index("src/extension.js")
-    script_info, script_bytes = entries[script_index]
-    patched = apply_edits(script_bytes.decode("utf-8")).encode("utf-8")
-
-    manifest["version"] = TARGET_VERSION
     actions = manifest.get("actions", [])
-    if any(action.get("name") == PROBE_ACTION["name"] for action in actions):
-        raise SystemExit("manifest already lists probe3")
-    actions.append(PROBE_ACTION)
-    manifest["actions"] = actions
+    patched = all(replacement in source for _, replacement in EDITS)
+    announced = any(action.get("name") == PROBE_NAME for action in actions)
+    if patched and announced:
+        print(f"{SWIPLET} already carries the piano fixes ({version}), nothing to do")
+        return 0
+
+    if not patched:
+        source = apply_edits(source)
+    if not announced:
+        actions.append(PROBE_ACTION)
+        manifest["actions"] = actions
+    manifest["version"] = bumped(version)
 
     backup = SWIPLET.with_suffix(".swiplet.orig")
     if not backup.exists():
@@ -180,7 +190,7 @@ def main() -> int:
             if info.filename == "manifest.json":
                 data = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
             elif info.filename == "src/extension.js":
-                data = patched
+                data = source.encode("utf-8")
             written = zipfile.ZipInfo(info.filename, date_time=info.date_time)
             written.compress_type = info.compress_type
             written.external_attr = info.external_attr
@@ -188,7 +198,7 @@ def main() -> int:
 
     temporary.replace(SWIPLET)
     backup.unlink()
-    print(f"{SWIPLET}: {BASE_VERSION} -> {TARGET_VERSION}, {len(EDITS)} edits applied")
+    print(f"{SWIPLET}: {version} -> {manifest['version']}, piano fixes applied")
     return 0
 
 
