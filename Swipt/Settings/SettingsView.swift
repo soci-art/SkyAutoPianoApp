@@ -331,7 +331,10 @@ private struct AppSettingsView: View {
                     AppUpdateChecker.shared.currentDisplay
                 ),
                 actions: [
-                    AlertState.Action(label: String(localized: "Go to Update"), role: nil, isDefault: true) {
+                    AlertState.Action(label: String(localized: "Download New Version"), role: nil, isDefault: true) {
+                        UpdateDownloader.shared.begin(info)
+                    },
+                    AlertState.Action(label: String(localized: "Open Page"), role: nil) {
                         openURL(info.pageURL)
                     },
                     AlertState.Action(label: String(localized: "OK"), role: .cancel) {},

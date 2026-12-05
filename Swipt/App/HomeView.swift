@@ -21,6 +21,7 @@ struct HomeView: View {
     @State private var selection: HomeTab = .home
     private let homeRequest = HomeRequest.shared
     @ObservedObject private var updateChecker = AppUpdateChecker.shared
+    @ObservedObject private var updateDownloader = UpdateDownloader.shared
     @Environment(\.openURL) private var openURL
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
@@ -60,7 +61,11 @@ struct HomeView: View {
                 ),
                 presenting: updateChecker.pendingUpdate
             ) { info in
-                Button(String(localized: "Go to Update")) {
+                Button(String(localized: "Download New Version")) {
+                    updateChecker.pendingUpdate = nil
+                    updateDownloader.begin(info)
+                }
+                Button(String(localized: "Open Page")) {
                     openURL(info.pageURL)
                     updateChecker.pendingUpdate = nil
                 }
@@ -73,6 +78,12 @@ struct HomeView: View {
                     info.display,
                     updateChecker.currentDisplay
                 ))
+            }
+            // The in-app download sheet hangs on the root so both
+            // update alerts (this reminder and the Settings manual
+            // check) can open it.
+            .sheet(isPresented: $updateDownloader.isSheetPresented, onDismiss: { updateDownloader.sheetDismissed() }) {
+                UpdateDownloadView()
             }
             #if os(iOS)
             .task {

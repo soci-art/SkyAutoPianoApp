@@ -671,6 +671,16 @@
         }
       }
     },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查网络后再试一次。"
+          }
+        }
+      }
+    },
     "Checking for Updates…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1157,6 +1167,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "域名"
+          }
+        }
+      }
+    },
+    "Downloaded. Tap Share to send it to your signing tool to install." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载好了，点分享发给签名工具安装。"
+          }
+        }
+      }
+    },
+    "Download New Version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载新版"
+          }
+        }
+      }
+    },
+    "Download Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败"
+          }
+        }
+      }
+    },
+    "Download Complete" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载完成"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -1811,6 +1871,16 @@
         }
       }
     },
+    "No install package was found for this version. Download it from the release page instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个版本没找到安装包，去发行页面下载吧。"
+          }
+        }
+      }
+    },
     "No song matches. Try another title." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1977,6 +2047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 LocalDevVPN"
+          }
+        }
+      }
+    },
+    "Open Page" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开页面"
           }
         }
       }
@@ -2457,6 +2537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续"
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
           }
         }
       }
@@ -3067,6 +3157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仓库返回了另一个 Swiplet。"
+          }
+        }
+      }
+    },
+    "The server didn't return the file. Try again later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器没返回文件，等会儿再试一次。"
           }
         }
       }

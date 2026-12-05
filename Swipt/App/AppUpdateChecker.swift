@@ -17,6 +17,11 @@ final class AppUpdateChecker: ObservableObject {
         var version: String
         var build: String?
         var pageURL: URL
+        /// The release's IPA asset, resolved from the same release
+        /// payload as the version info; feeds the in-app download.
+        var ipaName: String?
+        var ipaDownloadURL: URL?
+        var ipaSize: Int64?
 
         var display: String {
             build.map { "\(version)(\($0))" } ?? version
@@ -79,10 +84,10 @@ final class AppUpdateChecker: ObservableObject {
     }
 
     private func fetchOutcome() async -> Outcome {
-        guard let tag = await resolveTargetTag() else {
+        guard let target = await resolveTargetRelease() else {
             return .failed
         }
-        let base = "https://github.com/soci-art/SkyAutoPianoApp/releases/download/\(tag)/app-update.json"
+        let base = "https://github.com/soci-art/SkyAutoPianoApp/releases/download/\(target.tag)/app-update.json"
         for urlString in [base, "https://ghfast.top/" + base, "https://gh-proxy.com/" + base] {
             guard let url = URL(string: urlString),
                   let parsed = await fetchUpdate(url) else {
@@ -91,17 +96,29 @@ final class AppUpdateChecker: ObservableObject {
             let info = UpdateInfo(
                 version: parsed.version,
                 build: parsed.build,
-                pageURL: URL(string: "https://github.com/soci-art/SkyAutoPianoApp/releases/tag/\(tag)")!
+                pageURL: URL(string: "https://github.com/soci-art/SkyAutoPianoApp/releases/tag/\(target.tag)")!,
+                ipaName: target.ipaName,
+                ipaDownloadURL: target.ipaDownloadURL,
+                ipaSize: target.ipaSize
             )
             return isNewer(info) ? .update(info) : .latest
         }
         return .failed
     }
 
+    private struct TargetRelease {
+        var tag: String
+        var ipaName: String?
+        var ipaDownloadURL: URL?
+        var ipaSize: Int64?
+    }
+
     /// The newest release whose tag looks like a version and which
     /// carries app-update.json — the daily charts releases carry only
-    /// hot.json and are skipped, exactly like on the piano page.
-    private func resolveTargetTag() async -> String? {
+    /// hot.json and are skipped, exactly like on the piano page. The
+    /// release's IPA asset is picked up along the way so the update
+    /// can be downloaded in-app without a second lookup.
+    private func resolveTargetRelease() async -> TargetRelease? {
         for urlString in Self.apiURLs {
             guard let url = URL(string: urlString),
                   let data = await fetchData(url),
@@ -116,7 +133,20 @@ final class AppUpdateChecker: ObservableObject {
                       assets.contains(where: { $0["name"] as? String == "app-update.json" }) else {
                     continue
                 }
-                return tag
+                var target = TargetRelease(tag: tag)
+                if let asset = assets.first(where: {
+                    guard let name = $0["name"] as? String else { return false }
+                    return name.hasPrefix("SkyAutoPiano-") && name.hasSuffix(".ipa")
+                }) {
+                    target.ipaName = asset["name"] as? String
+                    if let download = asset["browser_download_url"] as? String {
+                        target.ipaDownloadURL = URL(string: download)
+                    }
+                    if let size = asset["size"] as? NSNumber {
+                        target.ipaSize = size.int64Value
+                    }
+                }
+                return target
             }
         }
         return nil
