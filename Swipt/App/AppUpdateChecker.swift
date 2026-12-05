@@ -41,10 +41,23 @@ final class AppUpdateChecker: ObservableObject {
     private static let lastAutoCheckKey = "AppUpdateChecker.lastAutoCheck"
     private static let remindedKey = "AppUpdateChecker.reminded"
 
-    private static let apiURLs = [
-        "https://api.github.com/repos/soci-art/SkyAutoPianoApp/releases?per_page=30",
-        "https://gh-proxy.com/https://api.github.com/repos/soci-art/SkyAutoPianoApp/releases?per_page=30",
-    ]
+    /// Grace's fixed acceleration order for every GitHub fetch in
+    /// the update path — her own proxy domain first, gh-proxy.com
+    /// (the domestic accelerator) second, direct GitHub only as the
+    /// fallback. Set by her on 2026-11-12 and locked on 2026-11-22;
+    /// the same order her other apps use. One source failing moves
+    /// to the next; the order itself never changes.
+    static func acceleratedVariants(of urlString: String) -> [String] {
+        [
+            "https://gh.86419753.xyz/" + urlString,
+            "https://gh-proxy.com/" + urlString,
+            urlString,
+        ]
+    }
+
+    private static let apiURLs = acceleratedVariants(
+        of: "https://api.github.com/repos/soci-art/SkyAutoPianoApp/releases?per_page=30"
+    )
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -88,7 +101,7 @@ final class AppUpdateChecker: ObservableObject {
             return .failed
         }
         let base = "https://github.com/soci-art/SkyAutoPianoApp/releases/download/\(target.tag)/app-update.json"
-        for urlString in [base, "https://ghfast.top/" + base, "https://gh-proxy.com/" + base] {
+        for urlString in Self.acceleratedVariants(of: base) {
             guard let url = URL(string: urlString),
                   let parsed = await fetchUpdate(url) else {
                 continue

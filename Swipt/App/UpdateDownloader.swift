@@ -87,11 +87,11 @@ final class UpdateDownloader: ObservableObject {
             )
             return
         }
-        // The same fallback order as the update check itself: GitHub
-        // direct first, then the two mirrors with the asset URL
-        // rewritten through them.
+        // Grace's fixed acceleration order, the same as the update
+        // check: her own proxy domain first, gh-proxy.com second,
+        // the direct GitHub URL only as the fallback.
         let directString = direct.absoluteString
-        let sources = [directString, "https://ghfast.top/" + directString, "https://gh-proxy.com/" + directString]
+        let sources = AppUpdateChecker.acceleratedVariants(of: directString)
             .compactMap { URL(string: $0) }
         var failureMessage = String(localized: "Check your connection and try again.")
         for (index, source) in sources.enumerated() {
