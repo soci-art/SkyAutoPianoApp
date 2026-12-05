@@ -25,6 +25,11 @@ const (
 	pinchRadius   = 60.0
 )
 
+// The digitizer names up to four points, and the game's piano wants a whole
+// chord at once; whether the service honours a third and a fourth is what the
+// piano plugin's three-finger probe answers on a real device.
+const maxTouchPoints = 4
+
 type TouchSample struct {
 	X, Y float64
 	T    time.Duration
@@ -122,8 +127,8 @@ func pinchPath(geometry phoneGeometry, center Point, scale float64, duration tim
 }
 
 func checkFingers(geometry phoneGeometry, fingers [][]TouchSample) error {
-	if len(fingers) == 0 || len(fingers) > 2 {
-		return E.New("a touch needs one or two fingers")
+	if len(fingers) == 0 || len(fingers) > maxTouchPoints {
+		return E.New("a touch needs one to ", maxTouchPoints, " fingers")
 	}
 	for _, finger := range fingers {
 		if len(finger) == 0 {

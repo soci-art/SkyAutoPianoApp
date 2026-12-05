@@ -121,17 +121,28 @@ func (c *Client) LiftTouches(ctx context.Context, touches []Touch) error {
 	return c.sendTouches(ctx, digitizerEnd, touches)
 }
 
-// idevice sends at most pointOne and pointTwo in an IndigoDigitizerEvent
-// (idevice d32c818, idevice/src/services/core_device/hid.rs:601-632).
+// A digitizer event names its points pointOne, pointTwo and so on; idevice
+// only ever builds the first two (idevice d32c818,
+// idevice/src/services/core_device/hid.rs:601-632), so a third and a fourth
+// are a guess about the service rather than about idevice. One or two points
+// produce exactly the payload they always did.
+var touchPointKeys = [...]string{"pointOne", "pointTwo", "pointThree", "pointFour"}
+
 func (c *Client) sendTouches(ctx context.Context, eventType uint64, touches []Touch) error {
+	if len(touches) == 0 {
+		return E.New("a digitizer event needs at least one point")
+	}
+	if len(touches) > len(touchPointKeys) {
+		return E.New("a digitizer event carries at most ", len(touchPointKeys), " points")
+	}
 	payload := map[string]any{
 		"pointOne":  digitizerPoint(touches[0]),
 		"eventType": eventType,
 		"edge":      uint64(c.edge),
 		"target":    uint64(0),
 	}
-	if len(touches) > 1 {
-		payload["pointTwo"] = digitizerPoint(touches[1])
+	for index := 1; index < len(touches); index++ {
+		payload[touchPointKeys[index]] = digitizerPoint(touches[index])
 	}
 	if err := c.sendIndigo(ctx, "IndigoDigitizerEvent", digitizerFeature, payload); err != nil {
 		return err
