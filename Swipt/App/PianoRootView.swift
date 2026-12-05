@@ -16,8 +16,9 @@ enum PianoPage: Hashable {
 }
 
 /// A big filled block button, the redesign's one button shape:
-/// primary blue, secondary dark gray, danger red; the whole block is
-/// the tap target and presses scale to 0.96 (§4 motion spec).
+/// primary blue, secondary dark gray, danger red; the whole block
+/// is the tap target, fill included in the press treatment
+/// (PianoPressButtonStyle).
 struct PianoBlockButton: View {
     enum Kind {
         case primary
@@ -59,21 +60,58 @@ struct PianoBlockButton: View {
     }
 }
 
-/// The one press feel for every interactive control in the piano
-/// UI (acceptance fix ④, the design-award motion spec): the label
-/// dips to `pressedScale` on a spring and springs back, with a
-/// light haptic on press-down. Applied to block buttons, entry
-/// rows, the preview round buttons, transport controls and the
-/// play-mode boxes alike.
+/// The one press feel for the piano UI's own controls, written to
+/// Apple's press language (acceptance fix ④, second round — the
+/// first round's slow spring to a bare 4% scale, with no brightness
+/// change, read as "no feedback at all" on the device):
+/// - the pressed state lands at once (a fast ease-out in), so even
+///   a quick tap fully reaches it;
+/// - a filled control dims (brightness) and shrinks a touch, the
+///   whole label — fill included — moving as one piece;
+/// - release settles on a naturally damped spring (no overshoot
+///   worth the name);
+/// - plain text buttons only fade, like the system's borderless
+///   buttons;
+/// - with Reduce Motion on, the shrink goes away and only the
+///   dim / fade remains;
+/// - a light haptic on press-down throughout.
+/// NavigationLink rows are deliberately NOT on this style: a
+/// custom style suppresses the list's own press highlight, which
+/// is the system's feedback for rows — the links keep the native
+/// one (that suppression was half of why the rows felt dead).
 struct PianoPressButtonStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.96
+    enum Mode {
+        case filled
+        case plain
+    }
+
+    var mode: Mode = .filled
+    var pressedScale: CGFloat = 0.97
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .animation(.spring(response: 0.28, dampingFraction: 0.55), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in
+        PianoPressBody(configuration: configuration, mode: mode, pressedScale: pressedScale)
+    }
+}
+
+private struct PianoPressBody: View {
+    let configuration: ButtonStyleConfiguration
+    let mode: PianoPressButtonStyle.Mode
+    let pressedScale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let pressed = configuration.isPressed
+        return configuration.label
+            .brightness(mode == .filled && pressed ? -0.08 : 0)
+            .opacity(mode == .plain && pressed ? 0.5 : 1)
+            .scaleEffect(mode == .filled && pressed && !reduceMotion ? pressedScale : 1)
+            .animation(
                 pressed
+                    ? .easeOut(duration: 0.12)
+                    : .spring(response: 0.35, dampingFraction: 0.82),
+                value: pressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, isPressed in
+                isPressed
             }
     }
 }
@@ -254,7 +292,7 @@ struct PianoRootView: View {
                             .frame(width: 62, height: 62)
                             .background(.blue, in: Circle())
                     }
-                    .buttonStyle(PianoPressButtonStyle())
+                    .buttonStyle(PianoPressButtonStyle(pressedScale: 0.95))
                     .disabled(preview.current == nil)
                 }
                 keyGrid
@@ -432,13 +470,13 @@ struct PianoRootView: View {
                             Text("Save the Recognized Positions")
                                 .fontWeight(.semibold)
                         }
-                        .buttonStyle(PianoPressButtonStyle())
+                        .buttonStyle(PianoPressButtonStyle(mode: .plain))
                         Button(role: .destructive) {
                             store.discardPendingCalibration()
                         } label: {
                             Text("Discard This Recognition")
                         }
-                        .buttonStyle(PianoPressButtonStyle())
+                        .buttonStyle(PianoPressButtonStyle(mode: .plain))
                     }
                 }
             }
@@ -474,18 +512,15 @@ struct PianoRootView: View {
             NavigationLink(value: PianoPage.builtin) {
                 PianoEntryRow(glyph: "乐", color: .blue, title: String(localized: "Built-in Library"))
             }
-            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.hot) {
                 PianoEntryRow(glyph: "热", color: Color(red: 1, green: 0.22, blue: 0.37), title: String(localized: "Hot Songs"))
             }
-            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.mine) {
                 PianoEntryRow(
                     glyph: "我", color: Color(red: 0.75, green: 0.35, blue: 0.95),
                     title: String(localized: "My Library"),
                     value: String(format: String(localized: "%lld Songs"), store.mineTotal))
             }
-            .buttonStyle(PianoPressButtonStyle())
         }
     }
 
@@ -503,7 +538,6 @@ struct PianoRootView: View {
                     glyph: "列", color: .green, title: String(localized: "Play Queue"),
                     value: queueEntryValue)
             }
-            .buttonStyle(PianoPressButtonStyle())
             PianoBlockButton(kind: .primary, title: transportTitle) {
                 store.playOrPauseResume()
             }
@@ -687,11 +721,9 @@ struct PianoRootView: View {
             NavigationLink(value: PianoPage.dot) {
                 PianoEntryRow(glyph: "点", color: .orange, title: String(localized: "Assistive Dot"))
             }
-            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.tutorial) {
                 PianoEntryRow(glyph: "教", color: .teal, title: String(localized: "Tutorial"))
             }
-            .buttonStyle(PianoPressButtonStyle())
         }
     }
 }
