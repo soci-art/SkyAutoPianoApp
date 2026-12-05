@@ -347,28 +347,45 @@ struct PianoQueueListView: View {
             } else {
                 Section {
                     ForEach(Array(store.queue.entries.enumerated()), id: \.offset) { index, entry in
-                        HStack(spacing: 10) {
-                            Text(verbatim: "\(index + 1)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 26, alignment: .trailing)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: entry.name)
-                                    .fontWeight(.semibold)
-                                    .lineLimit(2)
-                                Text(verbatim: entry.meta)
-                                    .font(.subheadline)
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 10) {
+                                Text(verbatim: "\(index + 1)")
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.secondary)
+                                    .frame(width: 26, alignment: .trailing)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: entry.name)
+                                        .fontWeight(.semibold)
+                                        .lineLimit(2)
+                                    Text(verbatim: entry.meta)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if isCurrent(index) {
+                                    Text("Now Playing")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.green)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color.green.opacity(0.22), in: Capsule())
+                                }
                             }
-                            Spacer()
-                            if isCurrent(index) {
-                                Text("Now Playing")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.green)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.green.opacity(0.22), in: Capsule())
+                            // Per-song speed gear (acceptance fix
+                            // ⑬): the same three presets as the
+                            // global speed, plus "Global" = follow
+                            // the global speed. Applies from the
+                            // song's next start.
+                            Picker(selection: gearBinding(index)) {
+                                Text("Global").tag(0.0)
+                                Text("Slow").tag(0.8)
+                                Text("Original").tag(1.0)
+                                Text("Fast").tag(1.25)
+                            } label: {
+                                EmptyView()
                             }
+                            .pickerStyle(.segmented)
+                            .padding(.leading, 36)
                         }
                     }
                     .onMove { offsets, destination in
@@ -420,6 +437,17 @@ struct PianoQueueListView: View {
     private func isCurrent(_ index: Int) -> Bool {
         (store.player.state == "playing" || store.player.state == "paused")
             && store.player.queueIndex == index + 1
+    }
+
+    private func gearBinding(_ index: Int) -> Binding<Double> {
+        Binding(
+            get: {
+                store.queue.entries.indices.contains(index)
+                    ? store.queue.entries[index].gear
+                    : 0
+            },
+            set: { store.setQueueGear(at: index, gear: $0) }
+        )
     }
 }
 

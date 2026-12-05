@@ -521,6 +521,16 @@
         }
       }
     },
+    "Can't reach the device right now, so the automatic trip can't run. Check these three, then try again: LocalDevVPN is connected, Wi-Fi is on, and the pairing file is valid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在连不上设备，没法自动前往。请确认这三样，然后再试一次：LocalDevVPN 已连接、Wi-Fi 已连、配对文件有效。"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "zh-Hans" : {
@@ -851,6 +861,16 @@
         }
       }
     },
+    "Couldn't open the Shortcuts app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能打开快捷指令 App。"
+          }
+        }
+      }
+    },
     "Couldn't reach the update source. Check your connection and try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1171,32 +1191,12 @@
         }
       }
     },
-    "Downloaded. Tap Share to send it to your signing tool to install." : {
+    "Done" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载好了，点分享发给签名工具安装。"
-          }
-        }
-      }
-    },
-    "Download New Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载新版"
-          }
-        }
-      }
-    },
-    "Download Failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载失败"
+            "value" : "完成"
           }
         }
       }
@@ -1211,12 +1211,32 @@
         }
       }
     },
-    "Done" : {
+    "Download Failed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成"
+            "value" : "下载失败"
+          }
+        }
+      }
+    },
+    "Download New Version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载新版"
+          }
+        }
+      }
+    },
+    "Downloaded. Tap Share to send it to your signing tool to install." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载好了，点分享发给签名工具安装。"
           }
         }
       }
@@ -1321,6 +1341,16 @@
         }
       }
     },
+    "Fast" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快"
+          }
+        }
+      }
+    },
     "Fast 1.25×" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1357,6 +1387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "准备"
+          }
+        }
+      }
+    },
+    "Global" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局"
           }
         }
       }
@@ -1547,6 +1587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑模式下拖动调顺序，往左划删掉一首"
+          }
+        }
+      }
+    },
+    "Incomplete · %lld Keys Missing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别不完整 · 缺 %lld 个"
           }
         }
       }
@@ -1961,6 +2011,16 @@
         }
       }
     },
+    "Not Recognized: Keys %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没识别到：第 %@ 键"
+          }
+        }
+      }
+    },
     "Not Set" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2077,6 +2137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作"
+          }
+        }
+      }
+    },
+    "Original" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原速"
           }
         }
       }
@@ -2451,6 +2521,16 @@
         }
       }
     },
+    "Recognized · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已识别 · %@"
+          }
+        }
+      }
+    },
     "Refresh Failed — Showing the Last Chart" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2607,6 +2687,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存识别到的坐标"
+          }
+        }
+      }
+    },
+    "Saved · Completeness Not Verified" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存 · 完整度未验证"
           }
         }
       }
@@ -2827,6 +2917,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "只有当使用移动数据时，SkyAutoPiano 无法工作，这是由于 Apple 对开发者服务的限制。"
+          }
+        }
+      }
+    },
+    "Slow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "慢"
           }
         }
       }
@@ -3197,6 +3297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此设备拒绝了配对"
+          }
+        }
+      }
+    },
+    "This calibration was saved before completeness was recorded. Recognize once more to check all 15 keys." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这组校准是以前存下的，没记录当时识别到了几个键；重新识别一次就能确认 15 个键全不全。"
           }
         }
       }

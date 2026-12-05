@@ -30,6 +30,13 @@ struct PianoStatusView: Decodable {
     var heartbeatAge: Double?
     var calibrated: Bool
     var calText: String
+    /// Recognition completeness of the saved calibration
+    /// (engine 0.4.5): how many of the 15 keys were truly
+    /// measured when it was saved, and which 1-based keys were
+    /// not. calFound is nil for a calibration saved before
+    /// completeness was recorded — unverified, never "complete".
+    var calFound: Int?
+    var calMissing: [Int]
     var log: [String]
 }
 
@@ -63,6 +70,9 @@ struct PianoSongList: Decodable {
 struct PianoQueueEntry: Decodable, Equatable {
     var name: String
     var meta: String
+    /// Per-song speed gear (engine 0.4.5): 0.8 / 1 / 1.25, or
+    /// 0 = follow the global speed.
+    var gear: Double = 0
 }
 
 struct PianoQueueView: Decodable, Equatable {
@@ -75,6 +85,11 @@ struct PianoQueueView: Decodable, Equatable {
 struct PianoRecognizeResult: Decodable {
     var text: String
     var fit: PianoCalibration?
+    /// 1-based key numbers: truly measured / lattice-inferred /
+    /// not found at all (engine 0.4.5).
+    var foundKeys: [Int]
+    var synthKeys: [Int]
+    var missingKeys: [Int]
 }
 
 struct PianoHotRow: Equatable, Codable {
@@ -114,6 +129,10 @@ final class PianoStore: ObservableObject {
     @Published var report: AlertState?
     @Published var recognizeText: String?
     @Published var pendingFit: PianoCalibration?
+    /// The truly-measured keys of the pending recognition
+    /// result; saved together with the fit so the calibration
+    /// carries its completeness record (engine 0.4.5).
+    @Published private(set) var pendingFoundKeys: [Int] = []
     @Published private(set) var dndReminderPending = false
     @Published private(set) var isBusy = false
 
@@ -212,6 +231,7 @@ final class PianoStore: ObservableObject {
             var name: String
             var notes: [Int]?
             var noteCount: Int?
+            var gear: Double?
         }
         guard let data = try? Data(contentsOf: directory.appendingPathComponent("queue.json")),
               let entries = try? JSONDecoder().decode([FileEntry].self, from: data) else {
@@ -224,7 +244,7 @@ final class PianoStore: ObservableObject {
             mode = value
         }
         return PianoQueueView(
-            entries: entries.map { PianoQueueEntry(name: $0.name, meta: "\($0.noteCount ?? ($0.notes?.count ?? 0) / 2) 音") },
+            entries: entries.map { PianoQueueEntry(name: $0.name, meta: "\($0.noteCount ?? ($0.notes?.count ?? 0) / 2) 音", gear: $0.gear ?? 0) },
             mode: mode)
     }
 
@@ -351,6 +371,13 @@ final class PianoStore: ObservableObject {
 
     var calibrated: Bool { statusView?.calibrated ?? false }
     var calText: String { statusView?.calText ?? "" }
+    /// How many of the 15 keys were truly measured when the
+    /// saved calibration was recognized; nil = the saved
+    /// calibration predates completeness records (unverified).
+    var calFound: Int? { statusView?.calFound }
+    /// 1-based numbers of the keys the saved calibration did
+    /// not truly measure (empty when complete or unverified).
+    var calMissing: [Int] { statusView?.calMissing ?? [] }
 
     /// Recognition results land in a sheet (§2 item 4/5): the text,
     /// the fitted positions when there are any, and Save / Discard.
@@ -368,6 +395,7 @@ final class PianoStore: ObservableObject {
                     return
                 }
                 pendingFit = result.fit
+                pendingFoundKeys = result.foundKeys
                 recognizeText = result.text
             } catch {
                 report = AlertState(String(localized: "Recognize Key Positions"), error: error)
@@ -378,9 +406,19 @@ final class PianoStore: ObservableObject {
     func savePendingCalibration() {
         guard let fit = pendingFit else { return }
         recognizeText = nil
+        let foundKeys = pendingFoundKeys
         run(String(localized: "Save Calibration")) {
-            let message = Self.decodeString(try await self.callRaw("savecal", inputJSON: Self.encode(fit)))
+            struct SaveInput: Encodable {
+                var x0: Double
+                var y0: Double
+                var dx: Double
+                var dy: Double
+                var foundKeys: [Int]
+            }
+            let input = SaveInput(x0: fit.x0, y0: fit.y0, dx: fit.dx, dy: fit.dy, foundKeys: foundKeys)
+            let message = Self.decodeString(try await self.callRaw("savecal", inputJSON: Self.encode(input)))
             self.pendingFit = nil
+            self.pendingFoundKeys = []
             await self.refreshStatusView()
             return message
         }
@@ -388,6 +426,7 @@ final class PianoStore: ObservableObject {
 
     func discardPendingCalibration() {
         pendingFit = nil
+        pendingFoundKeys = []
         recognizeText = nil
         report = AlertState(
             title: String(localized: "Recognize Key Positions"),
@@ -560,6 +599,19 @@ final class PianoStore: ObservableObject {
         }
     }
 
+    /// Per-song speed gear (engine 0.4.5): 0.8 / 1 / 1.25 set
+    /// the entry's own gear, 0 clears it back to following the
+    /// global speed. The engine persists it in queue.json and
+    /// merges it into a running service's in-memory queue.
+    func setQueueGear(at index: Int, gear: Double) {
+        struct GearInput: Encodable { var index: Int; var gear: Double }
+        Task {
+            guard let output = try? await callRaw("queuesetgear", inputJSON: Self.encode(GearInput(index: index, gear: gear))),
+                  let view = Self.decode(PianoQueueView.self, from: output) else { return }
+            queue = view
+        }
+    }
+
     // MARK: - Libraries
 
     func refreshMineTotal() async {
@@ -669,7 +721,12 @@ final class PianoStore: ObservableObject {
 
     func addShortcut(_ which: String) {
         run(String(localized: "Add Shortcut")) {
-            try await self.callReport("addshortcut", input: which)
+            do {
+                return try await self.callReport("addshortcut", input: which)
+            } catch {
+                // Never surface the host's raw error text here.
+                return String(localized: "Couldn't open the Shortcuts app.")
+            }
         }
     }
 
@@ -677,16 +734,56 @@ final class PianoStore: ObservableObject {
         run(String(localized: "Auto-Add")) {
             var messages: [String] = []
             for which in ["pauseresume", "next", "stop"] {
-                let message = try await self.callReport("addshortcut", input: which)
-                if !message.isEmpty { messages.append(message) }
+                do {
+                    let message = try await self.callReport("addshortcut", input: which)
+                    // The links-not-ready answer is identical for
+                    // all three actions — say it once, not three
+                    // times (acceptance fix ⑪b).
+                    if !message.isEmpty, !messages.contains(message) {
+                        messages.append(message)
+                    }
+                } catch {
+                    let fallback = String(localized: "Couldn't open the Shortcuts app.")
+                    if !messages.contains(fallback) {
+                        messages.append(fallback)
+                    }
+                    break
+                }
             }
             return messages.joined(separator: "；")
         }
     }
 
+    /// The factual answer when the device cannot be reached:
+    /// it states what happened and what to check, and never
+    /// repeats the host's raw error — that error names a cause
+    /// it cannot know (on 2026-12-05 Grace's phone was on Wi-Fi
+    /// with LocalDevVPN connected and the dialog still blamed
+    /// cellular data).
+    private static var deviceUnreachableText: String {
+        String(localized: "Can't reach the device right now, so the automatic trip can't run. Check these three, then try again: LocalDevVPN is connected, Wi-Fi is on, and the pairing file is valid.")
+    }
+
     func goToAssistive() {
+        // Pre-check on the very connection the action walks on.
+        // The home page's VPN row only proves the tunnel endpoint
+        // answers; the automation needs the device session
+        // attached and not gated unavailable — the two disagreed
+        // on Grace's phone, which is how the raw "the device is
+        // unavailable: …" error used to reach this dialog at all.
+        let device = Platform.shared.device
+        guard device.isAvailable, device.phase.isAttached else {
+            report = AlertState(
+                title: String(localized: "Auto Setup"),
+                message: Self.deviceUnreachableText)
+            return
+        }
         run(String(localized: "Auto Setup")) {
-            try await self.callReport("gotoassistive")
+            do {
+                return try await self.callReport("gotoassistive")
+            } catch {
+                return Self.deviceUnreachableText
+            }
         }
     }
 }

@@ -428,20 +428,63 @@ struct PianoRootView: View {
 
     // MARK: - Calibration (§2 items 4–6)
 
+    /// Calibration completeness (acceptance fix ⑫, Grace's
+    /// rule): only a calibration whose recognition truly
+    /// measured all 15 keys may read as recognized. A saved
+    /// calibration without a completeness record (pre-0.4.5)
+    /// is unverified — never silently "complete".
+    private enum CalCompleteness {
+        case none
+        case unverified
+        case incomplete
+        case complete
+    }
+
+    private var calCompleteness: CalCompleteness {
+        guard store.calibrated else { return .none }
+        guard let found = store.calFound else { return .unverified }
+        return found >= 15 ? .complete : .incomplete
+    }
+
+    private var calStatusText: String {
+        switch calCompleteness {
+        case .none:
+            return String(localized: "Not Recognized (Default Positions in Use)")
+        case .unverified:
+            return String(localized: "Saved · Completeness Not Verified")
+        case .incomplete:
+            return String(format: String(localized: "Incomplete · %lld Keys Missing"), store.calMissing.count)
+        case .complete:
+            return String(format: String(localized: "Recognized · %@"), store.calText)
+        }
+    }
+
+    private var calDetailText: String? {
+        switch calCompleteness {
+        case .none:
+            return String(localized: "Recognize once before playing for the first time.")
+        case .unverified:
+            return String(localized: "This calibration was saved before completeness was recorded. Recognize once more to check all 15 keys.")
+        case .incomplete:
+            return String(format: String(localized: "Not Recognized: Keys %@"),
+                          store.calMissing.map(String.init).joined(separator: "、"))
+        case .complete:
+            return nil
+        }
+    }
+
     private var calibrationSection: some View {
         Section("Key Calibration") {
             HStack(spacing: 10) {
-                Circle().fill(store.calibrated ? Color.green : Color.orange).frame(width: 10, height: 10)
+                Circle().fill(calCompleteness == .complete ? Color.green : Color.orange).frame(width: 10, height: 10)
                 Text("Calibration Status")
                 Spacer()
-                Text(verbatim: store.calibrated
-                    ? String(format: String(localized: "Calibrated · %@"), store.calText)
-                    : String(localized: "Not Recognized (Default Positions in Use)"))
+                Text(verbatim: calStatusText)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            if !store.calibrated {
-                Text("Recognize once before playing for the first time.")
+            if let detail = calDetailText {
+                Text(verbatim: detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
