@@ -1861,6 +1861,16 @@
         }
       }
     },
+    "Next: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一首：%@"
+          }
+        }
+      }
+    },
     "No Developer Disk Image" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2477,6 +2487,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "随机令牌"
+          }
+        }
+      }
+    },
+    "Ready to Play" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待播"
           }
         }
       }
@@ -3361,6 +3381,16 @@
         }
       }
     },
+    "Three-Finger Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三指测试"
+          }
+        }
+      }
+    },
     "Tips" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3647,6 +3677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在等待 VPN"
+          }
+        }
+      }
+    },
+    "When you switch to the game, a small floating window keeps the song name, progress and next song in a corner of the screen." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切到游戏时，屏幕角落会留一个小窗，显示歌名、进度和下一首。"
           }
         }
       }

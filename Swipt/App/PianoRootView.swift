@@ -154,7 +154,6 @@ struct PianoRootView: View {
     @ObservedObject private var preview = PreviewStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var clearAlert: AlertState?
-    @State private var pipAlert: AlertState?
     @State private var fileImporterPresented = false
 
     var body: some View {
@@ -208,7 +207,6 @@ struct PianoRootView: View {
         }
         .alert($store.report)
         .alert($clearAlert)
-        .alert($pipAlert)
         .alert(
             String(localized: "Before You Play"),
             isPresented: Binding(
@@ -497,9 +495,9 @@ struct PianoRootView: View {
     private var recognizeSheet: some View {
         NavigationStackCompat {
             Form {
-                Section {
-                    Text(verbatim: store.recognizeText ?? "")
-                }
+                // The actions sit at the top (acceptance fix ⑳):
+                // the save / discard choices are the first thing on
+                // the page, the result text reads below them.
                 if let fit = store.pendingFit {
                     Section {
                         LabeledContentCompat {
@@ -521,6 +519,9 @@ struct PianoRootView: View {
                         }
                         .buttonStyle(PianoPressButtonStyle(mode: .plain))
                     }
+                }
+                Section {
+                    Text(verbatim: store.recognizeText ?? "")
                 }
             }
             .navigationTitle("Recognition Result")
@@ -730,18 +731,11 @@ struct PianoRootView: View {
 
     private var pipSection: some View {
         Section("Picture in Picture") {
-            Text("When you switch to the game while playing, a small floating window keeps the song name, progress and next song in a corner of the screen. The switch is here ahead of time; tapping it explains the current state.")
+            Text("When you switch to the game, a small floating window keeps the song name, progress and next song in a corner of the screen.")
                 .font(.subheadline)
             Toggle(isOn: $store.pipEnabled) {
                 Text(verbatim: String(localized: "Picture in Picture"))
             }
-            .onChangeCompat(of: store.pipEnabled) { on in
-                    if on {
-                        pipAlert = AlertState(
-                            title: String(localized: "Picture in Picture"),
-                            message: String(localized: "Picture in Picture is still experimental. This will be noted in the update notes when it is ready."))
-                    }
-                }
         }
     }
 

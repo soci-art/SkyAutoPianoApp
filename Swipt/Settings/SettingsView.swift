@@ -96,6 +96,9 @@ struct SettingsView: View {
                         importPairingFile(url)
                     }
                 }
+                Section {
+                    Probe3Row()
+                }
             }
             #endif
             Section {
@@ -211,6 +214,28 @@ struct SettingsView: View {
     }
     #endif
 }
+
+#if os(iOS)
+/// Three-finger probe row (build 8): runs the patched engine's
+/// probe3 action through PianoStore. The action's answer — or its
+/// failure — lands on PianoStore.report; the piano home presents
+/// that report, and this row presents it too, so the answer shows
+/// on the settings page where the tap happened.
+@available(iOS 17.4, *)
+private struct Probe3Row: View {
+    @ObservedObject private var store = PianoStore.shared
+
+    var body: some View {
+        Button {
+            store.runProbe3()
+        } label: {
+            SettingsRowLabel(color: .orange, systemImage: "hand.tap", title: Text("Three-Finger Test"))
+        }
+        .formRowButtonStyleCompat()
+        .alert($store.report)
+    }
+}
+#endif
 
 /// Full GPL-3.0 text, read from the LICENSE file at the repository
 /// root (it ships inside the app resources with the source tree).

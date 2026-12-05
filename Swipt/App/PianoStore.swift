@@ -148,6 +148,14 @@ final class PianoStore: ObservableObject {
         didSet { UserDefaults.standard.set(pipEnabled, forKey: Self.pipEnabledKey) }
     }
 
+    #if os(iOS)
+    /// The picture-in-picture controller (build 8): created once
+    /// at first start, then kept for the app's lifetime — it
+    /// follows the switch and the player across tab switches and
+    /// backgrounding, long past this page's own lifecycle.
+    private var pipController: PianoPiPController?
+    #endif
+
     /// "Swipe the banner away and resume": UserDefaults is the
     /// source, the engine's settings.json is a write-through copy
     /// (§2 memory spec at the end of §2).
@@ -192,6 +200,11 @@ final class PianoStore: ObservableObject {
             PreviewStore.shared.loadDataIfNeeded()
         }
         startWatching()
+        #if os(iOS)
+        if pipController == nil {
+            pipController = PianoPiPController(store: self)
+        }
+        #endif
     }
 
     func stop() {
@@ -436,6 +449,17 @@ final class PianoStore: ObservableObject {
         report = AlertState(
             title: String(localized: "Recognize Key Positions"),
             message: String(localized: "The recognition result was discarded; the positions were not changed."))
+    }
+
+    /// Three-finger probe (build 8 entry point for the engine
+    /// patch's probe3 action): the action presses the first three
+    /// keys in one touch gesture and answers whether the device
+    /// honoured the third point. The answer is the action's own
+    /// text, shown as-is; a failure reports like any other action.
+    func runProbe3() {
+        run(String(localized: "Three-Finger Test")) {
+            try await self.callReport("probe3")
+        }
     }
 
     // MARK: - Transport (silent on success, §2 item 13/15 pattern)
