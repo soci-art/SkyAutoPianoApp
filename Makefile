@@ -8,6 +8,13 @@ RUNTIME_BUNDLE_INPUTS := $(shell find $(RUNTIME)/src $(RUNTIME)/patches -type f)
 lib: runtime
 	go run ./internal/cmd/build_libswipt
 
+# The piano service ships as a build product, so its three fixes live in
+# scripts/engine/patch-sky-piano.py and are applied here; the step is a no-op
+# once the bundled swiplet carries the version it targets.
+.PHONY: sky-piano
+sky-piano:
+	python3 scripts/engine/patch-sky-piano.py
+
 .PHONY: server
 server:
 	go build -trimpath -o build/swipt-server ./cmd/swipt-server
@@ -36,11 +43,11 @@ build_ios: runtime_bundle
 build_macos:
 	xcodebuild build -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme 'Swipt macOS' -configuration Debug -destination 'generic/platform=macOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
 
-build_ios_ipa: lib
+build_ios_ipa: lib sky-piano
 	bun dev frameworks
 	$(MAKE) archive_ios_ipa
 
-archive_ios_ipa: runtime_bundle
+archive_ios_ipa: runtime_bundle sky-piano
 	rm -rf build/Swipt-iOS.xcarchive build/Payload build/Swipt.ipa
 	xcodebuild archive -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme Swipt -configuration Release -destination 'generic/platform=iOS' -archivePath build/Swipt-iOS.xcarchive \
 		CODE_SIGNING_ALLOWED=NO | xcbeautify
