@@ -329,17 +329,12 @@ struct PianoQueueListView: View {
 
     var body: some View {
         List {
-            if store.queue.mode == "shuffle" {
-                // Acceptance fix ③+⑤: in shuffle mode the queue
-                // page shows nothing at all — no current song, no
-                // next song; the mode is only a playback state.
-                // One short line says why the page is empty.
-                // (Clearing stays available on the home page.)
-                Section {
-                    Text("Shuffle mode is on — the play queue is not shown here.")
-                        .foregroundStyle(.secondary)
-                }
-            } else if store.queue.entries.isEmpty {
+            // Acceptance fix ⑮ (reverses ③'s display rule at
+            // Grace's word): the queue page shows the list in
+            // shuffle mode too — the entries are already in their
+            // shuffled play order, so the page works exactly as in
+            // sequential mode, gears, editing and clearing included.
+            if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
                         .foregroundStyle(.secondary)
@@ -428,10 +423,13 @@ struct PianoQueueListView: View {
         .task { await store.refreshQueue() }
     }
 
-    /// "N Songs · Played in Order" (sequential mode only — in
-    /// shuffle mode the page shows just the hidden-note line).
+    /// "N Songs · Played in Order", or the shuffle wording in
+    /// shuffle mode (fix ⑮: the list shows in both modes now).
     private var queueHeader: String {
-        String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
+        if store.queue.mode == "shuffle" {
+            return String(format: String(localized: "%lld Songs · Shuffle Play"), store.queue.entries.count)
+        }
+        return String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
     }
 
     private func isCurrent(_ index: Int) -> Bool {

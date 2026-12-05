@@ -31,6 +31,16 @@
         }
       }
     },
+    "%lld Songs · Shuffle Play" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %lld 首 · 随机播放"
+          }
+        }
+      }
+    },
     "1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings." : {
       "localizations" : {
         "zh-Hans" : {
