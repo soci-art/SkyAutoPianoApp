@@ -272,7 +272,12 @@ struct PianoRootView: View {
             // dark text on a dark card. Every surface in this card
             // is now a semantic colour and adapts both ways.
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            // Acceptance fix ⑩: no horizontal row insets — the
+            // card must span the section's full width so its edges
+            // line up with the cards below (the old 16pt insets
+            // stacked on top of the list's own margin and left the
+            // card visibly narrower than every other card).
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         }
