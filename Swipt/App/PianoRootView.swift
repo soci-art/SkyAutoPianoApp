@@ -1,6 +1,7 @@
 import Perception
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Pages the native home pushes. The four library pages are simple
 /// native lists over the same data sources in this batch; batch 2
@@ -116,6 +117,7 @@ struct PianoRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var clearAlert: AlertState?
     @State private var pipAlert: AlertState?
+    @State private var fileImporterPresented = false
 
     var body: some View {
         NavigationStackCompat {
@@ -146,6 +148,15 @@ struct PianoRootView: View {
                 }
             }
             .navigationTitle(Text(verbatim: "SkyAutoPiano"))
+            // Acceptance fix ⑨: the system document picker, JSON
+            // files only. Cancelling it never calls the handler and
+            // shows nothing — no form first, no "cancelled" report
+            // after.
+            .fileImporter(
+                isPresented: $fileImporterPresented,
+                allowedContentTypes: [.json],
+                allowsMultipleSelection: false,
+                onCompletion: handlePickedFile)
             .navigationDestination(for: PianoPage.self) { page in
                 switch page {
                 case .builtin: PianoBuiltinListView()
@@ -186,6 +197,25 @@ struct PianoRootView: View {
         .onChangeCompat(of: scenePhase == .active) { active in
             if active {
                 store.refreshVPNInstalled()
+            }
+        }
+    }
+
+    /// A file came back from the system picker: read its bytes
+    /// (the URL is security-scoped) and hand them to the engine.
+    private func handlePickedFile(_ result: Result<[URL], Error>) {
+        switch result {
+        case let .failure(error):
+            store.reportImportReadFailure(error)
+        case let .success(urls):
+            guard let url = urls.first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                store.importFileData(name: url.lastPathComponent, data: data)
+            } catch {
+                store.reportImportReadFailure(error)
             }
         }
     }
@@ -427,7 +457,7 @@ struct PianoRootView: View {
                 store.importFromClipboard()
             }
             PianoBlockButton(kind: .secondary, title: String(localized: "Import from a Local File"), disabled: store.isBusy) {
-                store.importFromFile()
+                fileImporterPresented = true
             }
         }
     }

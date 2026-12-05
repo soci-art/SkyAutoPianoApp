@@ -478,12 +478,30 @@ final class PianoStore: ObservableObject {
         }
     }
 
-    func importFromFile() {
+    /// Acceptance fix ⑨: the local-file import no longer goes
+    /// through the engine's pickfile action — that path popped the
+    /// host's pick-a-file form and reported "the selection was
+    /// cancelled" afterwards. The native side now opens the system
+    /// document picker itself (JSON only) and hands the picked
+    /// file's raw bytes to the engine's importfile action as
+    /// base64, where they run through the same decode / parse /
+    /// import path pickfile uses. Cancelling the picker never
+    /// reaches this method, so a cancel stays silent.
+    func importFileData(name: String, data: Data) {
+        struct FileImport: Encodable { var name: String; var data: String }
         run(String(localized: "File Import")) {
-            let message = try await self.callReport("pickfile")
+            let message = Self.decodeString(try await self.callRaw(
+                "importfile",
+                inputJSON: Self.encode(FileImport(name: name, data: data.base64EncodedString()))))
             await self.refreshMineTotal()
             return message
         }
+    }
+
+    /// The picker produced a URL but reading it failed — a real
+    /// error, reported like any other import result.
+    func reportImportReadFailure(_ error: Error) {
+        report = AlertState(String(localized: "File Import"), error: error)
     }
 
     // MARK: - Queue
