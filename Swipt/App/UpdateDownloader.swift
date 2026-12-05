@@ -27,6 +27,9 @@ final class UpdateDownloader: ObservableObject {
 
     private var task: Task<Void, Never>?
     private var currentAttempt: UUID?
+    private var currentDownloadTask: URLSessionDownloadTask?
+    private var lastProgressAt: ContinuousClock.Instant?
+    private var lastProgressPercent = -1
 
     var isDownloading: Bool {
         if case .downloading = state { return true }
@@ -40,6 +43,8 @@ final class UpdateDownloader: ObservableObject {
         task?.cancel()
         let attempt = UUID()
         currentAttempt = attempt
+        lastProgressAt = nil
+        lastProgressPercent = -1
         state = .downloading(info: info, received: 0, total: info.ipaSize ?? -1)
         task = Task { await run(attempt: attempt, info: info) }
         Task {
@@ -54,6 +59,8 @@ final class UpdateDownloader: ObservableObject {
         currentAttempt = nil
         task?.cancel()
         task = nil
+        currentDownloadTask?.cancel()
+        currentDownloadTask = nil
         state = .idle
         isSheetPresented = false
     }
@@ -87,32 +94,46 @@ final class UpdateDownloader: ObservableObject {
         let sources = [directString, "https://ghfast.top/" + directString, "https://gh-proxy.com/" + directString]
             .compactMap { URL(string: $0) }
         var failureMessage = String(localized: "Check your connection and try again.")
-        for source in sources {
+        for (index, source) in sources.enumerated() {
             guard attempt == currentAttempt, !Task.isCancelled else { return }
-            let delegate = DownloadProgressDelegate(attempt: attempt) { [weak self] attempt, received, expected in
+            // A classic delegate-driven download task, not the async
+            // API: the async API's per-task progress delegate never
+            // delivered a single progress callback on device (build 5
+            // acceptance — the sheet sat on its spinner fallback), so
+            // progress here rides the delegate queue, where didWriteData
+            // is guaranteed, behind a continuation.
+            let staging = FileManager.default.temporaryDirectory
+                .appendingPathComponent("update-\(attempt.uuidString)-\(index).ipa")
+            let delegate = DownloadSessionDelegate(stagingURL: staging) { [weak self] received, expected in
                 Task { @MainActor [weak self] in
                     self?.noteProgress(attempt: attempt, received: received, expected: expected)
                 }
             }
+            let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+            let downloadTask = session.downloadTask(with: source)
+            currentDownloadTask = downloadTask
+            defer {
+                if currentDownloadTask == downloadTask { currentDownloadTask = nil }
+                session.invalidateAndCancel()
+            }
             do {
-                let (temporaryURL, response) = try await URLSession.shared.download(from: source, delegate: delegate)
+                let response = try await delegate.perform(downloadTask)
                 guard attempt == currentAttempt, !Task.isCancelled else { return }
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                    try? FileManager.default.removeItem(at: staging)
                     failureMessage = String(localized: "The server didn't return the file. Try again later.")
                     continue
                 }
-                // The downloaded file only survives while this call
-                // is on the stack, so move it into the caches
-                // directory before anything else can suspend. A file
-                // from an earlier round with the same name (same
-                // version re-downloaded) is replaced.
+                // A file from an earlier round with the same name
+                // (same version re-downloaded) is replaced.
                 let destination = AppDirectory.caches.appendingPathComponent(fileName)
                 try? FileManager.default.removeItem(at: destination)
-                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                try FileManager.default.moveItem(at: staging, to: destination)
                 state = .completed(info: info, fileURL: destination)
                 return
             } catch {
                 guard attempt == currentAttempt, !Task.isCancelled else { return }
+                try? FileManager.default.removeItem(at: staging)
                 let description = (error as NSError).localizedDescription
                 if !description.isEmpty {
                     failureMessage = description
@@ -132,21 +153,64 @@ final class UpdateDownloader: ObservableObject {
         // The task's own expected length wins; until it reports one,
         // keep the size the release API gave (or -1 = unknown).
         let total = expected > 0 ? expected : previousTotal
+        // didWriteData fires far more often than the bar can move:
+        // publish on a percent change, or at most every ~120 ms.
+        let percent = total > 0 ? Int(Double(received) / Double(total) * 100) : -1
+        let now = ContinuousClock.now
+        if percent == lastProgressPercent,
+           let last = lastProgressAt,
+           last.duration(to: now) < .milliseconds(120) {
+            return
+        }
+        lastProgressPercent = percent
+        lastProgressAt = now
         state = .downloading(info: info, received: received, total: total)
     }
 }
 
-/// Per-attempt progress reporter for the async download API. A fresh
-/// instance is made for every source attempt, so progress callbacks
-/// from an abandoned source carry an old attempt id and the
-/// downloader ignores them.
-private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelegate {
-    private let attempt: UUID
-    private let onProgress: @Sendable (UUID, Int64, Int64) -> Void
+/// Delegate for one download attempt: a classic delegate-queue
+/// download task bridged into async/await with a continuation. A
+/// fresh instance (and session) is made for every source attempt, so
+/// callbacks from an abandoned source die with their session.
+private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let stagingURL: URL
+    private let onProgress: @Sendable (Int64, Int64) -> Void
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<URLResponse, Error>?
+    private var resumed = false
 
-    init(attempt: UUID, onProgress: @escaping @Sendable (UUID, Int64, Int64) -> Void) {
-        self.attempt = attempt
+    init(stagingURL: URL, onProgress: @escaping @Sendable (Int64, Int64) -> Void) {
+        self.stagingURL = stagingURL
         self.onProgress = onProgress
+    }
+
+    /// Store the continuation first, then start the task, so a fast
+    /// finish can never land before anyone is waiting for it.
+    func perform(_ task: URLSessionDownloadTask) async throws -> URLResponse {
+        try await withCheckedThrowingContinuation { continuation in
+            lock.lock()
+            self.continuation = continuation
+            lock.unlock()
+            task.resume()
+        }
+    }
+
+    private func resume(returning response: URLResponse) {
+        lock.lock()
+        guard !resumed, let continuation else { lock.unlock(); return }
+        resumed = true
+        self.continuation = nil
+        lock.unlock()
+        continuation.resume(returning: response)
+    }
+
+    private func resume(throwing error: Error) {
+        lock.lock()
+        guard !resumed, let continuation else { lock.unlock(); return }
+        resumed = true
+        self.continuation = nil
+        lock.unlock()
+        continuation.resume(throwing: error)
     }
 
     func urlSession(
@@ -156,17 +220,41 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        onProgress(attempt, totalBytesWritten, totalBytesExpectedToWrite)
+        onProgress(totalBytesWritten, totalBytesExpectedToWrite)
     }
 
-    // Required by URLSessionDownloadDelegate. The async download API
-    // hands the same temporary location to its caller, which moves the
-    // file out before returning, so nothing is needed here.
     func urlSession(
         _ session: URLSession,
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
-    ) {}
+    ) {
+        // The system deletes the temporary file the moment this
+        // method returns, so move it onto the staging path first.
+        do {
+            try FileManager.default.moveItem(at: location, to: stagingURL)
+        } catch {
+            resume(throwing: error)
+            return
+        }
+        if let response = downloadTask.response {
+            resume(returning: response)
+        } else {
+            resume(throwing: URLError(.badServerResponse))
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: Error?
+    ) {
+        // Success already resumed in didFinishDownloadingTo (this is
+        // then called with a nil error and ignored); failures and
+        // cancellation land here.
+        if let error {
+            resume(throwing: error)
+        }
+    }
 }
 
 /// The one download sheet, presented from the app root so both the
