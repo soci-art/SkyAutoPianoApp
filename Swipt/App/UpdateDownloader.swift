@@ -158,6 +158,15 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
     ) {
         onProgress(attempt, totalBytesWritten, totalBytesExpectedToWrite)
     }
+
+    // Required by URLSessionDownloadDelegate. The async download API
+    // hands the same temporary location to its caller, which moves the
+    // file out before returning, so nothing is needed here.
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {}
 }
 
 /// The one download sheet, presented from the app root so both the
