@@ -325,7 +325,6 @@ struct PianoMineListView: View {
 @available(iOS 17.4, *)
 struct PianoQueueListView: View {
     @ObservedObject private var store = PianoStore.shared
-    @State private var clearAlert: AlertState?
 
     var body: some View {
         List {
@@ -398,19 +397,9 @@ struct PianoQueueListView: View {
                 } footer: {
                     Text("In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song.")
                 }
-                Section {
-                    PianoBlockButton(kind: .danger, title: String(localized: "Clear Play Queue")) {
-                        clearAlert = AlertState(
-                            title: String(localized: "Clear Play Queue"),
-                            message: String(localized: "Clear the Play Queue?"),
-                            actions: [
-                                AlertState.Action(label: String(localized: "Cancel"), role: .cancel) {},
-                                AlertState.Action(label: String(localized: "Clear Play Queue"), role: .destructive) {
-                                    store.clearQueue()
-                                },
-                            ])
-                    }
-                }
+                // Acceptance fix ⑰: no Clear Play Queue button on
+                // this page (Grace circled it: 不要这个). Clearing
+                // stays available in the home page's play section.
             }
         }
         .navigationTitle("Play Queue")
@@ -419,7 +408,6 @@ struct PianoQueueListView: View {
                 EditButton()
             }
         }
-        .alert($clearAlert)
         .task { await store.refreshQueue() }
     }
 
