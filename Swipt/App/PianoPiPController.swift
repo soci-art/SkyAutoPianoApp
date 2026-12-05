@@ -474,14 +474,16 @@ final class PianoPiPController: NSObject {
             let format = formatDescription else {
             return nil
         }
-        let timing = CMSampleTimingInfo(
+        var timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: 30),
             presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()),
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
-        guard CMSampleBufferCreateReadyWithImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: buffer, formatDescription: format,
-            sampleTiming: timing, sampleBufferOut: &sample) == noErr,
+        guard withUnsafePointer(to: &timing, { pointer in
+            CMSampleBufferCreateReadyWithImageBuffer(
+                allocator: kCFAllocatorDefault, imageBuffer: buffer, formatDescription: format,
+                sampleTiming: pointer, sampleBufferOut: &sample)
+        }) == noErr,
             let sample else {
             return nil
         }
