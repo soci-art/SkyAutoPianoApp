@@ -434,11 +434,23 @@ final class PianoStore: ObservableObject {
         }
     }
 
-    func shufflePlay() {
-        run(String(localized: "Shuffle Play")) {
-            let message = try await self.callReport("shuffleplay")
-            await self.refreshQueue()
-            return message
+    /// Play-mode switch (acceptance fix ③+⑤): the mode is a
+    /// playback state only. Switching to shuffle has the engine
+    /// shuffle the existing queue's pending entries (the current
+    /// song keeps its place); switching back flips the flag and
+    /// nothing else. The switch never rebuilds the queue and is
+    /// silent on success — the two mode boxes show the state.
+    func setPlayMode(_ mode: String) {
+        guard mode != queue.mode else { return }
+        Task {
+            do {
+                let output = try await callRaw("setplaymode", inputJSON: Self.encode(mode))
+                if let view = Self.decode(PianoQueueView.self, from: output) {
+                    queue = view
+                }
+            } catch {
+                report = AlertState(String(localized: "Playback"), error: error)
+            }
         }
     }
 

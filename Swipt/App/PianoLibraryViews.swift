@@ -241,6 +241,7 @@ struct PianoHotListView: View {
                 } label: {
                     Text("Refresh the Chart")
                 }
+                .buttonStyle(PianoPressButtonStyle())
                 .disabled(isRefreshing)
             }
             if store.hotRows.isEmpty {
@@ -328,7 +329,17 @@ struct PianoQueueListView: View {
 
     var body: some View {
         List {
-            if store.queue.entries.isEmpty {
+            if store.queue.mode == "shuffle" {
+                // Acceptance fix ③+⑤: in shuffle mode the queue
+                // page shows nothing at all — no current song, no
+                // next song; the mode is only a playback state.
+                // One short line says why the page is empty.
+                // (Clearing stays available on the home page.)
+                Section {
+                    Text("Shuffle mode is on — the play queue is not shown here.")
+                        .foregroundStyle(.secondary)
+                }
+            } else if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
                         .foregroundStyle(.secondary)
@@ -400,13 +411,10 @@ struct PianoQueueListView: View {
         .task { await store.refreshQueue() }
     }
 
-    /// "N Songs · Played in Order", or "Random Queue" in shuffle
-    /// mode (§2 item 12: the mode shows in the title area).
+    /// "N Songs · Played in Order" (sequential mode only — in
+    /// shuffle mode the page shows just the hidden-note line).
     private var queueHeader: String {
-        if store.queue.mode == "shuffle" {
-            return String(localized: "Random Queue")
-        }
-        return String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
+        String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
     }
 
     private func isCurrent(_ index: Int) -> Bool {

@@ -1,5 +1,6 @@
 import Perception
 import SwiftUI
+import UIKit
 
 /// Pages the native home pushes. The four library pages are simple
 /// native lists over the same data sources in this batch; batch 2
@@ -40,8 +41,11 @@ struct PianoBlockButton: View {
         }
         .buttonStyle(PianoPressButtonStyle())
         .disabled(disabled)
-        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-        .listRowBackground(Color.clear)
+        // No clear row background: the button stays embedded in
+        // its section card, so the card's four rounded corners
+        // survive (acceptance fix ② — a clear row behind the
+        // button made the card's bottom corners come out square).
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .listRowSeparator(.hidden)
     }
 
@@ -54,11 +58,22 @@ struct PianoBlockButton: View {
     }
 }
 
+/// The one press feel for every interactive control in the piano
+/// UI (acceptance fix ④, the design-award motion spec): the label
+/// dips to `pressedScale` on a spring and springs back, with a
+/// light haptic on press-down. Applied to block buttons, entry
+/// rows, the preview round buttons, transport controls and the
+/// play-mode boxes alike.
 struct PianoPressButtonStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.96
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.55), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in
+                pressed
+            }
     }
 }
 
@@ -82,16 +97,17 @@ struct PianoEntryRow: View {
                 Text(verbatim: value)
                     .foregroundStyle(.secondary)
             }
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(.tertiary)
+            // No hand-drawn chevron: the NavigationLink wrapping
+            // this row adds the system one (acceptance fix ⑦ —
+            // drawing both stacked them into a double arrow).
         }
     }
 }
 
-/// The native piano home (NATIVE-PLAN §2): preview card, connection
-/// status, calibration, import, library entries, playback, speed,
-/// picture-in-picture, anti-mistouch, and the dot / tutorial entries.
+/// The native piano home (NATIVE-PLAN §2): preview card, the dot /
+/// tutorial entries directly under it, connection status,
+/// calibration, import, library entries, playback, speed,
+/// picture-in-picture and anti-mistouch.
 /// No service switch, no version line, no refresh button, no log.
 @available(iOS 17.4, *)
 struct PianoRootView: View {
@@ -112,6 +128,7 @@ struct PianoRootView: View {
                     }
                 }
                 previewSection
+                entriesSection
                 connectionSection
                 calibrationSection
                 importSection
@@ -120,7 +137,6 @@ struct PianoRootView: View {
                 speedSection
                 pipSection
                 antiMistouchSection
-                entriesSection
                 Section {
                     // Breathing room so the floating tab bar never
                     // covers the last rows.
@@ -220,7 +236,12 @@ struct PianoRootView: View {
                 }
             }
             .padding(16)
-            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            // Semantic card colour (acceptance fix ①): the card
+            // used to be a hardcoded near-black while its title and
+            // meta followed the system, so light mode rendered
+            // dark text on a dark card. Every surface in this card
+            // is now a semantic colour and adapts both ways.
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -242,7 +263,7 @@ struct PianoRootView: View {
                 let light = preview.keyLights[key]
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(light > 0 ? Color.blue.opacity(0.35 + 0.65 * light) : Color(white: 0.16))
+                        .fill(light > 0 ? Color.blue.opacity(0.35 + 0.65 * light) : Color(uiColor: .tertiarySystemFill))
                         .shadow(color: light >= 1 ? .blue.opacity(0.8) : .clear, radius: 8)
                     Text(verbatim: "\(key + 1)")
                         .font(.subheadline.weight(.semibold))
@@ -259,7 +280,7 @@ struct PianoRootView: View {
         return VStack(spacing: 6) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color(white: 0.22))
+                    Capsule().fill(Color(uiColor: .secondarySystemFill))
                     Capsule().fill(Color.blue)
                         .frame(width: proxy.size.width * fraction)
                 }
@@ -376,11 +397,13 @@ struct PianoRootView: View {
                             Text("Save the Recognized Positions")
                                 .fontWeight(.semibold)
                         }
+                        .buttonStyle(PianoPressButtonStyle())
                         Button(role: .destructive) {
                             store.discardPendingCalibration()
                         } label: {
                             Text("Discard This Recognition")
                         }
+                        .buttonStyle(PianoPressButtonStyle())
                     }
                 }
             }
@@ -416,18 +439,18 @@ struct PianoRootView: View {
             NavigationLink(value: PianoPage.builtin) {
                 PianoEntryRow(glyph: "乐", color: .blue, title: String(localized: "Built-in Library"))
             }
+            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.hot) {
                 PianoEntryRow(glyph: "热", color: Color(red: 1, green: 0.22, blue: 0.37), title: String(localized: "Hot Songs"))
             }
+            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.mine) {
                 PianoEntryRow(
                     glyph: "我", color: Color(red: 0.75, green: 0.35, blue: 0.95),
                     title: String(localized: "My Library"),
                     value: String(format: String(localized: "%lld Songs"), store.mineTotal))
             }
-            PianoBlockButton(kind: .primary, title: String(localized: "Shuffle Play"), disabled: store.isBusy) {
-                store.shufflePlay()
-            }
+            .buttonStyle(PianoPressButtonStyle())
         }
     }
 
@@ -445,6 +468,7 @@ struct PianoRootView: View {
                     glyph: "列", color: .green, title: String(localized: "Play Queue"),
                     value: queueEntryValue)
             }
+            .buttonStyle(PianoPressButtonStyle())
             PianoBlockButton(kind: .primary, title: transportTitle) {
                 store.playOrPauseResume()
             }
@@ -456,8 +480,21 @@ struct PianoRootView: View {
                     store.stopPlayback()
                 }
             }
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            .listRowSeparator(.hidden)
+            // Play mode (acceptance fix ③+⑤): two boxes, the mode
+            // is a playback state only — switching never rebuilds
+            // the queue. Selected is the blue box, the other is the
+            // semantic light box.
+            HStack(spacing: 12) {
+                modeBox(title: String(localized: "Sequential Play"), selected: store.queue.mode != "shuffle") {
+                    store.setPlayMode("normal")
+                }
+                modeBox(title: String(localized: "Shuffle Play"), selected: store.queue.mode == "shuffle") {
+                    store.setPlayMode("shuffle")
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
             PianoBlockButton(kind: .danger, title: String(localized: "Clear Play Queue"), disabled: store.queue.entries.isEmpty) {
                 clearAlert = AlertState(
@@ -510,10 +547,31 @@ struct PianoRootView: View {
         if isActivePlayback {
             return String(localized: "Now Playing")
         }
-        if store.queue.mode == "shuffle" {
-            return String(localized: "Random Queue")
-        }
         return String(format: String(localized: "%lld Songs"), store.queue.entries.count)
+    }
+
+    /// One box of the play-mode pair: blue with white text when
+    /// selected, a semantic filled box with a hairline border
+    /// when not.
+    private func modeBox(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? .white : .primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(
+                    selected ? Color.blue : Color(uiColor: .tertiarySystemFill),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    if !selected {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1)
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(PianoPressButtonStyle())
     }
 
     // MARK: - Speed (§2 item 15)
@@ -594,9 +652,11 @@ struct PianoRootView: View {
             NavigationLink(value: PianoPage.dot) {
                 PianoEntryRow(glyph: "点", color: .orange, title: String(localized: "Assistive Dot"))
             }
+            .buttonStyle(PianoPressButtonStyle())
             NavigationLink(value: PianoPage.tutorial) {
                 PianoEntryRow(glyph: "教", color: .teal, title: String(localized: "Tutorial"))
             }
+            .buttonStyle(PianoPressButtonStyle())
         }
     }
 }

@@ -67107,6 +67107,22 @@
         }
       }
     },
+    "Sequential Play": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sequential Play"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顺序播放"
+          }
+        }
+      }
+    },
     "Shuffle Play": {
       "localizations": {
         "en": {
@@ -67119,6 +67135,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "随机播放"
+          }
+        }
+      }
+    },
+    "Shuffle mode is on — the play queue is not shown here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shuffle mode is on — the play queue is not shown here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机模式已开启，这里不显示播放列表。"
           }
         }
       }
