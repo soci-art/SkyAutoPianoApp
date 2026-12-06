@@ -123,10 +123,16 @@ func (c *Client) LiftTouches(ctx context.Context, touches []Touch) error {
 
 // A digitizer event names its points pointOne, pointTwo and so on; idevice
 // only ever builds the first two (idevice d32c818,
-// idevice/src/services/core_device/hid.rs:601-632), so a third and a fourth
-// are a guess about the service rather than about idevice. One or two points
-// produce exactly the payload they always did.
-var touchPointKeys = [...]string{"pointOne", "pointTwo", "pointThree", "pointFour"}
+// idevice/src/services/core_device/hid.rs:601-632), so a third and beyond are
+// a guess about the service rather than about idevice. One or two points
+// produce exactly the payload they always did. The piano engine fills all
+// fifteen — a chord can ask for the game's whole key row at once — and the
+// service decides how many of those points it honours.
+var touchPointKeys = [...]string{
+	"pointOne", "pointTwo", "pointThree", "pointFour", "pointFive",
+	"pointSix", "pointSeven", "pointEight", "pointNine", "pointTen",
+	"pointEleven", "pointTwelve", "pointThirteen", "pointFourteen", "pointFifteen",
+}
 
 func (c *Client) sendTouches(ctx context.Context, eventType uint64, touches []Touch) error {
 	if len(touches) == 0 {

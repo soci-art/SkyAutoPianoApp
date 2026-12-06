@@ -25,10 +25,10 @@ const (
 	pinchRadius   = 60.0
 )
 
-// The digitizer names up to four points, and the game's piano wants a whole
-// chord at once: the piano engine sends a three- or four-note group as one
-// gesture with a lane per key, so every point of a touch may be a different key.
-const maxTouchPoints = 4
+// The digitizer names up to fifteen points — the game's whole key row — and
+// the piano engine sends a chord as one gesture with a lane per key, so every
+// point of a touch may be a different key.
+const maxTouchPoints = 15
 
 type TouchSample struct {
 	X, Y float64
