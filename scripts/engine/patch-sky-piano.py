@@ -12,10 +12,11 @@ Fix 1 — chords of three or more notes sound together.
     buildDispatches packed at most two keys into one gesture and flushed the
     rest into a second gesture, which had to wait for the first to finish: the
     third note landed a frame later (an arpeggio), and the sag correction then
-    shifted the whole song by that gap. The host has taken four digitizer
-    points since build 8 (internal/device/phone_input.go, maxTouchPoints), so a
-    gesture now carries up to four lanes: a three- or four-note group is one
-    multi-finger press, not a rolled arpeggio.
+    shifted the whole song by that gap. The host names fifteen digitizer
+    points — the game's whole key row (internal/coredevice/hid/hid.go,
+    touchPointKeys; internal/device/phone_input.go, maxTouchPoints) — so a
+    gesture now carries a lane per key: a chord is one multi-finger press, not
+    a rolled arpeggio.
 
 Fix 2 — every finger of a gesture goes down at 0 ms.
     A lane merged in from the next group started at its own offset, while the
@@ -42,9 +43,9 @@ Run from the repository root (make sky-piano runs it before an IPA build):
 
 The version marker is bumped above whatever the bundle carried: the app only
 replaces an installed swiplet when the bundled version is newer, so that bump
-is what makes devices pick the patched engine up. The floor is the first build
-without the probe (0.4.8) — devices still carrying the probe build must see a
-newer number than it.
+is what makes devices pick the patched engine up. The floor is this build
+(0.4.9): the probe build (0.4.7) and the four-finger build (0.4.8) are both
+already on devices, and neither replaces without a newer number.
 """
 
 from __future__ import annotations
@@ -56,8 +57,8 @@ import zipfile
 from pathlib import Path
 
 SWIPLET = Path("Swipt/sky-piano.swiplet")
-FINGERS = 4
-VERSION_FLOOR = "0.4.8"
+FINGERS = 15
+VERSION_FLOOR = "0.4.9"
 PROBE_NAME = "probe3"
 
 # Build-8 text, applied in reverse: over a bundle that already carries it, this
@@ -79,6 +80,19 @@ REVERTS = [
         "      }\n"
         "      if (current) {\n",
         "      if (current) {\n",
+    ),
+    # The four-finger text (engine 0.4.8): the same fix at the old point count.
+    (
+        "  // The digitizer takes four points, so one gesture may hold four keys:\n"
+        "  // a three- or four-note group goes out as one multi-finger touch\n"
+        "  // instead of a second gesture queued behind the first.\n"
+        "  var MAX_FINGERS = 4;\n"
+        "  var buildDispatches = (songGroups) => {\n",
+        "  var buildDispatches = (songGroups) => {\n",
+    ),
+    (
+        "          if (li < 0 && current.lanes.length < MAX_FINGERS) {\n",
+        "          if (li < 0 && current.lanes.length < 2) {\n",
     ),
     (
         "  var lastCmdReadAt = 0;\n"
@@ -106,11 +120,11 @@ REVERTS = [
 
 # (anchor, replacement): each anchor must occur exactly once.
 EDITS = [
-    # 1. Up to four lanes per gesture: a three- or four-note group is one press.
+    # 1. One lane per key: the game's whole row can press in one gesture.
     (
         "  var buildDispatches = (songGroups) => {\n",
-        "  // The digitizer takes four points, so one gesture may hold four keys:\n"
-        "  // a three- or four-note group goes out as one multi-finger touch\n"
+        "  // The digitizer names fifteen points, one per key of the game's row:\n"
+        "  // a chord goes out as one multi-finger touch, every key at 0 ms,\n"
         "  // instead of a second gesture queued behind the first.\n"
         f"  var MAX_FINGERS = {FINGERS};\n"
         "  var buildDispatches = (songGroups) => {\n",
@@ -183,7 +197,7 @@ def revert_build(source: str) -> str:
             continue
         if source.count(patched) != 1:
             raise AnchorMiss(
-                f"the build-8 text matched {source.count(patched)} times, expected 1:\n"
+                f"the earlier text matched {source.count(patched)} times, expected 1:\n"
                 f"{patched[:120]!r}\n"
                 "re-check the anchors against this engine drop"
             )
@@ -200,7 +214,7 @@ def version_key(version: str) -> tuple[int, ...]:
 
 
 def target_version(version: str) -> str:
-    """0.4.6 -> 0.4.7, but never below the first probe-free build."""
+    """0.4.6 -> 0.4.7, but never below VERSION_FLOOR."""
     parts = version.split(".")
     try:
         parts[-1] = str(int(parts[-1]) + 1)
