@@ -330,9 +330,10 @@ struct PianoQueueListView: View {
         List {
             // Acceptance fix ⑮ (reverses ③'s display rule at
             // Grace's word): the queue page shows the list in
-            // shuffle mode too — the entries are already in their
-            // shuffled play order, so the page works exactly as in
-            // sequential mode, gears, editing and clearing included.
+            // shuffle mode too. Since engine 0.4.7 the list is
+            // alphabetical in both modes — shuffle lives in the
+            // service's pick order, never in this list — and
+            // tapping a row plays that song (Grace, 2026-12-06).
             if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
@@ -372,6 +373,17 @@ struct PianoQueueListView: View {
                                     store.previewQueueEntry(at: index, previewID: entry.previewID)
                                 }
                             }
+                            // Tap-to-play (engine 0.4.7): tapping
+                            // the row's title block makes this
+                            // entry the current song. The gesture
+                            // sits on the HStack only, so the gear
+                            // picker below keeps its own touches;
+                            // the preview button inside keeps its
+                            // own tap.
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                store.playQueue(at: index)
+                            }
                             // Per-song speed gear (acceptance fix
                             // ⑬): the same three presets as the
                             // global speed, plus "Global" = follow
@@ -389,11 +401,6 @@ struct PianoQueueListView: View {
                             .padding(.leading, 36)
                         }
                     }
-                    .onMove { offsets, destination in
-                        if let from = offsets.first {
-                            store.moveInQueue(from: from, to: destination)
-                        }
-                    }
                     .onDelete { offsets in
                         if let index = offsets.first {
                             store.removeFromQueue(at: index)
@@ -402,7 +409,7 @@ struct PianoQueueListView: View {
                 } header: {
                     Text(verbatim: queueHeader)
                 } footer: {
-                    Text("In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song.")
+                    Text("Tap a Song to Play It; Swipe Left to Remove a Song.")
                 }
                 // Acceptance fix ⑰: no Clear Play Queue button on
                 // this page (Grace circled it: 不要这个). Clearing
@@ -410,11 +417,6 @@ struct PianoQueueListView: View {
             }
         }
         .navigationTitle("Play Queue")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                EditButton()
-            }
-        }
         .task { await store.refreshQueue() }
     }
 

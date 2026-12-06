@@ -1,3796 +1,3806 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "${operation} ${swiplet}" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "${operation}${swiplet}"
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "${operation} ${swiplet}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${operation}${swiplet}"
           }
         }
       }
     },
-    "%lld Songs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 首"
+    "%lld Songs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 首"
           }
         }
       }
     },
-    "%lld Songs · Played in Order" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共 %lld 首 · 按顺序播放"
+    "%lld Songs · Played in Order": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 首 · 按顺序播放"
           }
         }
       }
     },
-    "%lld Songs · Shuffle Play" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共 %lld 首 · 随机播放"
+    "%lld Songs · Shuffle Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 首 · 随机播放"
           }
         }
       }
     },
-    "1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1. 打开应用就能弹，播放服务会自己准备好，不用开任何开关。进游戏前先打开 LocalDevVPN 并保持连接（首页「连接」里能看到状态）；还没配对的话，去设置页的「配对与连接」里配好。"
+    "1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 打开应用就能弹，播放服务会自己准备好，不用开任何开关。进游戏前先打开 LocalDevVPN 并保持连接（首页「连接」里能看到状态）；还没配对的话，去设置页的「配对与连接」里配好。"
           }
         }
       }
     },
-    "1. Open LocalDevVPN and make sure it is connected (the Connection section on the home page shows the state); pairing is done under “Pairing & Connection” in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1. 打开 LocalDevVPN，确认已连接（首页「连接」里能看到状态）；还没配对的话，去设置页的「配对与连接」里配好。"
+    "1. Open LocalDevVPN and make sure it is connected (the Connection section on the home page shows the state); pairing is done under “Pairing & Connection” in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 打开 LocalDevVPN，确认已连接（首页「连接」里能看到状态）；还没配对的话，去设置页的「配对与连接」里配好。"
           }
         }
       }
     },
-    "2. Open Sky, walk up to a piano, take out the instrument, and make sure all 15 keys are fully on screen." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2. 打开光遇，走到钢琴前拿出乐器，让 15 个键完整显示在屏幕上。"
+    "2. Open Sky, walk up to a piano, take out the instrument, and make sure all 15 keys are fully on screen.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 打开光遇，走到钢琴前拿出乐器，让 15 个键完整显示在屏幕上。"
           }
         }
       }
     },
-    "3. Back here, tap “Recognize Key Positions”. Recognition test-plays all 15 keys one by one; only save the recognized positions once every key matches." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3. 回到本页点「识别按键位置」，识别完先看它逐个试弹 15 个键，全对上了再点「保存识别到的坐标」。"
+    "3. Back here, tap “Recognize Key Positions”. Recognition test-plays all 15 keys one by one; only save the recognized positions once every key matches.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 回到本页点「识别按键位置」，识别完先看它逐个试弹 15 个键，全对上了再点「保存识别到的坐标」。"
           }
         }
       }
     },
-    "3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3. 回到本页点「识别按键位置」，应用会跳进游戏拍照认键，再从第 1 个键到第 15 个键挨个点一遍验证；全对上了，再点「保存识别到的坐标」。"
+    "3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 回到本页点「识别按键位置」，应用会跳进游戏拍照认键，再从第 1 个键到第 15 个键挨个点一遍验证；全对上了，再点「保存识别到的坐标」。"
           }
         }
       }
     },
-    "4 or 6 digits on a keypad" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在数字键盘上输入 4 位或 6 位数字"
+    "4 or 6 digits on a keypad": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在数字键盘上输入 4 位或 6 位数字"
           }
         }
       }
     },
-    "4. Add songs from the built-in library or my library to the queue; your own sheets can be imported from the clipboard or a local file (only unencrypted Sky Studio JSON is accepted)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4. 在内置曲库或我的曲库里点歌加入队列；自己的谱可用剪贴板或本地文件导入（只收未加密的 Sky Studio JSON）。"
+    "4. Add songs from the built-in library or my library to the queue; your own sheets can be imported from the clipboard or a local file (only unencrypted Sky Studio JSON is accepted).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 在内置曲库或我的曲库里点歌加入队列；自己的谱可用剪贴板或本地文件导入（只收未加密的 Sky Studio JSON）。"
           }
         }
       }
     },
-    "5. Tap “Start Playing” and switch back to Sky; the service plays in the game on its own, you do not need to stay on this page." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5. 点「开始播放」后切回光遇，服务会在游戏里自己弹，不用停在本页。"
+    "5. Tap “Start Playing” and switch back to Sky; the service plays in the game on its own, you do not need to stay on this page.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. 点「开始播放」后切回光遇，服务会在游戏里自己弹，不用停在本页。"
           }
         }
       }
     },
-    "6. In the Shortcuts app, create three shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, and stop. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to stop." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "6. 先在「快捷指令」App 里建三个快捷指令：动作都选「运行弹琴操作」，分别选光遇弹琴的暂停/继续、下一首、停止。再去系统设置 → 辅助功能 → 触控 → 辅助触控：打开小圆点，把「单点」绑暂停/继续、「轻点两下」绑下一首、「长按」绑停止。"
+    "6. In the Shortcuts app, create three shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, and stop. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to stop.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6. 先在「快捷指令」App 里建三个快捷指令：动作都选「运行弹琴操作」，分别选光遇弹琴的暂停/继续、下一首、停止。再去系统设置 → 辅助功能 → 触控 → 辅助触控：打开小圆点，把「单点」绑暂停/继续、「轻点两下」绑下一首、「长按」绑停止。"
           }
         }
       }
     },
-    "7. While playing, drag the dot to a corner of the screen so it does not sit on the piano keys." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "7. 弹琴时把小圆点拖到屏幕角落，别压在琴键上。"
+    "7. While playing, drag the dot to a corner of the screen so it does not sit on the piano keys.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7. 弹琴时把小圆点拖到屏幕角落，别压在琴键上。"
           }
         }
       }
     },
-    "8. Check for updates under App in Settings (the app also checks on launch and when it returns to the foreground, and shows a prompt when a new version is found); the library updates together with the app." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "8. 在设置页的「App」里点「检测更新」就能看有没有新版（打开 App 和切回前台时也会自动检测，有新版会弹窗提醒）；曲库随 App 一起更新。"
+    "8. Check for updates under App in Settings (the app also checks on launch and when it returns to the foreground, and shows a prompt when a new version is found); the library updates together with the app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8. 在设置页的「App」里点「检测更新」就能看有没有新版（打开 App 和切回前台时也会自动检测，有新版会弹窗提醒）；曲库随 App 一起更新。"
           }
         }
       }
     },
-    "A custom numeric passcode can contain only digits from 0 to 9." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义数字密码只能包含 0 到 9 的数字。"
+    "A custom numeric passcode can contain only digits from 0 to 9.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义数字密码只能包含 0 到 9 的数字。"
           }
         }
       }
     },
-    "A new version %@ is available. You have %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有新版本 %@，你现在是 %@。"
+    "A new version %@ is available. You have %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本 %@，你现在是 %@。"
           }
         }
       }
     },
-    "About" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于"
+    "About": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于"
           }
         }
       }
     },
-    "Account" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "账户"
+    "Account": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账户"
           }
         }
       }
     },
-    "Action" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作"
+    "Action": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作"
           }
         }
       }
     },
-    "Add" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加"
+    "Add": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
           }
         }
       }
     },
-    "Add Manually" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手动添加"
+    "Add Manually": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动添加"
           }
         }
       }
     },
-    "Add Repository" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加仓库"
+    "Add Repository": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加仓库"
           }
         }
       }
     },
-    "Add Shortcut" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加快捷指令"
+    "Add Shortcut": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加快捷指令"
           }
         }
       }
     },
-    "Add Shortcuts Automatically (Pairing Required)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动添加快捷指令（需已配对）"
+    "Add Shortcuts Automatically (Pairing Required)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动添加快捷指令（需已配对）"
           }
         }
       }
     },
-    "Add Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加 Swiplet"
+    "Add Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 Swiplet"
           }
         }
       }
     },
-    "Add “Next Song”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加「下一首」"
+    "Add “Next Song”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加「下一首」"
           }
         }
       }
     },
-    "Add “Pause / Resume”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加「暂停/继续」"
+    "Add “Pause / Resume”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加「暂停/继续」"
           }
         }
       }
     },
-    "Add “Stop Playing”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加「停止播放」"
+    "Add “Stop Playing”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加「停止播放」"
           }
         }
       }
     },
-    "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部 %lld 首 · 拼音 A–Z 排 · 点圆钮试听，点＋加入播放列表"
+    "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 %lld 首 · 拼音 A–Z 排 · 点圆钮试听，点＋加入播放列表"
           }
         }
       }
     },
-    "Any length on a keypad" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在数字键盘上输入任意位数的数字"
+    "Any length on a keypad": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在数字键盘上输入任意位数的数字"
           }
         }
       }
     },
-    "App" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App"
+    "App": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
           }
         }
       }
     },
-    "Assistive Dot" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小圆点"
+    "Assistive Dot": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小圆点"
           }
         }
       }
     },
-    "Assistive Dot (In-Game Control)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小圆点（游戏里控制）"
+    "Assistive Dot (In-Game Control)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小圆点（游戏里控制）"
           }
         }
       }
     },
-    "Authentication" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "认证"
+    "Authentication": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "认证"
           }
         }
       }
     },
-    "Auto Setup" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动设置"
+    "Auto Setup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动设置"
           }
         }
       }
     },
-    "Auto-Add" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动添加"
+    "Auto-Add": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动添加"
           }
         }
       }
     },
-    "Automatic Unlock" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动解锁"
+    "Automatic Unlock": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动解锁"
           }
         }
       }
     },
-    "Automatic unlock supports English letters, numbers, spaces, and standard punctuation. Other characters aren’t supported." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动解锁支持英文字母、数字、空格和常用英文标点，不支持其他字符。"
+    "Automatic unlock supports English letters, numbers, spaces, and standard punctuation. Other characters aren’t supported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动解锁支持英文字母、数字、空格和常用英文标点，不支持其他字符。"
           }
         }
       }
     },
-    "Automatic unlock supports passcodes up to 64 characters." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动解锁支持最多 64 个字符的密码。"
+    "Automatic unlock supports passcodes up to 64 characters.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动解锁支持最多 64 个字符的密码。"
           }
         }
       }
     },
-    "Automating this iPad needs iPadOS 17.4 or later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动化此 iPad 需要 iPadOS 17.4 或更高版本。"
+    "Automating this iPad needs iPadOS 17.4 or later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动化此 iPad 需要 iPadOS 17.4 或更高版本。"
           }
         }
       }
     },
-    "Automating this iPhone needs iOS 17.4 or later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动化此 iPhone 需要 iOS 17.4 或更高版本。"
+    "Automating this iPhone needs iOS 17.4 or later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动化此 iPhone 需要 iOS 17.4 或更高版本。"
           }
         }
       }
     },
-    "Background Security Improvements" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "后台安全改进"
+    "Background Security Improvements": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台安全改进"
           }
         }
       }
     },
-    "Background Service" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "后台服务"
+    "Background Service": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台服务"
           }
         }
       }
     },
-    "Before You Play" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴前提醒"
+    "Before You Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴前提醒"
           }
         }
       }
     },
-    "Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = stop)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "绑定路径：设置 → 辅助功能 → 触控 → 辅助触控 → 自定义操作（单点＝暂停/继续、轻点两下＝下一首、长按＝停止）。"
+    "Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = stop).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绑定路径：设置 → 辅助功能 → 触控 → 辅助触控 → 自定义操作（单点＝暂停/继续、轻点两下＝下一首、长按＝停止）。"
           }
         }
       }
     },
-    "Bonjour advertising failed (error %d)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bonjour 广播失败（错误 %d）。"
+    "Bonjour advertising failed (error %d).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonjour 广播失败（错误 %d）。"
           }
         }
       }
     },
-    "Built-in Library" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "内置曲库"
+    "Built-in Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置曲库"
           }
         }
       }
     },
-    "Cache" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓存"
+    "Cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存"
           }
         }
       }
     },
-    "Cache Size" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓存大小"
+    "Cache Size": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存大小"
           }
         }
       }
     },
-    "Calibrated · %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已校准 · %@"
+    "Calibrated · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已校准 · %@"
           }
         }
       }
     },
-    "Calibration (Required the First Time)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准（第一次必做）"
+    "Calibration (Required the First Time)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准（第一次必做）"
           }
         }
       }
     },
-    "Calibration Status" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准状态"
+    "Calibration Status": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准状态"
           }
         }
       }
     },
-    "Can't reach the device right now, so the automatic trip can't run. Check these three, then try again: LocalDevVPN is connected, Wi-Fi is on, and the pairing file is valid." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在连不上设备，没法自动前往。请确认这三样，然后再试一次：LocalDevVPN 已连接、Wi-Fi 已连、配对文件有效。"
+    "Can't reach the device right now, so the automatic trip can't run. Check these three, then try again: LocalDevVPN is connected, Wi-Fi is on, and the pairing file is valid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在连不上设备，没法自动前往。请确认这三样，然后再试一次：LocalDevVPN 已连接、Wi-Fi 已连、配对文件有效。"
           }
         }
       }
     },
-    "Cancel" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消"
+    "Cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
           }
         }
       }
     },
-    "Can’t Add the Repository" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法添加仓库"
+    "Can’t Add the Repository": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加仓库"
           }
         }
       }
     },
-    "Can’t Add the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法添加 Swiplet"
+    "Can’t Add the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加 Swiplet"
           }
         }
       }
     },
-    "Can’t Delete the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法删除 Swiplet"
+    "Can’t Delete the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法删除 Swiplet"
           }
         }
       }
     },
-    "Can’t Import the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法导入 Swiplet"
+    "Can’t Import the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入 Swiplet"
           }
         }
       }
     },
-    "Can’t Log In" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法登录"
+    "Can’t Log In": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法登录"
           }
         }
       }
     },
-    "Can’t Log Out" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "无法退出登录"
+    "Can’t Log Out": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "无法退出登录"
           }
         }
       }
     },
-    "Can’t Open the File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开文件"
+    "Can’t Open the File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开文件"
           }
         }
       }
     },
-    "Can’t Open the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开 Swiplet"
+    "Can’t Open the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 Swiplet"
           }
         }
       }
     },
-    "Can’t Share the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法分享 Swiplet"
+    "Can’t Share the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法分享 Swiplet"
           }
         }
       }
     },
-    "Can’t Update the Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法更新 Swiplet"
+    "Can’t Update the Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新 Swiplet"
           }
         }
       }
     },
-    "Chart Date: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "榜单日期：%@"
+    "Chart Date: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "榜单日期：%@"
           }
         }
       }
     },
-    "Check Settings › Automatic Unlock." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查“设置”>“自动解锁”。"
+    "Check Settings › Automatic Unlock.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查“设置”>“自动解锁”。"
           }
         }
       }
     },
-    "Check for Updates" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检测更新"
+    "Check for Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测更新"
           }
         }
       }
     },
-    "Check for Updates…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查更新…"
+    "Check for Updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
           }
         }
       }
     },
-    "Check your connection and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查网络后再试一次。"
+    "Check your connection and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查网络后再试一次。"
           }
         }
       }
     },
-    "Checking for Updates…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在检测更新…"
+    "Checking for Updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检测更新…"
           }
         }
       }
     },
-    "Checking…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检测中"
+    "Checking…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测中"
           }
         }
       }
     },
-    "Choosing Songs and Playing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选歌与播放"
+    "Choosing Songs and Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选歌与播放"
           }
         }
       }
     },
-    "Clear Cache" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除缓存"
+    "Clear Cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除缓存"
           }
         }
       }
     },
-    "Clear Data" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除数据"
+    "Clear Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除数据"
           }
         }
       }
     },
-    "Clear Play Queue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除播放列表"
+    "Clear Play Queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除播放列表"
           }
         }
       }
     },
-    "Clear the Play Queue?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空播放列表？"
+    "Clear the Play Queue?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空播放列表？"
           }
         }
       }
     },
-    "Clipboard Import" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剪贴板导入"
+    "Clipboard Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板导入"
           }
         }
       }
     },
-    "Close" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
+    "Close": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
           }
         }
       }
     },
-    "Configuration" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配置"
+    "Configuration": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置"
           }
         }
       }
     },
-    "Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已连接"
+    "Connected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接"
           }
         }
       }
     },
-    "Connecting…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "正在连接…"
+    "Connecting…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "正在连接…"
           }
         }
       }
     },
-    "Connection" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接"
+    "Connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接"
           }
         }
       }
     },
-    "Continue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续"
+    "Continue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
           }
         }
       }
     },
-    "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进游戏后用辅助触控的小圆点控制播放，不用切回应用：单点＝暂停或继续，轻点两下＝下一首，长按＝停止。"
+    "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进游戏后用辅助触控的小圆点控制播放，不用切回应用：单点＝暂停或继续，轻点两下＝下一首，长按＝停止。"
           }
         }
       }
     },
-    "Coordinates" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "坐标"
+    "Coordinates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "坐标"
           }
         }
       }
     },
-    "Copy" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷贝"
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
           }
         }
       }
     },
-    "Couldn't open the Shortcuts app." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没能打开快捷指令 App。"
+    "Couldn't open the Shortcuts app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能打开快捷指令 App。"
           }
         }
       }
     },
-    "Couldn't reach the update source. Check your connection and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连不上更新源，检查一下网络再试。"
+    "Couldn't reach the update source. Check your connection and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连不上更新源，检查一下网络再试。"
           }
         }
       }
     },
-    "Couldn’t Check for Updates" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法检查更新"
+    "Couldn’t Check for Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查更新"
           }
         }
       }
     },
-    "Couldn’t Clear the Cache" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法清除缓存"
+    "Couldn’t Clear the Cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法清除缓存"
           }
         }
       }
     },
-    "Couldn’t Clear the Data" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法清除数据"
+    "Couldn’t Clear the Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法清除数据"
           }
         }
       }
     },
-    "Couldn’t Connect to the Device" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接设备"
+    "Couldn’t Connect to the Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接设备"
           }
         }
       }
     },
-    "Couldn’t Import the Pairing File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法导入配对文件"
+    "Couldn’t Import the Pairing File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入配对文件"
           }
         }
       }
     },
-    "Couldn’t Load the Piano" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法加载弹琴功能"
+    "Couldn’t Load the Piano": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载弹琴功能"
           }
         }
       }
     },
-    "Couldn’t Load the Swiplets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法加载 Swiplet"
+    "Couldn’t Load the Swiplets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载 Swiplet"
           }
         }
       }
     },
-    "Couldn’t Mount the Developer Disk Image" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法装载开发者磁盘映像"
+    "Couldn’t Mount the Developer Disk Image": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法装载开发者磁盘映像"
           }
         }
       }
     },
-    "Couldn’t Open “%@”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开“%@”"
+    "Couldn’t Open “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开“%@”"
           }
         }
       }
     },
-    "Couldn’t Publish the SkyAutoPiano API" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法发布 SkyAutoPiano API"
+    "Couldn’t Publish the SkyAutoPiano API": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发布 SkyAutoPiano API"
           }
         }
       }
     },
-    "Couldn’t Read the Pairing Record" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取配对记录"
+    "Couldn’t Read the Pairing Record": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取配对记录"
           }
         }
       }
     },
-    "Couldn’t Refresh the Repository" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法刷新仓库"
+    "Couldn’t Refresh the Repository": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法刷新仓库"
           }
         }
       }
     },
-    "Couldn’t Restart the App" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法重启 App"
+    "Couldn’t Restart the App": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法重启 App"
           }
         }
       }
     },
-    "Couldn’t Run in the Background" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法在后台运行"
+    "Couldn’t Run in the Background": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在后台运行"
           }
         }
       }
     },
-    "Couldn’t Save the Screen Recording" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存屏幕录像"
+    "Couldn’t Save the Screen Recording": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存屏幕录像"
           }
         }
       }
     },
-    "Couldn’t Start SkyAutoPiano" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法启动 SkyAutoPiano"
+    "Couldn’t Start SkyAutoPiano": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法启动 SkyAutoPiano"
           }
         }
       }
     },
-    "Couldn’t publish the pairing service (error %d)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法发布配对服务（错误 %d）。"
+    "Couldn’t publish the pairing service (error %d).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发布配对服务（错误 %d）。"
           }
         }
       }
     },
-    "Current Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前版本"
+    "Current Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本"
           }
         }
       }
     },
-    "Custom Alphanumeric Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义字母数字密码"
+    "Custom Alphanumeric Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义字母数字密码"
           }
         }
       }
     },
-    "Custom Numeric Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义数字密码"
+    "Custom Numeric Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义数字密码"
           }
         }
       }
     },
-    "Custom Speed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义速度"
+    "Custom Speed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义速度"
           }
         }
       }
     },
-    "Data" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据"
+    "Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据"
           }
         }
       }
     },
-    "Data Size" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据大小"
+    "Data Size": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据大小"
           }
         }
       }
     },
-    "Delete" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除"
+    "Delete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
           }
         }
       }
     },
-    "Delete “%@”?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除“%@”？"
+    "Delete “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除“%@”？"
           }
         }
       }
     },
-    "Developer" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开发者"
+    "Developer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者"
           }
         }
       }
     },
-    "Developer Mode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开发者模式"
+    "Developer Mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者模式"
           }
         }
       }
     },
-    "Developer Mode Is Off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开发者模式已关闭"
+    "Developer Mode Is Off": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者模式已关闭"
           }
         }
       }
     },
-    "Developer Service" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "开发者服务"
+    "Developer Service": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "开发者服务"
           }
         }
       }
     },
-    "Discard This Recognition" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "丢弃这次识别"
+    "Discard This Recognition": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃这次识别"
           }
         }
       }
     },
-    "Domain" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "域名"
+    "Domain": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "域名"
           }
         }
       }
     },
-    "Done" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成"
+    "Done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
           }
         }
       }
     },
-    "Download Complete" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载完成"
+    "Download Complete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载完成"
           }
         }
       }
     },
-    "Download Failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载失败"
+    "Download Failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载失败"
           }
         }
       }
     },
-    "Download New Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载新版"
+    "Download New Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载新版"
           }
         }
       }
     },
-    "Downloaded. Tap Share to send it to your signing tool to install." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载好了，点分享发给签名工具安装。"
+    "Downloaded. Tap Share to send it to your signing tool to install.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载好了，点分享发给签名工具安装。"
           }
         }
       }
     },
-    "Emergency SOS" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SOS紧急联络"
+    "Emergency SOS": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOS紧急联络"
           }
         }
       }
     },
-    "Enable automatic unlock so SkyAutoPiano can unlock your device automatically when it’s locked." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用自动解锁，以便 SkyAutoPiano 可以在锁定时自动解锁你的设备。"
+    "Enable automatic unlock so SkyAutoPiano can unlock your device automatically when it’s locked.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用自动解锁，以便 SkyAutoPiano 可以在锁定时自动解锁你的设备。"
           }
         }
       }
     },
-    "Enabled" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用"
+    "Enabled": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用"
           }
         }
       }
     },
-    "Enter a 4-digit or 6-digit passcode, or select the passcode type used by this device." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入 4 位或 6 位数字密码，或选择本设备使用的密码类型。"
+    "Enter a 4-digit or 6-digit passcode, or select the passcode type used by this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 4 位或 6 位数字密码，或选择本设备使用的密码类型。"
           }
         }
       }
     },
-    "Enter a number from %@ to %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入 %@ 到 %@ 之间的数字。"
+    "Enter a number from %@ to %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 %@ 到 %@ 之间的数字。"
           }
         }
       }
     },
-    "Enter a number of at least %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入不小于 %@ 的数字。"
+    "Enter a number of at least %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入不小于 %@ 的数字。"
           }
         }
       }
     },
-    "Enter a number of at most %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入不大于 %@ 的数字。"
+    "Enter a number of at most %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入不大于 %@ 的数字。"
           }
         }
       }
     },
-    "Enter the pairing code shown in the Live Activity." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入实时活动中显示的配对码。"
+    "Enter the pairing code shown in the Live Activity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入实时活动中显示的配对码。"
           }
         }
       }
     },
-    "Enter this device’s lock screen passcode." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入本设备的锁屏密码。"
+    "Enter this device’s lock screen passcode.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入本设备的锁屏密码。"
           }
         }
       }
     },
-    "Face ID & Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "面容ID与密码"
+    "Face ID & Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面容ID与密码"
           }
         }
       }
     },
-    "Fast" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快"
+    "Fast": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快"
           }
         }
       }
     },
-    "Fast 1.25×" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快 1.25×"
+    "Fast 1.25×": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快 1.25×"
           }
         }
       }
     },
-    "File Import" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文件导入"
+    "File Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件导入"
           }
         }
       }
     },
-    "Get LocalDevVPN" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "获取 LocalDevVPN"
+    "Get LocalDevVPN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 LocalDevVPN"
           }
         }
       }
     },
-    "Getting Ready" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "准备"
+    "Getting Ready": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备"
           }
         }
       }
     },
-    "Global" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全局"
+    "Global": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局"
           }
         }
       }
     },
-    "Go to AssistiveTouch Automatically (Pairing Required)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动前往辅助触控（需已配对）"
+    "Go to AssistiveTouch Automatically (Pairing Required)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动前往辅助触控（需已配对）"
           }
         }
       }
     },
-    "Go to Settings › Privacy & Security › Developer Mode." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往“设置”>“隐私与安全”>“开发者模式”。"
+    "Go to Settings › Privacy & Security › Developer Mode.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往“设置”>“隐私与安全”>“开发者模式”。"
           }
         }
       }
     },
-    "Go to Update" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "去更新"
+    "Go to Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去更新"
           }
         }
       }
     },
-    "Hide" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐藏"
+    "Hide": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏"
           }
         }
       }
     },
-    "Home" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页"
+    "Home": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页"
           }
         }
       }
     },
-    "Host" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机"
+    "Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机"
           }
         }
       }
     },
-    "Hot Songs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "热门歌曲"
+    "Hot Songs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热门歌曲"
           }
         }
       }
     },
-    "How to Get This File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如何获取此文件"
+    "How to Get This File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何获取此文件"
           }
         }
       }
     },
-    "How to Use" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "怎么用"
+    "How to Use": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "怎么用"
           }
         }
       }
     },
-    "If a notification banner arrives or you leave the game while playing, playback pauses at once so nothing is tapped by mistake. The first time you start playing, you will be reminded to turn on Focus mode (once only)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴时如果来了通知横幅、或者切出了光遇，播放会立刻暂停，不会点错。第一次点开始播放时会提醒你先开专注模式（只提醒一次）。"
+    "If a notification banner arrives or you leave the game while playing, playback pauses at once so nothing is tapped by mistake. The first time you start playing, you will be reminded to turn on Focus mode (once only).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴时如果来了通知横幅、或者切出了光遇，播放会立刻暂停，不会点错。第一次点开始播放时会提醒你先开专注模式（只提醒一次）。"
           }
         }
       }
     },
-    "Import" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入"
+    "Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
           }
         }
       }
     },
-    "Import Pairing File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入配对文件"
+    "Import Pairing File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入配对文件"
           }
         }
       }
     },
-    "Import Pairing File…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入配对文件…"
+    "Import Pairing File…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入配对文件…"
           }
         }
       }
     },
-    "Import Sheets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入曲谱"
+    "Import Sheets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入曲谱"
           }
         }
       }
     },
-    "Import from Clipboard (Sky Studio JSON)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从剪贴板导入（Sky Studio JSON）"
+    "Import from Clipboard (Sky Studio JSON)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从剪贴板导入（Sky Studio JSON）"
           }
         }
       }
     },
-    "Import from File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从文件导入"
+    "Import from File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从文件导入"
           }
         }
       }
     },
-    "Import from URL" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从 URL 导入"
+    "Import from URL": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 URL 导入"
           }
         }
       }
     },
-    "Import from a Local File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从本地文件导入"
+    "Import from a Local File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从本地文件导入"
           }
         }
       }
     },
-    "In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "编辑模式下拖动调顺序，往左划删掉一首"
+    "In Edit Mode, Drag to Reorder; Swipe Left to Remove a Song.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑模式下拖动调顺序，往左划删掉一首"
           }
         }
       }
     },
-    "Incomplete · %lld Keys Missing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "识别不完整 · 缺 %lld 个"
+    "Incomplete · %lld Keys Missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别不完整 · 缺 %lld 个"
           }
         }
       }
     },
-    "Info" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "信息"
+    "Info": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信息"
           }
         }
       }
     },
-    "Input" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入"
+    "Input": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入"
           }
         }
       }
     },
-    "Keep Running With" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保持方式"
+    "Keep Running With": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持方式"
           }
         }
       }
     },
-    "Key Calibration" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "键格校准"
+    "Key Calibration": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键格校准"
           }
         }
       }
     },
-    "Language" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语言"
+    "Language": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
           }
         }
       }
     },
-    "Later" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍后"
+    "Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
           }
         }
       }
     },
-    "Learn More" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解更多"
+    "Learn More": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "了解更多"
           }
         }
       }
     },
-    "Letters and numbers on a keyboard" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在键盘上输入字母和数字"
+    "Letters and numbers on a keyboard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在键盘上输入字母和数字"
           }
         }
       }
     },
-    "Library" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "曲库"
+    "Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲库"
           }
         }
       }
     },
-    "Loading the Library…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "曲库加载中…"
+    "Loading the Library…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲库加载中…"
           }
         }
       }
     },
-    "Local Network" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本地网络"
+    "Local Network": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地网络"
           }
         }
       }
     },
-    "Location Service" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "位置服务"
+    "Location Service": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置服务"
           }
         }
       }
     },
-    "Lock Screen Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "锁屏密码"
+    "Lock Screen Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏密码"
           }
         }
       }
     },
-    "Log In" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录"
+    "Log In": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录"
           }
         }
       }
     },
-    "Log Out" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "退出登录"
+    "Log Out": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "退出登录"
           }
         }
       }
     },
-    "Loopback VPN" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "环回 VPN"
+    "Loopback VPN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环回 VPN"
           }
         }
       }
     },
-    "Manual" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手动"
+    "Manual": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动"
           }
         }
       }
     },
-    "Merged from the NetEase Cloud Music, QQ Music, Kugou and Soda Music charts. Only songs in the built-in library are shown." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由网易云音乐、QQ音乐、酷狗音乐、汽水音乐四家榜单合并，只列内置曲库里有的歌。"
+    "Merged from the NetEase Cloud Music, QQ Music, Kugou and Soda Music charts. Only songs in the built-in library are shown.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由网易云音乐、QQ音乐、酷狗音乐、汽水音乐四家榜单合并，只列内置曲库里有的歌。"
           }
         }
       }
     },
-    "Mode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模式"
+    "Mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
           }
         }
       }
     },
-    "More Features" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多功能"
+    "More Features": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多功能"
           }
         }
       }
     },
-    "More Options…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多方式…"
+    "More Options…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多方式…"
           }
         }
       }
     },
-    "My Library" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我的曲库"
+    "My Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的曲库"
           }
         }
       }
     },
-    "Name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名称"
+    "Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
           }
         }
       }
     },
-    "Network" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "网络"
+    "Network": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "网络"
           }
         }
       }
     },
-    "Next Song" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下一首"
+    "Next Song": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一首"
           }
         }
       }
     },
-    "Next: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下一首：%@"
+    "Next: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一首：%@"
           }
         }
       }
     },
-    "No Developer Disk Image" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有开发者磁盘映像"
+    "No Developer Disk Image": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有开发者磁盘映像"
           }
         }
       }
     },
-    "No Location Access" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有位置访问权限"
+    "No Location Access": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有位置访问权限"
           }
         }
       }
     },
-    "No Swiplets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无 Swiplet"
+    "No Swiplets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 Swiplet"
           }
         }
       }
     },
-    "No Swiplets in This Repository" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此仓库中没有 Swiplet"
+    "No Swiplets in This Repository": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此仓库中没有 Swiplet"
           }
         }
       }
     },
-    "No Thanks" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不用了，谢谢"
+    "No Thanks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用了，谢谢"
           }
         }
       }
     },
-    "No chart yet. Tap Refresh the Chart." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有榜单，点「刷新榜单」试试。"
+    "No chart yet. Tap Refresh the Chart.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有榜单，点「刷新榜单」试试。"
           }
         }
       }
     },
-    "No imported songs yet. Import one with the clipboard or a file on the home page." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没导入过——回主页面用剪贴板或本地文件导入。"
+    "No imported songs yet. Import one with the clipboard or a file on the home page.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没导入过——回主页面用剪贴板或本地文件导入。"
           }
         }
       }
     },
-    "No install package was found for this version. Download it from the release page instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个版本没找到安装包，去发行页面下载吧。"
+    "No install package was found for this version. Download it from the release page instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本没找到安装包，去发行页面下载吧。"
           }
         }
       }
     },
-    "No song matches. Try another title." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没找到这首歌——换个歌名试试。"
+    "No song matches. Try another title.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到这首歌——换个歌名试试。"
           }
         }
       }
     },
-    "Normal Speed 1.0×" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原速 1.0×"
+    "Normal Speed 1.0×": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原速 1.0×"
           }
         }
       }
     },
-    "Not Available on Mac" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Mac 上不可用"
+    "Not Available on Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Mac 上不可用"
           }
         }
       }
     },
-    "Not Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未连接"
+    "Not Connected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接"
           }
         }
       }
     },
-    "Not Installed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未安装"
+    "Not Installed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安装"
           }
         }
       }
     },
-    "Not Paired" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未配对"
+    "Not Paired": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未配对"
           }
         }
       }
     },
-    "Not Playing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未在播放"
+    "Not Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未在播放"
           }
         }
       }
     },
-    "Not Recognized (Default Positions in Use)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未识别（用默认位置）"
+    "Not Recognized (Default Positions in Use)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别（用默认位置）"
           }
         }
       }
     },
-    "Not Recognized: Keys %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没识别到：第 %@ 键"
+    "Not Recognized: Keys %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没识别到：第 %@ 键"
           }
         }
       }
     },
-    "Not Set" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未设置"
+    "Not Set": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
           }
         }
       }
     },
-    "Notification Anti-Mistouch" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知防误触"
+    "Notification Anti-Mistouch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知防误触"
           }
         }
       }
     },
-    "Now Playing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放中"
+    "Now Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放中"
           }
         }
       }
     },
-    "Numeric Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数字密码"
+    "Numeric Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字密码"
           }
         }
       }
     },
-    "OK" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "好"
+    "OK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
           }
         }
       }
     },
-    "Official Swiplets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "官方 Swiplet"
+    "Official Swiplets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "官方 Swiplet"
           }
         }
       }
     },
-    "On devices running a version earlier than iOS 27, SkyAutoPiano can’t provide self-service pairing, so you need a computer to get a pairing file." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 iOS 27 以前的设备上，SkyAutoPiano 无法提供自助配对，您需要一台电脑来获取配对文件。"
+    "On devices running a version earlier than iOS 27, SkyAutoPiano can’t provide self-service pairing, so you need a computer to get a pairing file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iOS 27 以前的设备上，SkyAutoPiano 无法提供自助配对，您需要一台电脑来获取配对文件。"
           }
         }
       }
     },
-    "One-Tap Add (Pairing Required)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一键添加（需已配对）"
+    "One-Tap Add (Pairing Required)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键添加（需已配对）"
           }
         }
       }
     },
-    "Open LocalDevVPN" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 LocalDevVPN"
+    "Open LocalDevVPN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 LocalDevVPN"
           }
         }
       }
     },
-    "Open Page" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开页面"
+    "Open Page": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开页面"
           }
         }
       }
     },
-    "Open Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开设置"
+    "Open Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
           }
         }
       }
     },
-    "Operation" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作"
+    "Operation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作"
           }
         }
       }
     },
-    "Original" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原速"
+    "Original": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原速"
           }
         }
       }
     },
-    "Other Devices" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他设备"
+    "Other Devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他设备"
           }
         }
       }
     },
-    "Pair first to use the automatic actions." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先配对才能用自动添加与自动前往。"
+    "Pair first to use the automatic actions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先配对才能用自动添加与自动前往。"
           }
         }
       }
     },
-    "Pair in Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“设置”中配对"
+    "Pair in Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中配对"
           }
         }
       }
     },
-    "Pair this device in SkyAutoPiano first." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先在 SkyAutoPiano 中配对此设备。"
+    "Pair this device in SkyAutoPiano first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 SkyAutoPiano 中配对此设备。"
           }
         }
       }
     },
-    "Pair with This Device" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与此设备配对"
+    "Pair with This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与此设备配对"
           }
         }
       }
     },
-    "Paired" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已配对"
+    "Paired": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对"
           }
         }
       }
     },
-    "Paired Devices" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配对设备"
+    "Paired Devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对设备"
           }
         }
       }
     },
-    "Pairing & Connection" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配对与连接"
+    "Pairing & Connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对与连接"
           }
         }
       }
     },
-    "Pairing Code: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配对码：%@"
+    "Pairing Code: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对码：%@"
           }
         }
       }
     },
-    "Pairing Failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配对失败"
+    "Pairing Failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对失败"
           }
         }
       }
     },
-    "Pairing File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配对文件"
+    "Pairing File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对文件"
           }
         }
       }
     },
-    "Passcode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码"
+    "Passcode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
           }
         }
       }
     },
-    "Pause" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂停"
+    "Pause": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
           }
         }
       }
     },
-    "Paused" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已暂停"
+    "Paused": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停"
           }
         }
       }
     },
-    "Picture in Picture" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画中画"
+    "Picture in Picture": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画中画"
           }
         }
       }
     },
-    "Picture in Picture is still experimental. This will be noted in the update notes when it is ready." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画中画还在试验阶段，做好了会在更新里说明。"
+    "Picture in Picture is still experimental. This will be noted in the update notes when it is ready.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画中画还在试验阶段，做好了会在更新里说明。"
           }
         }
       }
     },
-    "Play Queue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放列表"
+    "Play Queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放列表"
           }
         }
       }
     },
-    "Play Queue Cleared" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放列表已清空"
+    "Play Queue Cleared": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放列表已清空"
           }
         }
       }
     },
-    "Playback" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放"
+    "Playback": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放"
           }
         }
       }
     },
-    "Playing in the Game" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "游戏里播放"
+    "Playing in the Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏里播放"
           }
         }
       }
     },
-    "Port" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端口"
+    "Port": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口"
           }
         }
       }
     },
-    "Prefix" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前缀"
+    "Prefix": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前缀"
           }
         }
       }
     },
-    "Preparing the built-in piano…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在准备内置弹琴…"
+    "Preparing the built-in piano…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备内置弹琴…"
           }
         }
       }
     },
-    "Preview" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试听"
+    "Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听"
           }
         }
       }
     },
-    "Privacy & Security" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐私与安全"
+    "Privacy & Security": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私与安全"
           }
         }
       }
     },
-    "Privacy & Security › Developer Mode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐私与安全 > 开发者模式"
+    "Privacy & Security › Developer Mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私与安全 > 开发者模式"
           }
         }
       }
     },
-    "Provides the SkyAutoPiano API and MCP to the local network." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向本地网络提供 SkyAutoPiano API 和 MCP。"
+    "Provides the SkyAutoPiano API and MCP to the local network.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向本地网络提供 SkyAutoPiano API 和 MCP。"
           }
         }
       }
     },
-    "Provides the SkyAutoPiano API and MCP to your Tailscale network." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "向你的 Tailscale 网络提供 SkyAutoPiano API 和 MCP。"
+    "Provides the SkyAutoPiano API and MCP to your Tailscale network.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "向你的 Tailscale 网络提供 SkyAutoPiano API 和 MCP。"
           }
         }
       }
     },
-    "Published" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已发布"
+    "Published": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发布"
           }
         }
       }
     },
-    "Random Path" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机路径"
+    "Random Path": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机路径"
           }
         }
       }
     },
-    "Random Queue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机列表"
+    "Random Queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机列表"
           }
         }
       }
     },
-    "Random Token" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机令牌"
+    "Random Token": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机令牌"
           }
         }
       }
     },
-    "Ready to Play" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待播"
+    "Ready to Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待播"
           }
         }
       }
     },
-    "Reauthorize" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新授权"
+    "Reauthorize": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新授权"
           }
         }
       }
     },
-    "Recognition Result" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "识别结果"
+    "Recognition Result": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别结果"
           }
         }
       }
     },
-    "Recognition failed and returned nothing. Go back to the game, make sure all 15 keys are fully on screen, then try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "识别失败，没有返回结果——先回游戏确认 15 个键完整显示在屏幕上，再回来重试。"
+    "Recognition failed and returned nothing. Go back to the game, make sure all 15 keys are fully on screen, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别失败，没有返回结果——先回游戏确认 15 个键完整显示在屏幕上，再回来重试。"
           }
         }
       }
     },
-    "Recognize Key Positions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "识别按键位置"
+    "Recognize Key Positions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别按键位置"
           }
         }
       }
     },
-    "Recognize once before playing for the first time." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次弹琴前先识别一次。"
+    "Recognize once before playing for the first time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一次弹琴前先识别一次。"
           }
         }
       }
     },
-    "Recognized · %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已识别 · %@"
+    "Recognized · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已识别 · %@"
           }
         }
       }
     },
-    "Refresh Failed — Showing the Last Chart" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刷新失败，显示的是上次的榜单"
+    "Refresh Failed — Showing the Last Chart": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新失败，显示的是上次的榜单"
           }
         }
       }
     },
-    "Refresh the Chart" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刷新榜单"
+    "Refresh the Chart": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新榜单"
           }
         }
       }
     },
-    "Remind Me Later" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以后再说"
+    "Remind Me Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
           }
         }
       }
     },
-    "Repository" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仓库"
+    "Repository": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库"
           }
         }
       }
     },
-    "Required" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必填"
+    "Required": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必填"
           }
         }
       }
     },
-    "Requires iOS 27.2." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "需要 iOS 27.2。"
+    "Requires iOS 27.2.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "需要 iOS 27.2。"
           }
         }
       }
     },
-    "Restart" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重启"
+    "Restart": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启"
           }
         }
       }
     },
-    "Restart Required" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要重启"
+    "Restart Required": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重启"
           }
         }
       }
     },
-    "Resume" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续"
+    "Resume": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
           }
         }
       }
     },
-    "Retry" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重试"
+    "Retry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
           }
         }
       }
     },
-    "Run ${action}" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行${action}"
+    "Run ${action}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行${action}"
           }
         }
       }
     },
-    "Run Swiplet Action" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行弹琴操作"
+    "Run Swiplet Action": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行弹琴操作"
           }
         }
       }
     },
-    "Runs an action of a swiplet with the input as JSON, and returns its output as JSON." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以 JSON 输入运行 Swiplet 的一个操作，并以 JSON 返回其输出。"
+    "Runs an action of a swiplet with the input as JSON, and returns its output as JSON.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 JSON 输入运行 Swiplet 的一个操作，并以 JSON 返回其输出。"
           }
         }
       }
     },
-    "Save" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存"
+    "Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
           }
         }
       }
     },
-    "Save Calibration" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存校准"
+    "Save Calibration": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存校准"
           }
         }
       }
     },
-    "Save the Recognized Positions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存识别到的坐标"
+    "Save the Recognized Positions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存识别到的坐标"
           }
         }
       }
     },
-    "Saved · Completeness Not Verified" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存 · 完整度未验证"
+    "Saved · Completeness Not Verified": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 · 完整度未验证"
           }
         }
       }
     },
-    "Search My Library" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索我的曲库"
+    "Search My Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索我的曲库"
           }
         }
       }
     },
-    "Search Songs (%lld in Total)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索歌名（共 %lld 首）"
+    "Search Songs (%lld in Total)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索歌名（共 %lld 首）"
           }
         }
       }
     },
-    "Securely provides the SkyAutoPiano API and MCP to the internet through Cloudflare." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Cloudflare 向互联网安全地提供 SkyAutoPiano API 和 MCP。"
+    "Securely provides the SkyAutoPiano API and MCP to the internet through Cloudflare.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 Cloudflare 向互联网安全地提供 SkyAutoPiano API 和 MCP。"
           }
         }
       }
     },
-    "Security" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "安全性"
+    "Security": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全性"
           }
         }
       }
     },
-    "Sequential Play" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顺序播放"
+    "Sequential Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顺序播放"
           }
         }
       }
     },
-    "Set Swiplet Service" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置弹琴服务"
+    "Set Swiplet Service": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置弹琴服务"
           }
         }
       }
     },
-    "Set Up Later" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍后设置"
+    "Set Up Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后设置"
           }
         }
       }
     },
-    "Setting Up SkyAutoPiano" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在设置 SkyAutoPiano"
+    "Setting Up SkyAutoPiano": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在设置 SkyAutoPiano"
           }
         }
       }
     },
-    "Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置"
+    "Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
           }
         }
       }
     },
-    "Settings…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "设置…"
+    "Settings…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "设置…"
           }
         }
       }
     },
-    "Share" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享"
+    "Share": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
           }
         }
       }
     },
-    "Show" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示"
+    "Show": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
           }
         }
       }
     },
-    "Show Tips" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示提示"
+    "Show Tips": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示提示"
           }
         }
       }
     },
-    "Shuffle Play" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机播放"
+    "Shuffle Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机播放"
           }
         }
       }
     },
-    "Shuffle mode is on — the play queue is not shown here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机模式已开启，这里不显示播放列表。"
+    "Shuffle mode is on — the play queue is not shown here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机模式已开启，这里不显示播放列表。"
           }
         }
       }
     },
-    "Single-tap the dot: pause / resume; double-tap: next song; long-press: stop. Bind one shortcut to each gesture in Settings → Accessibility → Touch → AssistiveTouch, and you never need to leave the game while playing. Keep the dot in a corner of the screen, off the piano keys." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单点圆点：暂停 / 继续；双点：下一首；长按：停止。在系统「设置 → 辅助功能 → 触控 → 辅助触控」里各绑一个快捷指令即可，弹琴时不用切回本页。圆点请停在屏幕角落，别压在琴键上。"
+    "Single-tap the dot: pause / resume; double-tap: next song; long-press: stop. Bind one shortcut to each gesture in Settings → Accessibility → Touch → AssistiveTouch, and you never need to leave the game while playing. Keep the dot in a corner of the screen, off the piano keys.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单点圆点：暂停 / 继续；双点：下一首；长按：停止。在系统「设置 → 辅助功能 → 触控 → 辅助触控」里各绑一个快捷指令即可，弹琴时不用切回本页。圆点请停在屏幕角落，别压在琴键上。"
           }
         }
       }
     },
-    "SkyAutoPiano couldn’t keep waiting for Settings in the background." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SkyAutoPiano 无法在后台继续等待“设置”。"
+    "SkyAutoPiano couldn’t keep waiting for Settings in the background.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SkyAutoPiano 无法在后台继续等待“设置”。"
           }
         }
       }
     },
-    "SkyAutoPiano isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SkyAutoPiano 无权使用本地网络。请在“设置”>“隐私与安全”>“本地网络”中允许。"
+    "SkyAutoPiano isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SkyAutoPiano 无权使用本地网络。请在“设置”>“隐私与安全”>“本地网络”中允许。"
           }
         }
       }
     },
-    "SkyAutoPiano needs a loopback VPN to connect to developer services." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SkyAutoPiano 需要环回 VPN 才能连接开发者服务。"
+    "SkyAutoPiano needs a loopback VPN to connect to developer services.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SkyAutoPiano 需要环回 VPN 才能连接开发者服务。"
           }
         }
       }
     },
-    "SkyAutoPiano needs to pair with this device to connect to its developer services." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SkyAutoPiano 需要与此设备配对，才能连接其开发者服务。"
+    "SkyAutoPiano needs to pair with this device to connect to its developer services.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SkyAutoPiano 需要与此设备配对，才能连接其开发者服务。"
           }
         }
       }
     },
-    "SkyAutoPiano needs to stay running in the background to keep automating this device." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SkyAutoPiano 需要在后台保持运行，才能持续自动化此设备。"
+    "SkyAutoPiano needs to stay running in the background to keep automating this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SkyAutoPiano 需要在后台保持运行，才能持续自动化此设备。"
           }
         }
       }
     },
-    "SkyAutoPiano only stops working on cellular data, due to Apple’s restrictions on developer services." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "只有当使用移动数据时，SkyAutoPiano 无法工作，这是由于 Apple 对开发者服务的限制。"
+    "SkyAutoPiano only stops working on cellular data, due to Apple’s restrictions on developer services.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "只有当使用移动数据时，SkyAutoPiano 无法工作，这是由于 Apple 对开发者服务的限制。"
           }
         }
       }
     },
-    "Slow" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "慢"
+    "Slow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢"
           }
         }
       }
     },
-    "Slow 0.8×" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "慢 0.8×"
+    "Slow 0.8×": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢 0.8×"
           }
         }
       }
     },
-    "Song %lld of %lld" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第 %lld/%lld 首"
+    "Song %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld/%lld 首"
           }
         }
       }
     },
-    "Source Code" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "源代码"
+    "Source Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源代码"
           }
         }
       }
     },
-    "Speed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "变速"
+    "Speed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "变速"
           }
         }
       }
     },
-    "Speed takes effect from the next song." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "速度从下一首开始生效。"
+    "Speed takes effect from the next song.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速度从下一首开始生效。"
           }
         }
       }
     },
-    "Start Playing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始播放"
+    "Start Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始播放"
           }
         }
       }
     },
-    "Stolen Device Protection" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "失窃设备保护"
+    "Stolen Device Protection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失窃设备保护"
           }
         }
       }
     },
-    "Stop" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止"
+    "Stop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
           }
         }
       }
     },
-    "Subdomain" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "子域名"
+    "Subdomain": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子域名"
           }
         }
       }
     },
-    "Swipe the Banner Away and Resume" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动滑掉通知并继续"
+    "Swipe the Banner Away and Resume": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动滑掉通知并继续"
           }
         }
       }
     },
-    "Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴"
+    "Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴"
           }
         }
       }
     },
-    "Swiplet Action" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴操作"
+    "Swiplet Action": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴操作"
           }
         }
       }
     },
-    "Swiplet Info" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swiplet 信息"
+    "Swiplet Info": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiplet 信息"
           }
         }
       }
     },
-    "Swiplet Outdated" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swiplet 已过时"
+    "Swiplet Outdated": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiplet 已过时"
           }
         }
       }
     },
-    "Swiplets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swiplet"
+    "Swiplets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiplet"
           }
         }
       }
     },
-    "System Default" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟随系统"
+    "System Default": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统"
           }
         }
       }
     },
-    "Tap %@ to add a swiplet." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻点 %@ 以添加 Swiplet。"
+    "Tap %@ to add a swiplet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点 %@ 以添加 Swiplet。"
           }
         }
       }
     },
-    "Tap the Round Button to Preview, Tap + to Add to the Play Queue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点圆钮试听，点＋加入播放列表"
+    "Tap the Round Button to Preview, Tap + to Add to the Play Queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点圆钮试听，点＋加入播放列表"
           }
         }
       }
     },
-    "Tap the preview button beside a song in the library to preview it here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点曲库里歌曲旁边的试听按钮，就能在这里试听。"
+    "Tap the preview button beside a song in the library to preview it here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点曲库里歌曲旁边的试听按钮，就能在这里试听。"
           }
         }
       }
     },
-    "Tap to return to SkyAutoPiano" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻点返回 SkyAutoPiano"
+    "Tap to return to SkyAutoPiano": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点返回 SkyAutoPiano"
           }
         }
       }
     },
-    "Tap “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻点“%@”。"
+    "Tap “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点“%@”。"
           }
         }
       }
     },
-    "The Chart Could Not Be Refreshed. Check the Connection and Try Again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "榜单没刷出来，检查网络后再试"
+    "The Chart Could Not Be Refreshed. Check the Connection and Try Again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "榜单没刷出来，检查网络后再试"
           }
         }
       }
     },
-    "The Screen Is Shared Elsewhere" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "屏幕正在别处共享"
+    "The Screen Is Shared Elsewhere": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕正在别处共享"
           }
         }
       }
     },
-    "The VPN Gives a Loopback Address" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VPN 给出的是环回地址"
+    "The VPN Gives a Loopback Address": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 给出的是环回地址"
           }
         }
       }
     },
-    "The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用自己去快捷指令里把三个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
+    "The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用自己去快捷指令里把三个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
           }
         }
       }
     },
-    "The file is not a swiplet." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该文件不是 Swiplet。"
+    "The file is not a swiplet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不是 Swiplet。"
           }
         }
       }
     },
-    "The installed copy will be replaced." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已安装的副本将被替换。"
+    "The installed copy will be replaced.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装的副本将被替换。"
           }
         }
       }
     },
-    "The new language takes effect after you restart the app." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重启 App 后将使用新语言。"
+    "The new language takes effect after you restart the app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启 App 后将使用新语言。"
           }
         }
       }
     },
-    "The piano service ran into a problem. Restarting the app may fix it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放服务出了点问题，重启应用试试。"
+    "The piano service ran into a problem. Restarting the app may fix it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放服务出了点问题，重启应用试试。"
           }
         }
       }
     },
-    "The play queue is empty. Add songs from the built-in or my library." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放列表是空的——在内置曲库或我的曲库里点歌加入。"
+    "The play queue is empty. Add songs from the built-in or my library.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放列表是空的——在内置曲库或我的曲库里点歌加入。"
           }
         }
       }
     },
-    "The recognition result was discarded; the positions were not changed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已丢弃这次识别结果，坐标没改。"
+    "The recognition result was discarded; the positions were not changed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已丢弃这次识别结果，坐标没改。"
           }
         }
       }
     },
-    "The repository is already added." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该仓库已添加。"
+    "The repository is already added.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该仓库已添加。"
           }
         }
       }
     },
-    "The repository sent a different swiplet." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仓库返回了另一个 Swiplet。"
+    "The repository sent a different swiplet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库返回了另一个 Swiplet。"
           }
         }
       }
     },
-    "The server didn't return the file. Try again later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务器没返回文件，等会儿再试一次。"
+    "The server didn't return the file. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器没返回文件，等会儿再试一次。"
           }
         }
       }
     },
-    "The status bar shows that location is in use." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "会在状态栏提示正在使用位置。"
+    "The status bar shows that location is in use.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "会在状态栏提示正在使用位置。"
           }
         }
       }
     },
-    "This Device Isn’t Supported" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持此设备"
+    "This Device Isn’t Supported": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持此设备"
           }
         }
       }
     },
-    "This Device Rejected the Pairing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此设备拒绝了配对"
+    "This Device Rejected the Pairing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备拒绝了配对"
           }
         }
       }
     },
-    "This calibration was saved before completeness was recorded. Recognize once more to check all 15 keys." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这组校准是以前存下的，没记录当时识别到了几个键；重新识别一次就能确认 15 个键全不全。"
+    "This calibration was saved before completeness was recorded. Recognize once more to check all 15 keys.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这组校准是以前存下的，没记录当时识别到了几个键；重新识别一次就能确认 15 个键全不全。"
           }
         }
       }
     },
-    "This song's sheet could not be read, so it cannot be previewed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这首的谱面读不出来，没法试听。"
+    "This song's sheet could not be read, so it cannot be previewed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这首的谱面读不出来，没法试听。"
           }
         }
       }
     },
-    "This swiplet requires a newer version of SkyAutoPiano." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Swiplet 需要更高版本的 SkyAutoPiano。"
+    "This swiplet requires a newer version of SkyAutoPiano.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Swiplet 需要更高版本的 SkyAutoPiano。"
           }
         }
       }
     },
-    "This swiplet requires iOS %@ or later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Swiplet 需要 iOS %@ 或更高版本。"
+    "This swiplet requires iOS %@ or later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Swiplet 需要 iOS %@ 或更高版本。"
           }
         }
       }
     },
-    "This swiplet requires iPadOS %@ or later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Swiplet 需要 iPadOS %@ 或更高版本。"
+    "This swiplet requires iPadOS %@ or later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Swiplet 需要 iPadOS %@ 或更高版本。"
           }
         }
       }
     },
-    "Three-Finger Test" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "三指测试"
+    "Three-Finger Test": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三指测试"
           }
         }
       }
     },
-    "Tips" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提示"
+    "Tips": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示"
           }
         }
       }
     },
-    "Toggle" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切换"
+    "Toggle": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换"
           }
         }
       }
     },
-    "Token" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "令牌"
+    "Token": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌"
           }
         }
       }
     },
-    "Transparency Logs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "透明度日志"
+    "Transparency Logs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明度日志"
           }
         }
       }
     },
-    "Turn Off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
+    "Turn Off": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
           }
         }
       }
     },
-    "Turn On" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开"
+    "Turn On": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
           }
         }
       }
     },
-    "Turn on Focus (Do Not Disturb) before playing, so notification banners cannot cover the keys and make you tap out of the game." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴前先开专注模式（勿扰模式），免得通知横幅挡住琴键、点错跳出游戏。"
+    "Turn on Focus (Do Not Disturb) before playing, so notification banners cannot cover the keys and make you tap out of the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴前先开专注模式（勿扰模式），免得通知横幅挡住琴键、点错跳出游戏。"
           }
         }
       }
     },
-    "Turns the service of a swiplet on or off, and returns whether it’s on afterwards." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开或关闭 Swiplet 的服务，并返回服务之后是否已打开。"
+    "Turns the service of a swiplet on or off, and returns whether it’s on afterwards.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开或关闭 Swiplet 的服务，并返回服务之后是否已打开。"
           }
         }
       }
     },
-    "Tutorial" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用教程"
+    "Tutorial": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用教程"
           }
         }
       }
     },
-    "URL" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "URL"
+    "URL": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
           }
         }
       }
     },
-    "Unsupported Network" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "不支持的网络"
+    "Unsupported Network": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "不支持的网络"
           }
         }
       }
     },
-    "Unsupported iOS Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持的 iOS 版本"
+    "Unsupported iOS Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持的 iOS 版本"
           }
         }
       }
     },
-    "Unsupported iPadOS Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持的 iPadOS 版本"
+    "Unsupported iPadOS Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持的 iPadOS 版本"
           }
         }
       }
     },
-    "Updatable Swiplets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可更新的 Swiplet"
+    "Updatable Swiplets": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可更新的 Swiplet"
           }
         }
       }
     },
-    "Update" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新"
+    "Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
           }
         }
       }
     },
-    "Update All" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部更新"
+    "Update All": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部更新"
           }
         }
       }
     },
-    "Update Available" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有新版本"
+    "Update Available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本"
           }
         }
       }
     },
-    "Update Check Failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检测更新失败"
+    "Update Check Failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测更新失败"
           }
         }
       }
     },
-    "Update Swiplet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新 Swiplet"
+    "Update Swiplet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新 Swiplet"
           }
         }
       }
     },
-    "Updates" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新"
+    "Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
           }
         }
       }
     },
-    "Use this app on an iPhone or iPad to automate that device." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 iPhone 或 iPad 上使用此 App 来自动化该设备。"
+    "Use this app on an iPhone or iPad to automate that device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPhone 或 iPad 上使用此 App 来自动化该设备。"
           }
         }
       }
     },
-    "Uses a domain provided by Cloudflare, which is released when turned off." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Cloudflare 提供的域名，但关闭后域名会被释放。"
+    "Uses a domain provided by Cloudflare, which is released when turned off.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Cloudflare 提供的域名，但关闭后域名会被释放。"
           }
         }
       }
     },
-    "Uses your own account and domain." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用自己的账号和域名。"
+    "Uses your own account and domain.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自己的账号和域名。"
           }
         }
       }
     },
-    "Value" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "值"
+    "Value": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "值"
           }
         }
       }
     },
-    "Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本"
+    "Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
           }
         }
       }
     },
-    "Version %@ is installed and will be replaced." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已安装版本 %@，将被替换。"
+    "Version %@ is installed and will be replaced.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装版本 %@，将被替换。"
           }
         }
       }
     },
-    "Waiting for Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待“设置”"
+    "Waiting for Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待“设置”"
           }
         }
       }
     },
-    "Waiting for an admin of your Tailscale network to approve this device." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "正在等待你的 Tailscale 网络管理员批准此设备。"
+    "Waiting for an admin of your Tailscale network to approve this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "正在等待你的 Tailscale 网络管理员批准此设备。"
           }
         }
       }
     },
-    "Waiting for the VPN" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待 VPN"
+    "Waiting for the VPN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 VPN"
           }
         }
       }
     },
-    "When you switch to the game, a small floating window keeps the song name, progress and next song in a corner of the screen." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切到游戏时，屏幕角落会留一个小窗，显示歌名、进度和下一首。"
+    "When you switch to the game, a small floating window keeps the song name, progress and next song in a corner of the screen.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切到游戏时，屏幕角落会留一个小窗，显示歌名、进度和下一首。"
           }
         }
       }
     },
-    "When you switch to the game while playing, a small floating window keeps the song name, progress and next song in a corner of the screen. The switch is here ahead of time; tapping it explains the current state." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹琴时切到游戏，屏幕角落会留一个小窗，显示正在弹的歌名、进度和下一首。做好之前先放个开关在这里，点了会说明情况。"
+    "When you switch to the game while playing, a small floating window keeps the song name, progress and next song in a corner of the screen. The switch is here ahead of time; tapping it explains the current state.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹琴时切到游戏，屏幕角落会留一个小窗，显示正在弹的歌名、进度和下一首。做好之前先放个开关在这里，点了会说明情况。"
           }
         }
       }
     },
-    "Wired Accessories" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有线配件"
+    "Wired Accessories": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有线配件"
           }
         }
       }
     },
-    "Wireless Pairing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无线配对"
+    "Wireless Pairing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线配对"
           }
         }
       }
     },
-    "Wireless pairing needs iOS 27 or later. On this device, import a pairing file instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无线配对需要 iOS 27 或更高版本；这台设备请改用导入配对文件。"
+    "Wireless pairing needs iOS 27 or later. On this device, import a pairing file instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线配对需要 iOS 27 或更高版本；这台设备请改用导入配对文件。"
           }
         }
       }
     },
-    "You have the latest version (%@)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你现在是 %@，已经是最新版了。"
+    "You have the latest version (%@).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你现在是 %@，已经是最新版了。"
           }
         }
       }
     },
-    "You're Up to Date" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新版"
+    "You're Up to Date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版"
           }
         }
       }
     },
-    "You’re Up to Date" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新版本"
+    "You’re Up to Date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版本"
           }
         }
       }
     },
-    "“%@” Error" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”出错"
+    "“%@” Error": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”出错"
           }
         }
       }
     },
-    "“%@” Stopped" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”已停止"
+    "“%@” Stopped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已停止"
           }
         }
       }
     },
-    "“%@” needs to be updated to work with this version of SkyAutoPiano." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”需要更新才能在此版本的 SkyAutoPiano 中使用。"
+    "“%@” needs to be updated to work with this version of SkyAutoPiano.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”需要更新才能在此版本的 SkyAutoPiano 中使用。"
+          }
+        }
+      }
+    },
+    "Tap a Song to Play It; Swipe Left to Remove a Song.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一首歌开始播放，往左划删掉一首"
           }
         }
       }
     }
   },
-  "version" : "1.3"
+  "version": "1.3"
 }

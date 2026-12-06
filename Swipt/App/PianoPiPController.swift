@@ -332,9 +332,18 @@ final class PianoPiPController: NSObject {
                 let paused = String(localized: "Paused")
                 statusLine = statusLine.isEmpty ? paused : "\(paused) · \(statusLine)"
             }
-            let nextName = entryIndex.flatMap { index in
-                entries.indices.contains(index + 1) ? entries[index + 1].name : nil
-            }
+            // The engine reports the real next song (in shuffle
+            // mode its bag's pick, which the alphabetical list
+            // cannot show); fall back to the list's next entry
+            // when the field is absent or stale.
+            let nextName: String? = {
+                if status.nextIndex >= 1, entries.indices.contains(status.nextIndex - 1) {
+                    return entries[status.nextIndex - 1].name
+                }
+                return entryIndex.flatMap { index in
+                    entries.indices.contains(index + 1) ? entries[index + 1].name : nil
+                }
+            }()
             return Content(
                 title: status.song.isEmpty ? (entry?.name ?? "SkyAutoPiano") : status.song,
                 statusLine: statusLine,

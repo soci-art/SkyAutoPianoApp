@@ -55,6 +55,10 @@ struct PianoPlayerStatus: Decodable, Equatable {
     var lastCmd: String = ""
     var heartbeat: Double = 0
     var log: [String] = []
+    /// 1-based position of the song that plays next (0 = none);
+    /// in shuffle mode this is the engine's real pick, since the
+    /// queue list itself stays alphabetical.
+    var nextIndex: Int = 0
 }
 
 struct PianoSongEntry: Decodable, Identifiable {
@@ -493,6 +497,22 @@ final class PianoStore: ObservableObject {
         }
     }
 
+    /// Tap-to-play from the playlist (engine 0.4.7): the tapped
+    /// entry becomes the current song — a full play start when
+    /// idle, a jump when something is already playing. Silent on
+    /// success like the rest of the transport; the status line
+    /// and the row's Now Playing capsule show the result.
+    func playQueue(at index: Int) {
+        Task {
+            do {
+                _ = try await callRaw("queueplay", inputJSON: Self.encode(index))
+                pollStatusFile()
+            } catch {
+                report = AlertState(String(localized: "Playback"), error: error)
+            }
+        }
+    }
+
     func stopPlayback() {
         Task {
             do {
@@ -505,11 +525,12 @@ final class PianoStore: ObservableObject {
     }
 
     /// Play-mode switch (acceptance fix ③+⑤): the mode is a
-    /// playback state only. Switching to shuffle has the engine
-    /// shuffle the existing queue's pending entries (the current
-    /// song keeps its place); switching back flips the flag and
-    /// nothing else. The switch never rebuilds the queue and is
-    /// silent on success — the two mode boxes show the state.
+    /// playback state only. Since engine 0.4.7 neither direction
+    /// touches the queue: the list stays alphabetical, and in
+    /// shuffle mode the service picks the next song at random
+    /// from its own in-memory bag. The switch never rebuilds the
+    /// queue and is silent on success — the two mode boxes show
+    /// the state.
     func setPlayMode(_ mode: String) {
         guard mode != queue.mode else { return }
         Task {
