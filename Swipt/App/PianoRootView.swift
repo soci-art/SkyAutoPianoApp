@@ -736,6 +736,12 @@ struct PianoRootView: View {
             Toggle(isOn: $store.pipEnabled) {
                 Text(verbatim: String(localized: "Picture in Picture"))
             }
+            .disabled(!store.pipSupported)
+            if !store.pipSupported {
+                Text("Picture in Picture is not available on this device.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
