@@ -8,9 +8,10 @@ RUNTIME_BUNDLE_INPUTS := $(shell find $(RUNTIME)/src $(RUNTIME)/patches -type f)
 lib: runtime
 	go run ./internal/cmd/build_libswipt
 
-# The piano service ships as a build product, so its three fixes live in
-# scripts/engine/patch-sky-piano.py and are applied here; the step is a no-op
-# once the bundled swiplet carries the version it targets.
+# The piano service ships as a build product, so its fixes (multi-finger
+# chords, no probe build) live in scripts/engine/patch-sky-piano.py and are
+# applied here; the step is a no-op once the bundled swiplet carries the
+# version it targets.
 .PHONY: sky-piano
 sky-piano:
 	python3 scripts/engine/patch-sky-piano.py
