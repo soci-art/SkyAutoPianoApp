@@ -80,6 +80,12 @@ final class PianoPiPController: NSObject {
     private var displayLayer: AVSampleBufferDisplayLayer?
     private var pipController: AVPictureInPictureController?
     private var tickTimer: Timer?
+    /// Owns the display layer's render clock. A sample-buffer layer
+    /// without a timebase never reports itself ready for media data
+    /// and hands the system no timeline, which is a PiP that fails
+    /// to start with an empty card.
+    private var timebase: CMTimebase?
+    private var startAttempts = 0
 
     private var lastContent: Content?
     private var resolvedSong: ResolvedSong?
@@ -153,10 +159,29 @@ final class PianoPiPController: NSObject {
         window.insertSubview(host, at: 0)
         let layer = host.sampleLayer
         layer.videoGravity = .resizeAspect
+        // The layer needs a render clock of its own: without one it
+        // does not become ready for media data, the controller has no
+        // timeline to give the system, and PiP fails to start with an
+        // empty card. The buffers carry host-clock timestamps, so the
+        // timebase runs on the host clock too.
+        var created: CMTimebase?
+        if CMTimebaseCreateWithSourceClock(
+            allocator: kCFAllocatorDefault,
+            sourceClock: CMClockGetHostTimeClock(),
+            timebaseOut: &created) == noErr, let created {
+            CMTimebaseSetTime(created, time: CMClockGetTime(CMClockGetHostTimeClock()))
+            CMTimebaseSetRate(created, rate: 1)
+            layer.controlTimebase = created
+            timebase = created
+        }
         let source = AVPictureInPictureController.ContentSource(
             sampleBufferDisplayLayer: layer, playbackDelegate: self)
         let controller = AVPictureInPictureController(contentSource: source)
         controller.delegate = self
+        // Let the system hand the card to PiP on its own when the app
+        // leaves the foreground; the background notification below
+        // asks explicitly as well, and whichever answers first wins.
+        controller.canStartPictureInPictureAutomaticallyFromInline = true
         hostView = host
         displayLayer = layer
         pipController = controller
@@ -171,7 +196,10 @@ final class PianoPiPController: NSObject {
             pipController?.stopPictureInPicture()
         }
         pipController = nil
+        displayLayer?.controlTimebase = nil
         displayLayer = nil
+        timebase = nil
+        startAttempts = 0
         hostView?.removeFromSuperview()
         hostView = nil
         lastContent = nil
@@ -183,9 +211,33 @@ final class PianoPiPController: NSObject {
         if pipController == nil {
             prepareIfNeeded()
         }
-        guard let controller = pipController, !controller.isPictureInPictureActive else { return }
+        // A session that the system idled in the background blocks
+        // PiP; re-activate before the start attempt (silent on
+        // failure — the start check below is what decides).
+        try? AVAudioSession.sharedInstance().setActive(true)
+        startAttempts = 0
+        startWhenReady()
+    }
+
+    /// The controller answers canStartPictureInPicture false for a
+    /// moment after the app leaves the foreground: the scene is
+    /// still changing state and the layer's first frame may not be
+    /// up yet. Asking once is how PiP ends up silently not opening,
+    /// so the ask is retried for a few seconds.
+    private func startWhenReady() {
+        guard store?.pipEnabled == true,
+              let controller = pipController,
+              !controller.isPictureInPictureActive else { return }
         refresh(pushAlways: true)
-        controller.startPictureInPicture()
+        if controller.canStartPictureInPicture {
+            controller.startPictureInPicture()
+            return
+        }
+        guard startAttempts < 10 else { return }
+        startAttempts += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            MainActor.assumeIsolated { self?.startWhenReady() }
+        }
     }
 
     private static func keyWindow() -> UIWindow? {
@@ -389,7 +441,13 @@ final class PianoPiPController: NSObject {
         if layer.status == .failed {
             layer.flush()
         }
-        guard layer.isReadyForMoreMediaData, let sample = Self.sampleBuffer(from: image) else { return }
+        guard let sample = Self.sampleBuffer(from: image) else { return }
+        // A layer that is not taking data (a failed decoder, or the
+        // moment right after a burst) silently drops the frame; a
+        // flush puts it back in a state that accepts one.
+        if !layer.isReadyForMoreMediaData {
+            layer.flush()
+        }
         layer.enqueue(sample)
     }
 
