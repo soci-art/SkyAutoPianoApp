@@ -3,6 +3,9 @@ import Foundation
 import LibSwipt
 import SwiftUI
 import UIKit
+#if os(iOS)
+import AVKit
+#endif
 
 /// Wire shapes for the bundled piano engine's actions and files.
 /// The JSON contract is the one the embedded page has always used:
@@ -146,6 +149,16 @@ final class PianoStore: ObservableObject {
     /// from there and written straight back, never reset by reloads.
     @Published var pipEnabled: Bool = UserDefaults.standard.bool(forKey: PianoStore.pipEnabledKey) {
         didSet { UserDefaults.standard.set(pipEnabled, forKey: Self.pipEnabledKey) }
+    }
+
+    /// Whether this device can run PiP at all. The switch is disabled
+    /// when it cannot, so "on" never means nothing happens.
+    var pipSupported: Bool {
+        #if os(iOS)
+        AVPictureInPictureController.isPictureInPictureSupported()
+        #else
+        false
+        #endif
     }
 
     #if os(iOS)
@@ -449,17 +462,6 @@ final class PianoStore: ObservableObject {
         report = AlertState(
             title: String(localized: "Recognize Key Positions"),
             message: String(localized: "The recognition result was discarded; the positions were not changed."))
-    }
-
-    /// Three-finger probe (build 8 entry point for the engine
-    /// patch's probe3 action): the action presses the first three
-    /// keys in one touch gesture and answers whether the device
-    /// honoured the third point. The answer is the action's own
-    /// text, shown as-is; a failure reports like any other action.
-    func runProbe3() {
-        run(String(localized: "Three-Finger Test")) {
-            try await self.callReport("probe3")
-        }
     }
 
     // MARK: - Transport (silent on success, §2 item 13/15 pattern)
