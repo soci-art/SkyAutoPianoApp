@@ -8,33 +8,43 @@ whatever engine version the bundle happens to hold and refuses to guess: a
 locale the anchors do not match fails loudly instead of silently losing the
 changes.
 
-Fix 1 — chords of three or more notes.
+Fix 1 — chords of three or more notes sound together.
     buildDispatches packed at most two keys into one gesture and flushed the
     rest into a second gesture, which had to wait for the first to finish: the
-    third note landed ~60 ms after the first (an arpeggio), and the sag
-    correction then shifted the whole song by that gap. Notes of a three-plus
-    group now go out as individual taps (dispatch of one lane, one press), so
-    all of them start within ~18 ms and stay inside SAG_MS.
+    third note landed a frame later (an arpeggio), and the sag correction then
+    shifted the whole song by that gap. The host has taken four digitizer
+    points since build 8 (internal/device/phone_input.go, maxTouchPoints), so a
+    gesture now carries up to four lanes: a three- or four-note group is one
+    multi-finger press, not a rolled arpeggio.
 
-Fix 2 — the banner check no longer lands on a due note.
+Fix 2 — every finger of a gesture goes down at 0 ms.
+    A lane merged in from the next group started at its own offset, while the
+    host requires all fingers of one gesture to touch at 0 ms and lift
+    together; a late lane got the whole gesture rejected, which dropped its
+    notes silently (submitDispatch swallows the error). The first sample of
+    every lane now sits at 0 ms, so a merged lane is pressed with the chord
+    instead of losing it.
+
+Fix 3 — the banner check no longer lands on a due note.
     Every 3 s the service read the whole springBoard accessibility tree to look
     for a notification banner. That await sat in the playback loop, so a note
     that fell due during the snapshot was submitted late. The check is now
     skipped while a note is due within 250 ms, and forced every 8 s regardless.
 
-Fix 3 — a three-finger probe action.
-    `probe3` presses three neighbouring keys at once. The host accepts up to
-    four digitizer points now (internal/device/phone_input.go, maxTouchPoints);
-    this action answers whether the device actually honours pointThree: an
-    error means no, three notes sounding means yes.
+The build-8 three-finger probe is gone: `probe3` is no longer announced and the
+settings row that ran it was removed with it. Running this script over a bundle
+that still carries the old probe build reverts that build first, so the
+before/after text below always matches.
 
 Run from the repository root (make sky-piano runs it before an IPA build):
 
     python3 scripts/engine/patch-sky-piano.py
 
-The version marker is bumped one patch above whatever the bundle carried: the
-app only replaces an installed swiplet when the bundled version is newer, so
-that bump is what makes devices pick the patched engine up.
+The version marker is bumped above whatever the bundle carried: the app only
+replaces an installed swiplet when the bundled version is newer, so that bump
+is what makes devices pick the patched engine up. The floor is the first build
+without the probe (0.4.8) — devices still carrying the probe build must see a
+newer number than it.
 """
 
 from __future__ import annotations
@@ -46,31 +56,82 @@ import zipfile
 from pathlib import Path
 
 SWIPLET = Path("Swipt/sky-piano.swiplet")
+FINGERS = 4
+VERSION_FLOOR = "0.4.8"
 PROBE_NAME = "probe3"
 
-# (anchor, replacement): each anchor must occur exactly once.
-EDITS = [
-    # 1. Chords of three or more notes go out as individual taps.
+# Build-8 text, applied in reverse: over a bundle that already carries it, this
+# restores the text the anchors below expect. (patched, restored) — build 8
+# split three-note groups into individual taps (the arpeggio this script
+# removes) and still announced the probe.
+REVERTS = [
     (
-        "        units.push({ t, key: key2, dur });\n"
-        "        lastEnd.set(key2, t + dur);\n",
         "        units.push({ t, key: key2, dur, solo: group.keys.length > 2 });\n"
+        "        lastEnd.set(key2, t + dur);\n",
+        "        units.push({ t, key: key2, dur });\n"
         "        lastEnd.set(key2, t + dur);\n",
     ),
     (
-        "    for (var unit of units) {\n"
-        "      var unitEnd = unit.t + unit.dur;\n"
-        "      if (current) {\n",
-        "    for (var unit of units) {\n"
-        "      var unitEnd = unit.t + unit.dur;\n"
         "      if (unit.solo) {\n"
         "        flush();\n"
         "        out.push({ t: unit.t, lanes: [{ key: unit.key, spans: [[0, 20]] }], span: 20, notes: 1 });\n"
         "        continue;\n"
         "      }\n"
         "      if (current) {\n",
+        "      if (current) {\n",
     ),
-    # 2. Keep the springBoard snapshot off a due note.
+    (
+        "  var lastCmdReadAt = 0;\n"
+        "  var lastBannerCheckAt = 0;\n"
+        "  var bannerStrikes = 0;\n"
+        "  // The banner check reads the whole springBoard tree, which costs long\n"
+        "  // enough to delay a note that is already due; skip it while one is\n"
+        "  // within reach (it still runs at least every 8 s).\n"
+        "  var noteDueSoon = () => {\n"
+        '    if (status.state !== "playing" || dispatchIdx >= dispatches.length) {\n'
+        "      return false;\n"
+        "    }\n"
+        "    return songStartAt + dispatches[dispatchIdx].t / status.speed - Date.now() <= 250;\n"
+        "  };\n",
+        "  var lastCmdReadAt = 0;\n"
+        "  var lastBannerCheckAt = 0;\n"
+        "  var bannerStrikes = 0;\n",
+    ),
+    (
+        '      if (status.state === "playing" && Date.now() - lastBannerCheckAt > 3e3 && '
+        "(!noteDueSoon() || Date.now() - lastBannerCheckAt > 8e3)) {\n",
+        '      if (status.state === "playing" && Date.now() - lastBannerCheckAt > 3e3) {\n',
+    ),
+]
+
+# (anchor, replacement): each anchor must occur exactly once.
+EDITS = [
+    # 1. Up to four lanes per gesture: a three- or four-note group is one press.
+    (
+        "  var buildDispatches = (songGroups) => {\n",
+        "  // The digitizer takes four points, so one gesture may hold four keys:\n"
+        "  // a three- or four-note group goes out as one multi-finger touch\n"
+        "  // instead of a second gesture queued behind the first.\n"
+        f"  var MAX_FINGERS = {FINGERS};\n"
+        "  var buildDispatches = (songGroups) => {\n",
+    ),
+    (
+        "          if (li < 0 && current.lanes.length < 2) {\n",
+        "          if (li < 0 && current.lanes.length < MAX_FINGERS) {\n",
+    ),
+    # 2. Every lane of a gesture touches at 0 ms (the host rejects otherwise).
+    (
+        "        var samples = lane.spans.map(\n"
+        "          ([off]) => [x, y, off]\n"
+        "        );\n",
+        "        // The host takes one gesture only when every finger touches at\n"
+        "        // 0 ms and lifts together; a lane merged in at an offset would\n"
+        "        // otherwise get the whole gesture rejected and its notes lost.\n"
+        "        var samples = lane.spans.map(\n"
+        "          ([off], index) => [x, y, index === 0 ? 0 : off]\n"
+        "        );\n",
+    ),
+    # 3. Keep the springBoard snapshot off a due note.
     (
         "  var lastCmdReadAt = 0;\n"
         "  var lastBannerCheckAt = 0;\n"
@@ -93,44 +154,22 @@ EDITS = [
         '      if (status.state === "playing" && Date.now() - lastBannerCheckAt > 3e3 && '
         "(!noteDueSoon() || Date.now() - lastBannerCheckAt > 8e3)) {\n",
     ),
-    # 3. The three-finger probe.
-    (
-        "    deletemine: (0, import_swiplet.defineAction)({\n",
-        "    probe3: (0, import_swiplet.defineAction)({\n"
-        '      title: "Probe: three-finger touch (does the device take a third point?)",\n'
-        "      output: report,\n"
-        "      run: async (_, { signal }) => {\n"
-        "        var size = landscapeSize(await device3.info({ signal }));\n"
-        "        var cal = await loadCalibration2(size.width, size.height);\n"
-        "        var started = Date.now();\n"
-        "        var fingers = [0, 1, 2].map((key) => {\n"
-        "          var [x, y] = keyPoint(cal, key);\n"
-        "          return [[x, y, 0], [x, y, 180]];\n"
-        "        });\n"
-        "        try {\n"
-        "          await input2.touch(fingers, { signal });\n"
-        "        } catch (error) {\n"
-        "          return `三指手势被拒：${error instanceof Error ? error.message : String(error)}`;\n"
-        "        }\n"
-        "        return `三指手势已送出（${Date.now() - started} ms）：前三个琴键同时响就是支持三点，只响一两个就是不支持。`;\n"
-        "      }\n"
-        "    }),\n"
-        "    deletemine: (0, import_swiplet.defineAction)({\n",
-    ),
 ]
 
-PROBE_ACTION = {
-    "name": PROBE_NAME,
-    "title": "Probe: three-finger touch",
-    "output": {"type": "string"},
-}
+
+class AnchorMiss(SystemExit):
+    pass
 
 
 def apply_edits(source: str) -> str:
     for anchor, replacement in EDITS:
+        # An edit that is already in place is left alone: a bundle from
+        # an earlier build may carry some of these and not the others.
+        if replacement in source:
+            continue
         count = source.count(anchor)
         if count != 1:
-            raise SystemExit(
+            raise AnchorMiss(
                 f"anchor matched {count} times, expected 1:\n{anchor[:120]!r}\n"
                 "re-check the anchors against this engine drop"
             )
@@ -138,14 +177,37 @@ def apply_edits(source: str) -> str:
     return source
 
 
-def bumped(version: str) -> str:
-    """0.4.6 -> 0.4.7: one patch above the base, whatever the base is."""
+def revert_build(source: str) -> str:
+    for patched, restored in REVERTS:
+        if patched not in source:
+            continue
+        if source.count(patched) != 1:
+            raise AnchorMiss(
+                f"the build-8 text matched {source.count(patched)} times, expected 1:\n"
+                f"{patched[:120]!r}\n"
+                "re-check the anchors against this engine drop"
+            )
+        source = source.replace(patched, restored)
+    return source
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    parts = []
+    for piece in version.split("."):
+        digits = "".join(ch for ch in piece if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
+
+
+def target_version(version: str) -> str:
+    """0.4.6 -> 0.4.7, but never below the first probe-free build."""
     parts = version.split(".")
     try:
         parts[-1] = str(int(parts[-1]) + 1)
     except ValueError:
         parts.append("1")
-    return ".".join(parts)
+    bumped = ".".join(parts)
+    return VERSION_FLOOR if version_key(bumped) < version_key(VERSION_FLOOR) else bumped
 
 
 def main() -> int:
@@ -166,19 +228,22 @@ def main() -> int:
     if not isinstance(version, str) or not version:
         raise SystemExit("the manifest carries no version")
 
-    actions = manifest.get("actions", [])
+    declared = manifest.get("actions", [])
+    actions = [action for action in declared if action.get("name") != PROBE_NAME]
+    probe_dropped = len(actions) != len(declared)
+
     patched = all(replacement in source for _, replacement in EDITS)
-    announced = any(action.get("name") == PROBE_NAME for action in actions)
-    if patched and announced:
+    if patched and not probe_dropped:
         print(f"{SWIPLET} already carries the piano fixes ({version}), nothing to do")
         return 0
 
-    if not patched:
-        source = apply_edits(source)
-    if not announced:
-        actions.append(PROBE_ACTION)
-        manifest["actions"] = actions
-    manifest["version"] = bumped(version)
+    source = apply_edits(revert_build(source))
+    manifest["actions"] = actions
+
+    next_version = target_version(version)
+    while version_key(next_version) <= version_key(version):
+        next_version = target_version(next_version)
+    manifest["version"] = next_version
 
     backup = SWIPLET.with_suffix(".swiplet.orig")
     if not backup.exists():
@@ -198,7 +263,7 @@ def main() -> int:
 
     temporary.replace(SWIPLET)
     backup.unlink()
-    print(f"{SWIPLET}: {version} -> {manifest['version']}, piano fixes applied")
+    print(f"{SWIPLET}: {version} -> {next_version}, multi-finger chords, probe removed")
     return 0
 
 

@@ -26,8 +26,8 @@ const (
 )
 
 // The digitizer names up to four points, and the game's piano wants a whole
-// chord at once; whether the service honours a third and a fourth is what the
-// piano plugin's three-finger probe answers on a real device.
+// chord at once: the piano engine sends a three- or four-note group as one
+// gesture with a lane per key, so every point of a touch may be a different key.
 const maxTouchPoints = 4
 
 type TouchSample struct {
