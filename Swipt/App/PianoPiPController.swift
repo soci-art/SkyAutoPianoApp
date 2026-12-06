@@ -86,6 +86,9 @@ final class PianoPiPController: NSObject {
     /// to start with an empty card.
     private var timebase: CMTimebase?
     private var startAttempts = 0
+    /// One surfaced start failure per prepare cycle is enough;
+    /// the dialog waits in the app for the user's return.
+    private var diagnosticSurfaced = false
 
     private var lastContent: Content?
     private var resolvedSong: ResolvedSong?
@@ -124,6 +127,11 @@ final class PianoPiPController: NSObject {
             .store(in: &cancellables)
         let center = NotificationCenter.default
         observers.append(center.addObserver(
+            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appWillResignActive() }
+        })
+        observers.append(center.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.appDidEnterBackground() }
@@ -145,6 +153,7 @@ final class PianoPiPController: NSObject {
     /// leaves for the game. Silent when PiP is unavailable.
     private func prepareIfNeeded() {
         guard store?.pipEnabled == true, pipController == nil else { return }
+        diagnosticSurfaced = false
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
         // The audio background mode (Info.plist) plus an active
         // .playback session is what lets PiP start at all; the
@@ -154,9 +163,25 @@ final class PianoPiPController: NSObject {
         try? session.setCategory(.playback, mode: .default)
         try? session.setActive(true)
         guard let window = Self.keyWindow() else { return }
-        let host = PiPHostView(frame: CGRect(x: 0, y: 0, width: 160, height: 68))
+        // The host view sits ON SCREEN, topmost in the window
+        // (build 10 fix, Grace's device verdict on builds 8–9:
+        // the window never appeared). It used to be parked at
+        // the very back of the window, fully covered by the app's
+        // full-screen content: the system's automatic
+        // inline-to-PiP hand-off only fires for a source that is
+        // genuinely on screen, and the manual start raced the
+        // background suspension from behind the same cover. The
+        // card therefore shows as a small live preview in the
+        // corner while the switch is on — that visible card is
+        // what the system morphs into the floating window when
+        // the app leaves for the game.
+        let host = PiPHostView(frame: CGRect(
+            x: window.bounds.width - 132, y: window.bounds.height - 155,
+            width: 120, height: 51))
         host.isUserInteractionEnabled = false
-        window.insertSubview(host, at: 0)
+        host.layer.cornerRadius = 10
+        host.layer.masksToBounds = true
+        window.addSubview(host)
         let layer = host.sampleLayer
         layer.videoGravity = .resizeAspect
         // The layer needs a render clock of its own: without one it
@@ -206,6 +231,20 @@ final class PianoPiPController: NSObject {
         resolvedSong = nil
     }
 
+    /// The start ask begins as the app resigns active, not only
+    /// once it is fully in the background: the backgrounding
+    /// transition is when the system performs the PiP hand-off,
+    /// and an app with no audio actually playing can be
+    /// suspended soon after — the ask must already be in flight.
+    private func appWillResignActive() {
+        guard store?.pipEnabled == true else { return }
+        if pipController == nil {
+            prepareIfNeeded()
+        }
+        startAttempts = 0
+        startWhenReady()
+    }
+
     private func appDidEnterBackground() {
         guard store?.pipEnabled == true else { return }
         if pipController == nil {
@@ -233,7 +272,17 @@ final class PianoPiPController: NSObject {
             controller.startPictureInPicture()
             return
         }
-        guard startAttempts < 10 else { return }
+        guard startAttempts < 10 else {
+            // Ten asks over five seconds and the system still
+            // says it cannot start: say so, once, instead of
+            // another silent no-show (builds 8–9 swallowed every
+            // failure, which is why two rounds shipped blind).
+            if !diagnosticSurfaced {
+                diagnosticSurfaced = true
+                store?.surfacePiPProblem(String(localized: "The floating window could not be started. Turn the switch off and on, then try again; if it still does not appear, tell the developer what this dialog says."))
+            }
+            return
+        }
         startAttempts += 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             MainActor.assumeIsolated { self?.startWhenReady() }
@@ -448,15 +497,21 @@ final class PianoPiPController: NSObject {
     private func pushFrame(_ content: Content) {
         guard let layer = displayLayer, let image = Self.render(content) else { return }
         if layer.status == .failed {
+            // A failed layer is flushed back to a working state,
+            // then given the current frame.
             layer.flush()
+            if let sample = Self.sampleBuffer(from: image) {
+                layer.enqueue(sample)
+            }
+            return
         }
-        guard let sample = Self.sampleBuffer(from: image) else { return }
-        // A layer that is not taking data (a failed decoder, or the
-        // moment right after a burst) silently drops the frame; a
-        // flush puts it back in a state that accepts one.
-        if !layer.isReadyForMoreMediaData {
-            layer.flush()
-        }
+        // A layer that is momentarily not taking data drops this
+        // frame and that is all. The build-9 code flushed here
+        // instead, which also throws away the layer's format
+        // description — during a PiP start that resets the very
+        // readiness the system is waiting to see.
+        guard layer.isReadyForMoreMediaData,
+              let sample = Self.sampleBuffer(from: image) else { return }
         layer.enqueue(sample)
     }
 
@@ -563,11 +618,11 @@ final class PianoPiPController: NSObject {
     }
 }
 
-/// The layer's host: a small, inert view parked behind everything
-/// in the key window — PiP needs the display layer in a window
-/// hierarchy, and the card itself is drawn into the buffers, not
-/// this view. Its 160×68 frame keeps the layer's own geometry at
-/// the same wide, short aspect as the rendered frames.
+/// The layer's host: a small, inert view sitting topmost in the
+/// key window's corner while the switch is on — the system's
+/// inline-to-PiP hand-off needs the display layer genuinely on
+/// screen (build 10 fix). Its 120×51 frame keeps the same wide,
+/// short aspect as the rendered frames.
 private final class PiPHostView: UIView {
     override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
 
@@ -582,8 +637,17 @@ extension PianoPiPController: AVPictureInPictureControllerDelegate {
         _ pictureInPictureController: AVPictureInPictureController,
         failedToStartPictureInPictureWithError error: Error
     ) {
-        // Silent by design: an unavailable PiP is not an error the
-        // user can act on; the switch simply has no window.
+        // Builds 8–9 swallowed this error, so two rounds shipped
+        // blind. Now the failure is surfaced once, in plain
+        // words, with the system's own reason attached — it
+        // waits in the app for the user to come back to.
+        let reason = error.localizedDescription
+        Task { @MainActor in
+            guard !self.diagnosticSurfaced else { return }
+            self.diagnosticSurfaced = true
+            self.store?.surfacePiPProblem(
+                String(format: String(localized: "The floating window could not be started. System reason: %@"), reason))
+        }
     }
 
     nonisolated func pictureInPictureController(
@@ -612,7 +676,11 @@ extension PianoPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureControllerTimeRangeForPlayback(
         _ pictureInPictureController: AVPictureInPictureController
     ) -> CMTimeRange {
-        CMTimeRange(start: .zero, duration: CMTime(value: 31_536_000, timescale: 1))
+        // The card is a live display, not a seekable video: an
+        // infinite range is the convention for that, and a
+        // finite one hands the system a year-long scrubber to
+        // reason about instead.
+        CMTimeRange(start: .zero, duration: .positiveInfinity)
     }
 
     nonisolated func pictureInPictureControllerIsPlaybackPaused(

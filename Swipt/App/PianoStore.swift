@@ -43,6 +43,19 @@ struct PianoStatusView: Decodable {
     var log: [String]
 }
 
+/// calibration.json in the engine's data directory: the saved
+/// key positions plus, since engine 0.4.5, the 1-based numbers
+/// of the keys recognition truly measured. Read directly by the
+/// native layer so the calibration state shows with or without
+/// a tunnel connection.
+struct PianoCalibrationFile: Decodable, Equatable {
+    var x0: Double
+    var y0: Double
+    var dx: Double
+    var dy: Double
+    var foundKeys: [Int]?
+}
+
 /// The status file the resident service writes (storage.ts
 /// PlayerStatus). The native layer only reads it.
 struct PianoPlayerStatus: Decodable, Equatable {
@@ -211,6 +224,7 @@ final class PianoStore: ObservableObject {
             await SwipletStore.shared.installBundledSwipletIfNeeded()
             await ensureServiceEnabled()
             await alignAutoSwipe()
+            refreshCalibrationFile()
             await refreshStatusView()
             await refreshQueue()
             await refreshMineTotal()
@@ -313,6 +327,7 @@ final class PianoStore: ObservableObject {
     }
 
     private func pollStatusFile() {
+        refreshCalibrationFile()
         if let status = Self.readPlayerStatus(), status != player {
             let oldLog = player.log
             player = status
@@ -404,15 +419,76 @@ final class PianoStore: ObservableObject {
         speed = view.speed
     }
 
-    var calibrated: Bool { statusView?.calibrated ?? false }
-    var calText: String { statusView?.calText ?? "" }
+    /// The saved calibration, read straight from calibration.json
+    /// in the engine's data directory. The calibration section
+    /// used to take these from the engine's status action, which
+    /// only answers while the service and its connection are up —
+    /// with the tunnel down the section showed nothing, as if no
+    /// calibration were saved (Grace, 2026-12-07: the state must
+    /// show whether a calibration is really saved, tunnel or no
+    /// tunnel). The file is the ground truth: it exists exactly
+    /// when a calibration is saved. Once it has been read, it —
+    /// not the action — decides what the section shows.
+    @Published private(set) var calFile: PianoCalibrationFile?
+    private var calFileLoaded = false
+    private var calFileStamp = ""
+
+    func refreshCalibrationFile() {
+        guard let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID) else { return }
+        let url = directory.appendingPathComponent("calibration.json")
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let stamp = "\((attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)|\(attributes?[.size] as? NSNumber ?? 0)"
+        guard stamp != calFileStamp else { return }
+        calFileStamp = stamp
+        calFileLoaded = true
+        if let data = try? Data(contentsOf: url),
+           let file = try? JSONDecoder().decode(PianoCalibrationFile.self, from: data) {
+            calFile = file
+        } else {
+            calFile = nil
+        }
+    }
+
+    var calibrated: Bool {
+        calFileLoaded ? calFile != nil : (statusView?.calibrated ?? false)
+    }
+    var calText: String {
+        if calFileLoaded {
+            guard let file = calFile else { return "" }
+            return [file.x0, file.y0, file.dx, file.dy]
+                .map(Self.calNumberText).joined(separator: "/")
+        }
+        return statusView?.calText ?? ""
+    }
     /// How many of the 15 keys were truly measured when the
     /// saved calibration was recognized; nil = the saved
     /// calibration predates completeness records (unverified).
-    var calFound: Int? { statusView?.calFound }
+    var calFound: Int? {
+        if calFileLoaded { return calFile?.foundKeys?.count }
+        return statusView?.calFound
+    }
     /// 1-based numbers of the keys the saved calibration did
     /// not truly measure (empty when complete or unverified).
-    var calMissing: [Int] { statusView?.calMissing ?? [] }
+    var calMissing: [Int] {
+        if calFileLoaded {
+            guard let found = calFile?.foundKeys else { return [] }
+            return (1...15).filter { !found.contains($0) }
+        }
+        return statusView?.calMissing ?? []
+    }
+
+    /// JS template semantics for the coordinate line: whole
+    /// numbers print without a fraction (300, not 300.0).
+    private static func calNumberText(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
+    }
+
+    /// A PiP start failure, surfaced by the PiP controller
+    /// through the app's one dialog channel. It is set while the
+    /// user is in the game and simply waits for their return.
+    func surfacePiPProblem(_ message: String) {
+        report = AlertState(title: String(localized: "Picture in Picture"), message: message)
+    }
 
     /// Recognition results land in a sheet (§2 item 4/5): the text,
     /// the fitted positions when there are any, and Save / Discard.
@@ -454,6 +530,7 @@ final class PianoStore: ObservableObject {
             let message = Self.decodeString(try await self.callRaw("savecal", inputJSON: Self.encode(input)))
             self.pendingFit = nil
             self.pendingFoundKeys = []
+            self.refreshCalibrationFile()
             await self.refreshStatusView()
             return message
         }

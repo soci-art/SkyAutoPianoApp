@@ -58,7 +58,7 @@ from pathlib import Path
 
 SWIPLET = Path("Swipt/sky-piano.swiplet")
 FINGERS = 15
-VERSION_FLOOR = "0.4.9"
+VERSION_FLOOR = "0.4.10"
 PROBE_NAME = "probe3"
 
 # Build-8 text, applied in reverse: over a bundle that already carries it, this
