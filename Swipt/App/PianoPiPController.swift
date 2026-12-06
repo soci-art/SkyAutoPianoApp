@@ -219,7 +219,7 @@ final class PianoPiPController: NSObject {
         startWhenReady()
     }
 
-    /// The controller answers canStartPictureInPicture false for a
+    /// The controller answers isPictureInPicturePossible false for a
     /// moment after the app leaves the foreground: the scene is
     /// still changing state and the layer's first frame may not be
     /// up yet. Asking once is how PiP ends up silently not opening,
@@ -229,7 +229,7 @@ final class PianoPiPController: NSObject {
               let controller = pipController,
               !controller.isPictureInPictureActive else { return }
         refresh(pushAlways: true)
-        if controller.canStartPictureInPicture {
+        if controller.isPictureInPicturePossible {
             controller.startPictureInPicture()
             return
         }
