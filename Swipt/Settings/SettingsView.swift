@@ -204,7 +204,9 @@ struct SettingsView: View {
         Task {
             do {
                 try PairingStore.shared.save(try await url.pickedFileContents())
+                AppLogLine("Pairing", "pairing file imported: \(url.lastPathComponent)")
             } catch {
+                AppLogLine("Pairing", "pairing file import failed: \(error.localizedDescription)")
                 ErrorAlert.shared.report(String(localized: "Couldn’t Import the Pairing File"), error: error)
             }
         }

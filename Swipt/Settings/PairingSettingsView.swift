@@ -99,6 +99,7 @@ struct PairingSettingsView: View {
 
     private func pairInSettings() {
         session.start()
+        AppLogLine("Pairing", "wireless pairing start, in progress: \(session.isInProgress)")
         guard session.isInProgress else { return }
         Task {
             if let url = URL(string: "App-Prefs:"), await UIApplication.shared.open(url) { return }

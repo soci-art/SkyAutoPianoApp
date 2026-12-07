@@ -85,6 +85,7 @@ final class PianoPiPController: NSObject {
     /// and hands the system no timeline, which is a PiP that fails
     /// to start with an empty card.
     private var timebase: CMTimebase?
+    private var layerObservation: NSKeyValueObservation?
     private var startAttempts = 0
     /// One surfaced start failure per prepare cycle is enough;
     /// the dialog waits in the app for the user's return.
@@ -154,15 +155,27 @@ final class PianoPiPController: NSObject {
     private func prepareIfNeeded() {
         guard store?.pipEnabled == true, pipController == nil else { return }
         diagnosticSurfaced = false
-        guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
+        AppLogLine("PiP", "prepare begin")
+        guard AVPictureInPictureController.isPictureInPictureSupported() else {
+            AppLogLine("PiP", "prepare aborted: PiP not supported on this device")
+            return
+        }
         // The audio background mode (Info.plist) plus an active
         // .playback session is what lets PiP start at all; the
         // preview player uses the same category, so the two never
         // fight over it. The session is never deactivated here.
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default)
-        try? session.setActive(true)
-        guard let window = Self.keyWindow() else { return }
+        do {
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            AppLogLine("PiP", "audio session .playback active")
+        } catch {
+            AppLogLine("PiP", "audio session setup failed: \(error.localizedDescription)")
+        }
+        guard let window = Self.keyWindow() else {
+            AppLogLine("PiP", "prepare aborted: no key window")
+            return
+        }
         // The host view sits ON SCREEN, topmost in the window
         // (build 10 fix, Grace's device verdict on builds 8–9:
         // the window never appeared). It used to be parked at
@@ -210,11 +223,34 @@ final class PianoPiPController: NSObject {
         hostView = host
         displayLayer = layer
         pipController = controller
+        // The layer's own status and error are the deepest signal
+        // this line has (Grace, 2026-12-07: the start failure's
+        // generic wording gave no cause) — every change lands in
+        // the app log.
+        layerObservation = layer.observe(\.status, options: [.new]) { observedLayer, _ in
+            let statusText: String
+            switch observedLayer.status {
+            case .unknown: statusText = "unknown"
+            case .rendering: statusText = "rendering"
+            case .failed: statusText = "failed"
+            @unknown default: statusText = "other"
+            }
+            var errorText = "-"
+            if let layerError = observedLayer.error {
+                let nsError = layerError as NSError
+                errorText = "\(layerError.localizedDescription) (\(nsError.domain) \(nsError.code))"
+            }
+            AppLogLine("PiP", "layer status -> \(statusText), error \(errorText)")
+        }
+        AppLogLine("PiP", "prepared: timebase \(timebase == nil ? "MISSING" : "set"), layer status \(layer.status.rawValue)")
         refresh(pushAlways: true)
         startTicking()
     }
 
     private func teardown() {
+        AppLogLine("PiP", "teardown")
+        layerObservation?.invalidate()
+        layerObservation = nil
         tickTimer?.invalidate()
         tickTimer = nil
         if pipController?.isPictureInPictureActive == true {
@@ -238,6 +274,7 @@ final class PianoPiPController: NSObject {
     /// suspended soon after — the ask must already be in flight.
     private func appWillResignActive() {
         guard store?.pipEnabled == true else { return }
+        AppLogLine("PiP", "willResignActive")
         if pipController == nil {
             prepareIfNeeded()
         }
@@ -247,6 +284,7 @@ final class PianoPiPController: NSObject {
 
     private func appDidEnterBackground() {
         guard store?.pipEnabled == true else { return }
+        AppLogLine("PiP", "didEnterBackground")
         if pipController == nil {
             prepareIfNeeded()
         }
@@ -268,11 +306,14 @@ final class PianoPiPController: NSObject {
               let controller = pipController,
               !controller.isPictureInPictureActive else { return }
         refresh(pushAlways: true)
+        AppLogLine("PiP", "start check \(startAttempts): possible=\(controller.isPictureInPicturePossible), layer status \(displayLayer?.status.rawValue ?? -1)")
         if controller.isPictureInPicturePossible {
+            AppLogLine("PiP", "calling startPictureInPicture")
             controller.startPictureInPicture()
             return
         }
         guard startAttempts < 10 else {
+            AppLogLine("PiP", "start gave up: possible stayed false for 10 checks")
             // Ten asks over five seconds and the system still
             // says it cannot start: say so, once, instead of
             // another silent no-show (builds 8–9 swallowed every
@@ -642,12 +683,38 @@ extension PianoPiPController: AVPictureInPictureControllerDelegate {
         // words, with the system's own reason attached — it
         // waits in the app for the user to come back to.
         let reason = error.localizedDescription
+        let nsError = error as NSError
+        AppLogLine("PiP", "failedToStart: \(reason) (\(nsError.domain) \(nsError.code))")
         Task { @MainActor in
             guard !self.diagnosticSurfaced else { return }
             self.diagnosticSurfaced = true
             self.store?.surfacePiPProblem(
                 String(format: String(localized: "The floating window could not be started. System reason: %@"), reason))
         }
+    }
+
+    nonisolated func pictureInPictureControllerWillStartPictureInPicture(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) {
+        AppLogLine("PiP", "willStart")
+    }
+
+    nonisolated func pictureInPictureControllerDidStartPictureInPicture(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) {
+        AppLogLine("PiP", "didStart")
+    }
+
+    nonisolated func pictureInPictureControllerWillStopPictureInPicture(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) {
+        AppLogLine("PiP", "willStop")
+    }
+
+    nonisolated func pictureInPictureControllerDidStopPictureInPicture(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) {
+        AppLogLine("PiP", "didStop")
     }
 
     nonisolated func pictureInPictureController(

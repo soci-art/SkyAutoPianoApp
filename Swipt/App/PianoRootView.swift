@@ -146,8 +146,8 @@ struct PianoEntryRow: View {
 /// The native piano home (NATIVE-PLAN §2): preview card, the dot /
 /// tutorial entries directly under it, connection status,
 /// calibration, import, library entries, playback, speed,
-/// picture-in-picture and anti-mistouch.
-/// No service switch, no version line, no refresh button, no log.
+/// picture-in-picture, anti-mistouch and the app log.
+/// No service switch, no version line, no refresh button.
 @available(iOS 17.4, *)
 struct PianoRootView: View {
     @ObservedObject private var store = PianoStore.shared
@@ -155,6 +155,9 @@ struct PianoRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var clearAlert: AlertState?
     @State private var fileImporterPresented = false
+    @State private var logPresented = false
+    @State private var logText = ""
+    @State private var logSummary = ""
 
     var body: some View {
         NavigationStackCompat {
@@ -176,6 +179,7 @@ struct PianoRootView: View {
                 speedSection
                 pipSection
                 antiMistouchSection
+                logSection
                 Section {
                     // Breathing room so the floating tab bar never
                     // covers the last rows.
@@ -194,6 +198,24 @@ struct PianoRootView: View {
                 allowedContentTypes: [.json],
                 allowsMultipleSelection: false,
                 onCompletion: handlePickedFile)
+            .sheet(isPresented: $logPresented) {
+                NavigationStack {
+                    ScrollView {
+                        Text(logText.isEmpty ? String(localized: "The log is empty.") : logText)
+                            .font(.system(.caption, design: .monospaced))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                    }
+                    .navigationTitle(Text(verbatim: String(localized: "Log")))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { logPresented = false }
+                        }
+                    }
+                }
+            }
             .navigationDestination(for: PianoPage.self) { page in
                 switch page {
                 case .builtin: PianoBuiltinListView()
@@ -750,6 +772,42 @@ struct PianoRootView: View {
                 Text(verbatim: String(localized: "Swipe the Banner Away and Resume"))
             }
         }
+    }
+
+    // MARK: - App log (Grace, 2026-12-07: one log for everything)
+
+    /// View / export / clear for the app-wide log (AppLog). The
+    /// summary line is data (how much evidence there is), not an
+    /// explanation.
+    private var logSection: some View {
+        Section("Log") {
+            Text(logSummary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button {
+                logText = AppLog.shared.text()
+                logPresented = true
+            } label: {
+                Text("View Log")
+            }
+            ShareLink(item: AppLog.shared.fileURL) {
+                Text("Export Log")
+            }
+            Button(role: .destructive) {
+                AppLog.shared.clear()
+                refreshLogSummary()
+            } label: {
+                Text("Clear Log")
+            }
+        }
+        .onAppear { refreshLogSummary() }
+    }
+
+    private func refreshLogSummary() {
+        let stats = AppLog.shared.stats
+        logSummary = String(
+            format: String(localized: "%lld entries, %lld bytes"),
+            stats.lines, stats.bytes)
     }
 
     // MARK: - Dot / tutorial entries (§2 items 19–22)

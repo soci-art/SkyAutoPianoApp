@@ -98,6 +98,7 @@ final class AppUpdateChecker: ObservableObject {
 
     private func fetchOutcome() async -> Outcome {
         guard let target = await resolveTargetRelease() else {
+            AppLogLine("Update", "check failed: no target release found")
             return .failed
         }
         let base = "https://github.com/soci-art/SkyAutoPianoApp/releases/download/\(target.tag)/app-update.json"
@@ -114,8 +115,11 @@ final class AppUpdateChecker: ObservableObject {
                 ipaDownloadURL: target.ipaDownloadURL,
                 ipaSize: target.ipaSize
             )
-            return isNewer(info) ? .update(info) : .latest
+            let newer = isNewer(info)
+            AppLogLine("Update", "check: release \(parsed.version) (\(parsed.build ?? "-")) -> \(newer ? "update available" : "already latest")")
+            return newer ? .update(info) : .latest
         }
+        AppLogLine("Update", "check failed: update file unreachable on all sources")
         return .failed
     }
 

@@ -288,6 +288,7 @@ final class PreviewStore: ObservableObject {
 
     func play() {
         guard let song = current, let flat = notes(for: song.source), !flat.isEmpty else { return }
+        AppLogLine("Preview", "play: \(song.title)")
         rebuildNotes(from: flat)
         guard prepareAudio() else { return }
         if positionMs >= Double(song.durationMs) {

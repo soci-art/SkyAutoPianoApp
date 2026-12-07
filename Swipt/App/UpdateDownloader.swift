@@ -40,6 +40,7 @@ final class UpdateDownloader: ObservableObject {
     /// present the progress sheet. The sheet flag flips a beat later
     /// so it never races the dismissal of the alert that asked for it.
     func begin(_ info: UpdateInfo) {
+        AppLogLine("Update", "download begin: \(info.version) (\(info.build ?? "-"))")
         task?.cancel()
         let attempt = UUID()
         currentAttempt = attempt
@@ -81,6 +82,7 @@ final class UpdateDownloader: ObservableObject {
     private func run(attempt: UUID, info: UpdateInfo) async {
         guard let direct = info.ipaDownloadURL, let fileName = info.ipaName else {
             guard attempt == currentAttempt else { return }
+            AppLogLine("Update", "download \(info.version): no install package in the release")
             state = .failed(
                 info: info,
                 message: String(localized: "No install package was found for this version. Download it from the release page instead.")
@@ -129,6 +131,8 @@ final class UpdateDownloader: ObservableObject {
                 let destination = AppDirectory.caches.appendingPathComponent(fileName)
                 try? FileManager.default.removeItem(at: destination)
                 try FileManager.default.moveItem(at: staging, to: destination)
+                let bytes = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? NSNumber
+                AppLogLine("Update", "downloaded \(fileName) (\(bytes?.intValue ?? -1) bytes) from source \(index + 1)")
                 state = .completed(info: info, fileURL: destination)
                 return
             } catch {
@@ -142,6 +146,7 @@ final class UpdateDownloader: ObservableObject {
             }
         }
         guard attempt == currentAttempt, !Task.isCancelled else { return }
+        AppLogLine("Update", "download \(info.version) failed on all sources: \(failureMessage)")
         state = .failed(info: info, message: failureMessage)
     }
 

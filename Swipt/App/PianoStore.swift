@@ -165,7 +165,10 @@ final class PianoStore: ObservableObject {
     /// truth (§2 item 16 memory spec) — the display value is read
     /// from there and written straight back, never reset by reloads.
     @Published var pipEnabled: Bool = UserDefaults.standard.bool(forKey: PianoStore.pipEnabledKey) {
-        didSet { UserDefaults.standard.set(pipEnabled, forKey: Self.pipEnabledKey) }
+        didSet {
+            UserDefaults.standard.set(pipEnabled, forKey: Self.pipEnabledKey)
+            AppLogLine("PiP", "switch \(pipEnabled ? "on" : "off")")
+        }
     }
 
     /// Whether this device can run PiP at all. The switch is disabled
@@ -221,6 +224,9 @@ final class PianoStore: ObservableObject {
         refreshVPNInstalled()
         if !started {
             started = true
+            let info = Bundle.main.infoDictionary
+            let os = ProcessInfo.processInfo.operatingSystemVersion
+            AppLogLine("App", "start — SkyAutoPiano \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?")), iOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)")
             await SwipletStore.shared.installBundledSwipletIfNeeded()
             await ensureServiceEnabled()
             await alignAutoSwipe()
@@ -359,9 +365,16 @@ final class PianoStore: ObservableObject {
     // MARK: - Action bridge
 
     private func callRaw(_ action: String, inputJSON: String) async throws -> String {
-        try await Platform.shared.callAction(
-            SwipletStore.bundledID, action: action, input: inputJSON,
-            caller: LibSwiptCallerApp, dialogs: .app)
+        do {
+            return try await Platform.shared.callAction(
+                SwipletStore.bundledID, action: action, input: inputJSON,
+                caller: LibSwiptCallerApp, dialogs: .app)
+        } catch {
+            // Every engine failure, whatever the caller, leaves a
+            // line in the app log (Grace, 2026-12-07).
+            AppLogLine("Engine", "\(action) failed: \(error.localizedDescription)")
+            throw error
+        }
     }
 
     private static func encode<T: Encodable>(_ value: T) -> String {
@@ -487,6 +500,7 @@ final class PianoStore: ObservableObject {
     /// through the app's one dialog channel. It is set while the
     /// user is in the game and simply waits for their return.
     func surfacePiPProblem(_ message: String) {
+        AppLogLine("PiP", "problem surfaced: \(message)")
         report = AlertState(title: String(localized: "Picture in Picture"), message: message)
     }
 
@@ -500,6 +514,7 @@ final class PianoStore: ObservableObject {
             do {
                 let output = try await callRaw("recognize", inputJSON: "null")
                 guard let result = Self.decode(PianoRecognizeResult.self, from: output) else {
+                    AppLogLine("Recognize", "engine returned undecodable output")
                     report = AlertState(
                         title: String(localized: "Recognize Key Positions"),
                         message: String(localized: "Recognition failed and returned nothing. Go back to the game, make sure all 15 keys are fully on screen, then try again."))
@@ -508,6 +523,7 @@ final class PianoStore: ObservableObject {
                 pendingFit = result.fit
                 pendingFoundKeys = result.foundKeys
                 recognizeText = result.text
+                AppLogLine("Recognize", "found \(result.foundKeys.count)/15, fit \(result.fit == nil ? "none" : "yes")")
             } catch {
                 report = AlertState(String(localized: "Recognize Key Positions"), error: error)
             }
@@ -528,6 +544,7 @@ final class PianoStore: ObservableObject {
             }
             let input = SaveInput(x0: fit.x0, y0: fit.y0, dx: fit.dx, dy: fit.dy, foundKeys: foundKeys)
             let message = Self.decodeString(try await self.callRaw("savecal", inputJSON: Self.encode(input)))
+            AppLogLine("Calibration", "saved \(fit.x0)/\(fit.y0)/\(fit.dx)/\(fit.dy), found \(foundKeys.count)/15")
             self.pendingFit = nil
             self.pendingFoundKeys = []
             self.refreshCalibrationFile()
@@ -553,8 +570,10 @@ final class PianoStore: ObservableObject {
                 switch player.state {
                 case "playing", "paused":
                     _ = try await callReport("pauseresume")
+                    AppLogLine("Play", "pause/resume tapped, state was \(player.state), song \(player.song)")
                 default:
                     _ = try await callReport("play")
+                    AppLogLine("Play", "play tapped, song \(player.song)")
                 }
                 pollStatusFile()
             } catch {
@@ -567,6 +586,7 @@ final class PianoStore: ObservableObject {
         Task {
             do {
                 _ = try await callReport("next")
+                AppLogLine("Play", "next tapped, song was \(player.song)")
                 pollStatusFile()
             } catch {
                 report = AlertState(String(localized: "Next Song"), error: error)
@@ -583,6 +603,8 @@ final class PianoStore: ObservableObject {
         Task {
             do {
                 _ = try await callRaw("queueplay", inputJSON: Self.encode(index))
+                let name = queue.entries.indices.contains(index) ? queue.entries[index].name : "?"
+                AppLogLine("Play", "queueplay index \(index): \(name)")
                 pollStatusFile()
             } catch {
                 report = AlertState(String(localized: "Playback"), error: error)
@@ -594,6 +616,7 @@ final class PianoStore: ObservableObject {
         Task {
             do {
                 _ = try await callReport("stop")
+                AppLogLine("Play", "stop tapped, song was \(player.song)")
                 pollStatusFile()
             } catch {
                 report = AlertState(String(localized: "Stop"), error: error)
@@ -616,6 +639,7 @@ final class PianoStore: ObservableObject {
                 if let view = Self.decode(PianoQueueView.self, from: output) {
                     queue = view
                 }
+                AppLogLine("Play", "mode -> \(mode)")
             } catch {
                 report = AlertState(String(localized: "Playback"), error: error)
             }
@@ -630,6 +654,7 @@ final class PianoStore: ObservableObject {
             do {
                 _ = try await callReport("setspeed", input: String(format: "%.2f", clamped))
                 speed = clamped
+                AppLogLine("Play", "speed -> \(clamped)")
             } catch {
                 report = AlertState(String(localized: "Speed"), error: error)
             }
@@ -641,6 +666,7 @@ final class PianoStore: ObservableObject {
     func importFromClipboard() {
         run(String(localized: "Clipboard Import")) {
             let message = try await self.callReport("clipboard")
+            AppLogLine("Import", "clipboard: \(message)")
             await self.refreshMineTotal()
             return message
         }
@@ -661,6 +687,7 @@ final class PianoStore: ObservableObject {
             let message = Self.decodeString(try await self.callRaw(
                 "importfile",
                 inputJSON: Self.encode(FileImport(name: name, data: data.base64EncodedString()))))
+            AppLogLine("Import", "file \(name) (\(data.count) bytes): \(message)")
             await self.refreshMineTotal()
             return message
         }
@@ -689,6 +716,7 @@ final class PianoStore: ObservableObject {
                 if message.contains("没找到") || message.contains("读不出来") {
                     report = AlertState(title: String(localized: "Play Queue"), message: message)
                 }
+                AppLogLine("Play", "queueadd \(id): \(message)")
                 await refreshQueue()
             } catch {
                 report = AlertState(String(localized: "Play Queue"), error: error)
@@ -722,6 +750,7 @@ final class PianoStore: ObservableObject {
             guard let output = try? await callRaw("queueclear", inputJSON: "null"),
                   let view = Self.decode(PianoQueueView.self, from: output) else { return }
             queue = view
+            AppLogLine("Play", "queue cleared")
             report = AlertState(
                 title: String(localized: "Clear Play Queue"),
                 message: String(localized: "Play Queue Cleared"))
