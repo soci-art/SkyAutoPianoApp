@@ -12,7 +12,17 @@ import Foundation
 /// swallowed. Now every step on every line leaves a line here,
 /// and the user can send the file back as evidence instead of
 /// answering questions one at a time.
-final class AppLog: @unchecked Sendable {
+///
+/// nonisolated on purpose: the project defaults types to the
+/// main actor, which made `shared` and `log` main-actor
+/// isolated and broke every nonisolated caller (builds #25–#26,
+/// 2026-12-07). The class is safe off the main actor: all
+/// stored state is immutable `let`, and every file write runs
+/// on its own serial queue. The date formatter is only ever
+/// touched on that same queue — DateFormatter is not
+/// thread-safe, so the timestamp is formatted inside the
+/// queued block, never on the caller's thread.
+nonisolated final class AppLog: @unchecked Sendable {
     static let shared = AppLog()
 
     /// The exported file: SkyAutoPiano-log.txt in Documents.
@@ -31,9 +41,9 @@ final class AppLog: @unchecked Sendable {
     }
 
     func log(_ category: String, _ message: String) {
-        let line = "\(formatter.string(from: Date())) [\(category)] \(message)\n"
+        let stamp = Date()
         queue.async { [self] in
-            append(line)
+            append("\(formatter.string(from: stamp)) [\(category)] \(message)\n")
         }
     }
 
