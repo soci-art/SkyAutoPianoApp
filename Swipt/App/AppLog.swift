@@ -87,6 +87,11 @@ final class AppLog: @unchecked Sendable {
 }
 
 /// One-line call site: AppLogLine("PiP", "...").
-func AppLogLine(_ category: String, _ message: String) {
+/// nonisolated on purpose: the PiP delegate callbacks are
+/// nonisolated, and the project defaults global functions to
+/// the main actor — without this word those five calls fail
+/// the build (build #25, 2026-12-07). The body is safe: AppLog
+/// is @unchecked Sendable and serializes on its own queue.
+nonisolated func AppLogLine(_ category: String, _ message: String) {
     AppLog.shared.log(category, message)
 }
