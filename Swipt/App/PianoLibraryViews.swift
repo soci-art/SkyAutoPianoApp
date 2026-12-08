@@ -343,61 +343,70 @@ struct PianoQueueListView: View {
                 Section {
                     ForEach(Array(store.queue.entries.enumerated()), id: \.offset) { index, entry in
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 10) {
-                                Text(verbatim: "\(index + 1)")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 26, alignment: .trailing)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: entry.name)
-                                        .fontWeight(.semibold)
-                                        .lineLimit(2)
-                                    Text(verbatim: entry.meta)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if isCurrent(index) {
-                                    Text("Now Playing")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.green)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color.green.opacity(0.22), in: Capsule())
-                                }
-                                // Playlist preview (fix ⑱): the
-                                // same round button the library rows
-                                // carry, fed from the entry's own
-                                // notes in queue.json.
-                                PianoPreviewButton(source: .queue(entry.previewID)) {
-                                    store.previewQueueEntry(at: index, previewID: entry.previewID)
-                                }
-                            }
                             // Tap-to-play (engine 0.4.7): tapping
                             // the row's title block makes this
-                            // entry the current song. The gesture
-                            // sits on the HStack only, so the gear
+                            // entry the current song. A real Button
+                            // on the press style, not a bare tap
+                            // gesture — Grace, 2026-12-08: every
+                            // tappable control must show feedback,
+                            // and a gesture shows none. The button
+                            // covers the HStack only, so the gear
                             // picker below keeps its own touches;
                             // the preview button inside keeps its
-                            // own tap.
-                            .contentShape(Rectangle())
-                            .onTapGesture {
+                            // own tap (nested buttons hand the tap
+                            // to the innermost control).
+                            Button {
                                 store.playQueue(at: index)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Text(verbatim: "\(index + 1)")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 26, alignment: .trailing)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: entry.name)
+                                            .fontWeight(.semibold)
+                                            .lineLimit(2)
+                                        Text(verbatim: entry.meta)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if isCurrent(index) {
+                                        Text("Now Playing")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.green)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 3)
+                                            .background(Color.green.opacity(0.22), in: Capsule())
+                                    }
+                                    // Playlist preview (fix ⑱):
+                                    // the same round button the
+                                    // library rows carry, fed from
+                                    // the entry's own notes in
+                                    // queue.json.
+                                    PianoPreviewButton(source: .queue(entry.previewID)) {
+                                        store.previewQueueEntry(at: index, previewID: entry.previewID)
+                                    }
+                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(PianoPressButtonStyle(mode: .plain))
                             // Per-song speed gear (acceptance fix
                             // ⑬): the same three presets as the
                             // global speed, plus "Global" = follow
                             // the global speed. Applies from the
-                            // song's next start.
-                            Picker(selection: gearBinding(index)) {
-                                Text("Global").tag(0.0)
-                                Text("Slow").tag(0.8)
-                                Text("Original").tag(1.0)
-                                Text("Fast").tag(1.25)
-                            } label: {
-                                EmptyView()
+                            // song's next start. Four small boxes,
+                            // not the system's segmented picker —
+                            // the same ghost-label glitch as the
+                            // home speed control (Grace, 2026-12-08:
+                            // 换吧).
+                            HStack(spacing: 8) {
+                                gearBox(index: index, title: String(localized: "Global"), value: 0)
+                                gearBox(index: index, title: String(localized: "Slow"), value: 0.8)
+                                gearBox(index: index, title: String(localized: "Original"), value: 1.0)
+                                gearBox(index: index, title: String(localized: "Fast"), value: 1.25)
                             }
-                            .pickerStyle(.segmented)
                             .padding(.leading, 36)
                         }
                     }
@@ -434,15 +443,33 @@ struct PianoQueueListView: View {
             && store.player.queueIndex == index + 1
     }
 
-    private func gearBinding(_ index: Int) -> Binding<Double> {
-        Binding(
-            get: {
-                store.queue.entries.indices.contains(index)
-                    ? store.queue.entries[index].gear
-                    : 0
-            },
-            set: { store.setQueueGear(at: index, gear: $0) }
-        )
+    /// One per-song speed box: the compact sibling of the home
+    /// page's modeBox — same selected (blue) / unselected (filled,
+    /// hairline border) language and the same press style, sized
+    /// for four across inside a queue row.
+    private func gearBox(index: Int, title: String, value: Double) -> some View {
+        let selected = store.queue.entries.indices.contains(index)
+            && store.queue.entries[index].gear == value
+        return Button {
+            store.setQueueGear(at: index, gear: value)
+        } label: {
+            Text(verbatim: title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(selected ? .white : .primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
+                .background(
+                    selected ? Color.blue : Color(uiColor: .tertiarySystemFill),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay {
+                    if !selected {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1)
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(PianoPressButtonStyle())
     }
 }
 

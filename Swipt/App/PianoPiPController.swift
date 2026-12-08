@@ -86,7 +86,6 @@ final class PianoPiPController: NSObject {
     /// to start with an empty card.
     private var timebase: CMTimebase?
     private var layerObservation: NSKeyValueObservation?
-    private var startAttempts = 0
     /// One surfaced start failure per prepare cycle is enough;
     /// the dialog waits in the app for the user's return.
     private var diagnosticSurfaced = false
@@ -200,14 +199,19 @@ final class PianoPiPController: NSObject {
         // The layer needs a render clock of its own: without one it
         // does not become ready for media data, the controller has no
         // timeline to give the system, and PiP fails to start with an
-        // empty card. The buffers carry host-clock timestamps, so the
-        // timebase runs on the host clock too.
+        // empty card. The timebase is ZERO-BASED and every sample is
+        // stamped by reading this timebase back (pushFrame) — the
+        // shape the working custom-content implementations use. The
+        // earlier shape (timebase set to host-clock now, samples
+        // stamped with raw host-clock reads) matched none of them:
+        // two clocks that should agree, with no way to prove from
+        // the log that they did at the start instant.
         var created: CMTimebase?
         if CMTimebaseCreateWithSourceClock(
             allocator: kCFAllocatorDefault,
             sourceClock: CMClockGetHostTimeClock(),
             timebaseOut: &created) == noErr, let created {
-            CMTimebaseSetTime(created, time: CMClockGetTime(CMClockGetHostTimeClock()))
+            CMTimebaseSetTime(created, time: .zero)
             CMTimebaseSetRate(created, rate: 1)
             layer.controlTimebase = created
             timebase = created
@@ -216,9 +220,16 @@ final class PianoPiPController: NSObject {
             sampleBufferDisplayLayer: layer, playbackDelegate: self)
         let controller = AVPictureInPictureController(contentSource: source)
         controller.delegate = self
-        // Let the system hand the card to PiP on its own when the app
-        // leaves the foreground; the background notification below
-        // asks explicitly as well, and whichever answers first wins.
+        // The system hands the card to PiP on its own when the app
+        // leaves the foreground — this automatic path is THE start
+        // path. Asking manually from willResignActive /
+        // didEnterBackground (builds 8–10) fires when the scene has
+        // already left ForegroundActive, which is the canonical
+        // -1001 refusal ("activation state other than
+        // ForegroundActive, which is not allowed"); the
+        // 2026-12-08 device log shows exactly that signature —
+        // possible = true, layer rendering, refusal in the same
+        // millisecond as the call.
         controller.canStartPictureInPictureAutomaticallyFromInline = true
         hostView = host
         displayLayer = layer
@@ -260,26 +271,28 @@ final class PianoPiPController: NSObject {
         displayLayer?.controlTimebase = nil
         displayLayer = nil
         timebase = nil
-        startAttempts = 0
         hostView?.removeFromSuperview()
         hostView = nil
         lastContent = nil
         resolvedSong = nil
     }
 
-    /// The start ask begins as the app resigns active, not only
-    /// once it is fully in the background: the backgrounding
-    /// transition is when the system performs the PiP hand-off,
-    /// and an app with no audio actually playing can be
-    /// suspended soon after — the ask must already be in flight.
+    /// No manual start from here (or from didEnterBackground):
+    /// by the time these notifications fire the scene has left
+    /// ForegroundActive and a manual ask is refused on the spot
+    /// (-1001, see prepareIfNeeded). The system's
+    /// automatic-from-inline hand-off owns the start; these
+    /// handlers only make sure everything is prepared and keep
+    /// the audio session alive, and they log the scene state so
+    /// the next diagnosis starts from evidence.
     private func appWillResignActive() {
         guard store?.pipEnabled == true else { return }
-        AppLogLine("PiP", "willResignActive")
+        let state = hostView?.window?.windowScene?.activationState.rawValue ?? -1
+        AppLogLine("PiP", "willResignActive, scene activation state \(state)")
         if pipController == nil {
             prepareIfNeeded()
         }
-        startAttempts = 0
-        startWhenReady()
+        refresh(pushAlways: true)
     }
 
     private func appDidEnterBackground() {
@@ -288,46 +301,9 @@ final class PianoPiPController: NSObject {
         if pipController == nil {
             prepareIfNeeded()
         }
-        // A session that the system idled in the background blocks
-        // PiP; re-activate before the start attempt (silent on
-        // failure — the start check below is what decides).
+        // A session that the system idled in the background can
+        // starve the automatic hand-off; keep it active.
         try? AVAudioSession.sharedInstance().setActive(true)
-        startAttempts = 0
-        startWhenReady()
-    }
-
-    /// The controller answers isPictureInPicturePossible false for a
-    /// moment after the app leaves the foreground: the scene is
-    /// still changing state and the layer's first frame may not be
-    /// up yet. Asking once is how PiP ends up silently not opening,
-    /// so the ask is retried for a few seconds.
-    private func startWhenReady() {
-        guard store?.pipEnabled == true,
-              let controller = pipController,
-              !controller.isPictureInPictureActive else { return }
-        refresh(pushAlways: true)
-        AppLogLine("PiP", "start check \(startAttempts): possible=\(controller.isPictureInPicturePossible), layer status \(displayLayer?.status.rawValue ?? -1)")
-        if controller.isPictureInPicturePossible {
-            AppLogLine("PiP", "calling startPictureInPicture")
-            controller.startPictureInPicture()
-            return
-        }
-        guard startAttempts < 10 else {
-            AppLogLine("PiP", "start gave up: possible stayed false for 10 checks")
-            // Ten asks over five seconds and the system still
-            // says it cannot start: say so, once, instead of
-            // another silent no-show (builds 8–9 swallowed every
-            // failure, which is why two rounds shipped blind).
-            if !diagnosticSurfaced {
-                diagnosticSurfaced = true
-                store?.surfacePiPProblem(String(localized: "The floating window could not be started. Turn the switch off and on, then try again; if it still does not appear, tell the developer what this dialog says."))
-            }
-            return
-        }
-        startAttempts += 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            MainActor.assumeIsolated { self?.startWhenReady() }
-        }
     }
 
     private static func keyWindow() -> UIWindow? {
@@ -354,7 +330,13 @@ final class PianoPiPController: NSObject {
             prepareIfNeeded()
             return
         }
-        refresh(pushAlways: false)
+        // While the window is up, keep feeding it the current
+        // frame even when nothing changed: a sample drought can
+        // read as "playback ended" to the controller and get the
+        // window dismissed (production PiP write-ups hit exactly
+        // this; the one-second tick is close enough to their
+        // 500 ms heartbeat).
+        refresh(pushAlways: pipController?.isPictureInPictureActive == true)
     }
 
     /// Rebuilds the card from the freshest status. While playing
@@ -362,7 +344,14 @@ final class PianoPiPController: NSObject {
     /// paused or idle only a changed card is pushed.
     private func refresh(pushAlways: Bool) {
         let status = readStatus()
-        pausedForDelegate = status.state != "playing"
+        let paused = status.state != "playing"
+        if paused != pausedForDelegate {
+            pausedForDelegate = paused
+            // The system caches the delegate's answers; a state
+            // change has to be announced or the PiP chrome (and
+            // any pending start decision) keeps the stale one.
+            pipController?.invalidatePlaybackState()
+        }
         let content = buildContent(status: status)
         if pushAlways || status.state == "playing" || content != lastContent {
             pushFrame(content)
@@ -537,11 +526,16 @@ final class PianoPiPController: NSObject {
 
     private func pushFrame(_ content: Content) {
         guard let layer = displayLayer, let image = Self.render(content) else { return }
+        // Stamped from the layer's own timebase, so the sample's
+        // timestamp and the layer's clock are the same number by
+        // construction (the working implementations' pattern).
+        let presentationTime = layer.timebase.map { CMTimebaseGetTime($0) }
+            ?? CMClockGetTime(CMClockGetHostTimeClock())
         if layer.status == .failed {
             // A failed layer is flushed back to a working state,
             // then given the current frame.
             layer.flush()
-            if let sample = Self.sampleBuffer(from: image) {
+            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
                 layer.enqueue(sample)
             }
             return
@@ -552,7 +546,7 @@ final class PianoPiPController: NSObject {
         // description — during a PiP start that resets the very
         // readiness the system is waiting to see.
         guard layer.isReadyForMoreMediaData,
-              let sample = Self.sampleBuffer(from: image) else { return }
+              let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) else { return }
         layer.enqueue(sample)
     }
 
@@ -602,7 +596,7 @@ final class PianoPiPController: NSObject {
         return image.cgImage
     }
 
-    private static func sampleBuffer(from image: CGImage) -> CMSampleBuffer? {
+    private static func sampleBuffer(from image: CGImage, presentationTime: CMTime) -> CMSampleBuffer? {
         let width = image.width
         let height = image.height
         let attributes: [String: Any] = [
@@ -639,7 +633,7 @@ final class PianoPiPController: NSObject {
         }
         var timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: 30),
-            presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()),
+            presentationTimeStamp: presentationTime,
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
         guard withUnsafePointer(to: &timing, { pointer in
@@ -650,11 +644,12 @@ final class PianoPiPController: NSObject {
             let sample else {
             return nil
         }
-        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
-            for dictionary in attachments {
-                dictionary.setObject(kCFBooleanTrue, forKey: kCMSampleAttachmentKey_DisplayImmediately as NSString)
-            }
-        }
+        // No DisplayImmediately attachment: that flag exists to
+        // BYPASS a layer's timeline, and this layer is driven by
+        // its timebase — the working PiP implementations ship
+        // plain timed samples, and with the flag set the preview
+        // could render while the layer held nothing scheduled at
+        // the timebase's current time for PiP to snapshot.
         return sample
     }
 }
@@ -684,7 +679,12 @@ extension PianoPiPController: AVPictureInPictureControllerDelegate {
         // waits in the app for the user to come back to.
         let reason = error.localizedDescription
         let nsError = error as NSError
-        AppLogLine("PiP", "failedToStart: \(reason) (\(nsError.domain) \(nsError.code))")
+        // The failure REASON is the field that carries the actual
+        // diagnosis (the canonical -1001 reports name the scene
+        // state in it) — builds 8–10 logged only the description,
+        // which is the same generic sentence every time.
+        let failureReason = nsError.localizedFailureReason ?? "-"
+        AppLogLine("PiP", "failedToStart: \(reason) | failureReason: \(failureReason) | (\(nsError.domain) \(nsError.code)) userInfo: \(nsError.userInfo)")
         Task { @MainActor in
             guard !self.diagnosticSurfaced else { return }
             self.diagnosticSurfaced = true
@@ -753,7 +753,18 @@ extension PianoPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureControllerIsPlaybackPaused(
         _ pictureInPictureController: AVPictureInPictureController
     ) -> Bool {
-        pausedForDelegate
+        // The pre-start query must answer false: this callback is
+        // invoked before PiP starts, and returning true there
+        // prevents the window from launching at all (Alibaba's
+        // PiP integration reference states it flatly). Our
+        // 2026-12-08 device log failed in exactly that shape —
+        // idle player, paused = true, instant -1001. Once the
+        // window is up, the real state takes over (announced via
+        // invalidatePlaybackState whenever it flips).
+        if !pictureInPictureController.isPictureInPictureActive {
+            return false
+        }
+        return pausedForDelegate
     }
 
     nonisolated func pictureInPictureController(

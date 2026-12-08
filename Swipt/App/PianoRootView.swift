@@ -61,13 +61,18 @@ struct PianoBlockButton: View {
 }
 
 /// The one press feel for the piano UI's own controls, written to
-/// Apple's press language (acceptance fix ④, second round — the
-/// first round's slow spring to a bare 4% scale, with no brightness
-/// change, read as "no feedback at all" on the device):
+/// Apple's press language (acceptance fix ④, third round — round
+/// one's slow spring to a bare 4% scale read as "no feedback at
+/// all" on the device, and round two's 8% dim with a 3% shrink
+/// still read as nothing (Grace, 2026-12-08: tapping Start
+/// Playing must show visible feedback on the box itself). The
+/// language stays Apple's — instant response, dim first, slight
+/// shrink, natural spring back — only the amounts are now big
+/// enough to see at a glance:
 /// - the pressed state lands at once (a fast ease-out in), so even
 ///   a quick tap fully reaches it;
-/// - a filled control dims (brightness) and shrinks a touch, the
-///   whole label — fill included — moving as one piece;
+/// - a filled control dims hard (brightness) and shrinks a touch,
+///   the whole label — fill included — moving as one piece;
 /// - release settles on a naturally damped spring (no overshoot
 ///   worth the name);
 /// - plain text buttons only fade, like the system's borderless
@@ -86,7 +91,7 @@ struct PianoPressButtonStyle: ButtonStyle {
     }
 
     var mode: Mode = .filled
-    var pressedScale: CGFloat = 0.97
+    var pressedScale: CGFloat = 0.96
 
     func makeBody(configuration: Configuration) -> some View {
         PianoPressBody(configuration: configuration, mode: mode, pressedScale: pressedScale)
@@ -102,12 +107,12 @@ private struct PianoPressBody: View {
     var body: some View {
         let pressed = configuration.isPressed
         return configuration.label
-            .brightness(mode == .filled && pressed ? -0.08 : 0)
+            .brightness(mode == .filled && pressed ? -0.16 : 0)
             .opacity(mode == .plain && pressed ? 0.5 : 1)
             .scaleEffect(mode == .filled && pressed && !reduceMotion ? pressedScale : 1)
             .animation(
                 pressed
-                    ? .easeOut(duration: 0.12)
+                    ? .easeOut(duration: 0.1)
                     : .spring(response: 0.35, dampingFraction: 0.82),
                 value: pressed)
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, isPressed in
@@ -713,12 +718,22 @@ struct PianoRootView: View {
 
     private var speedSection: some View {
         Section("Speed") {
-            Picker("", selection: speedSegment) {
-                Text("Slow 0.8×").tag(0 as Int?)
-                Text("Normal Speed 1.0×").tag(1 as Int?)
-                Text("Fast 1.25×").tag(2 as Int?)
+            // Three boxes, the play-mode pair's shape — NOT the
+            // system's segmented Picker: inside this list the
+            // segmented control redrew its labels ghosted and
+            // offset whenever the selection changed (Grace's
+            // 2026-12-08 screenshot: the Normal segment showed
+            // its title three times, stacked). The boxes are the
+            // app's own controls, so the whole class of glitch
+            // goes away, and a custom speed simply leaves all
+            // three unselected.
+            HStack(spacing: 12) {
+                speedBox(title: String(localized: "Slow 0.8×"), value: 0.8)
+                speedBox(title: String(localized: "Normal Speed 1.0×"), value: 1.0)
+                speedBox(title: String(localized: "Fast 1.25×"), value: 1.25)
             }
-            .pickerStyle(.segmented)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            .listRowSeparator(.hidden)
             Stepper(value: speedBinding, in: 0.5 ... 2.0, step: 0.05) {
                 Text(verbatim: "\(String(localized: "Custom Speed")) \(String(format: "%.2f", store.speed))×")
             }
@@ -728,21 +743,14 @@ struct PianoRootView: View {
         }
     }
 
-    private var speedSegment: Binding<Int?> {
-        Binding(
-            get: {
-                switch store.speed {
-                case 0.8: 0
-                case 1: 1
-                case 1.25: 2
-                default: nil
-                }
-            },
-            set: { index in
-                if let index {
-                    store.setSpeed([0.8, 1.0, 1.25][index])
-                }
-            })
+    /// One speed preset box: selected exactly when the current
+    /// speed is that preset (the same equality the old segmented
+    /// binding used — preset speeds are stored as these very
+    /// literals).
+    private func speedBox(title: String, value: Double) -> some View {
+        modeBox(title: title, selected: store.speed == value) {
+            store.setSpeed(value)
+        }
     }
 
     private var speedBinding: Binding<Double> {
@@ -790,15 +798,18 @@ struct PianoRootView: View {
             } label: {
                 Text("View Log")
             }
+            .buttonStyle(PianoPressButtonStyle(mode: .plain))
             ShareLink(item: AppLog.shared.fileURL) {
                 Text("Export Log")
             }
+            .buttonStyle(PianoPressButtonStyle(mode: .plain))
             Button(role: .destructive) {
                 AppLog.shared.clear()
                 refreshLogSummary()
             } label: {
                 Text("Clear Log")
             }
+            .buttonStyle(PianoPressButtonStyle(mode: .plain))
         }
         .onAppear { refreshLogSummary() }
     }
