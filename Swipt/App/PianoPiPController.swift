@@ -532,7 +532,10 @@ final class PianoPiPController: NSObject {
         // Stamped from the layer's own timebase, so the sample's
         // timestamp and the layer's clock are the same number by
         // construction (the working implementations' pattern).
-        let presentationTime = layer.timebase.map { CMTimebaseGetTime($0) }
+        // The timebase is the one this controller created and handed
+        // to the layer as its control timebase (layer.timebase is
+        // non-optional in this SDK, so it cannot be mapped).
+        let presentationTime = timebase.map { CMTimebaseGetTime($0) }
             ?? CMClockGetTime(CMClockGetHostTimeClock())
         if layer.status == .failed {
             // A failed layer is flushed back to a working state,
