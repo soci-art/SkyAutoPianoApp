@@ -60,26 +60,36 @@ struct PianoBlockButton: View {
     }
 }
 
-/// The one press feel for the piano UI's own controls, written to
-/// Apple's press language (acceptance fix ④, third round — round
-/// one's slow spring to a bare 4% scale read as "no feedback at
-/// all" on the device, and round two's 8% dim with a 3% shrink
-/// still read as nothing (Grace, 2026-12-08: tapping Start
-/// Playing must show visible feedback on the box itself). The
-/// language stays Apple's — instant response, dim first, slight
-/// shrink, natural spring back — only the amounts are now big
-/// enough to see at a glance:
-/// - the pressed state lands at once (a fast ease-out in), so even
-///   a quick tap fully reaches it;
-/// - a filled control dims hard (brightness) and shrinks a touch,
-///   the whole label — fill included — moving as one piece;
-/// - release settles on a naturally damped spring (no overshoot
-///   worth the name);
-/// - plain text buttons only fade, like the system's borderless
-///   buttons;
+/// The one press feel for the piano UI's own controls (fourth
+/// round — the first three all read as "no feedback" on Grace's
+/// device, and her 1.0.2(4) verdict named the mechanism: "only a
+/// long press shows it, a tap shows nothing"). The lesson, now
+/// confirmed against Apple's own press model: `isPressed` lives
+/// only while the finger is down, and a tap is down for ~0.07s —
+/// the dim/shrink animation never develops before the finger
+/// lifts, and the finger covers the button while it does. Making
+/// the amounts bigger (rounds two and three) could never fix a
+/// duration problem. So the feel no longer rides the finger:
+///
+/// - touch-down still answers instantly (a critically damped
+///   spring, effectively immediate) for as long as the finger
+///   genuinely holds;
+/// - on release, a short press EXTENDS itself: the pressed look
+///   is guaranteed a minimum total life of 0.22s from touch-down,
+///   then settles back on a soft spring with a whisper of
+///   overshoot — the motion the eye actually catches happens
+///   after the finger has lifted, with the button uncovered.
+///   That dip-and-settle, played in full on every single tap, is
+///   the big-app feel Grace asked for (2026-12-09); a long hold
+///   needs no extension — it was already visible — and springs
+///   back directly.
+/// - filled controls dim hard and shrink as one piece (fill
+///   included); plain rows fade deep and shrink a hair;
+/// - the feedback is VISUAL only (Grace, 2026-12-09: "not
+///   vibration, visual") — the light haptic rounds one to three
+///   carried is gone;
 /// - with Reduce Motion on, the shrink goes away and only the
-///   dim / fade remains;
-/// - a light haptic on press-down throughout.
+///   dim / fade remains.
 /// NavigationLink rows are deliberately NOT on this style: a
 /// custom style suppresses the list's own press highlight, which
 /// is the system's feedback for rows — the links keep the native
@@ -91,7 +101,7 @@ struct PianoPressButtonStyle: ButtonStyle {
     }
 
     var mode: Mode = .filled
-    var pressedScale: CGFloat = 0.96
+    var pressedScale: CGFloat = 0.95
 
     func makeBody(configuration: Configuration) -> some View {
         PianoPressBody(configuration: configuration, mode: mode, pressedScale: pressedScale)
@@ -103,21 +113,55 @@ private struct PianoPressBody: View {
     let mode: PianoPressButtonStyle.Mode
     let pressedScale: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+    @State private var pressedAt: Date?
+    @State private var pulseOff: DispatchWorkItem?
+
+    /// The look is on while the finger genuinely holds, and stays
+    /// on through the tap's guaranteed minimum life after release.
+    private var active: Bool { configuration.isPressed || pulse }
 
     var body: some View {
-        let pressed = configuration.isPressed
-        return configuration.label
-            .brightness(mode == .filled && pressed ? -0.16 : 0)
-            .opacity(mode == .plain && pressed ? 0.5 : 1)
-            .scaleEffect(mode == .filled && pressed && !reduceMotion ? pressedScale : 1)
+        configuration.label
+            .brightness(mode == .filled && active ? -0.18 : 0)
+            .opacity(mode == .plain && active ? 0.45 : 1)
+            .scaleEffect(scale, anchor: .center)
             .animation(
-                pressed
-                    ? .easeOut(duration: 0.1)
-                    : .spring(response: 0.35, dampingFraction: 0.82),
-                value: pressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, isPressed in
-                isPressed
+                reduceMotion
+                    ? .easeInOut(duration: 0.2)
+                    : (active
+                        ? .spring(response: 0.16, dampingFraction: 1.0)
+                        : .spring(response: 0.48, dampingFraction: 0.70)),
+                value: active)
+            .onChange(of: configuration.isPressed) { _, isPressed in
+                if isPressed {
+                    pressedAt = Date()
+                    pulseOff?.cancel()
+                    pulseOff = nil
+                    pulse = false
+                } else if let pressedAt {
+                    // The falling edge: a press shorter than the
+                    // guaranteed minimum holds the look for the
+                    // remainder, then lets the release spring play
+                    // from full depth — visible on every tap, not
+                    // just on holds.
+                    let held = Date().timeIntervalSince(pressedAt)
+                    self.pressedAt = nil
+                    let remaining = 0.22 - held
+                    if remaining > 0 {
+                        pulse = true
+                        let work = DispatchWorkItem { pulse = false }
+                        pulseOff = work
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + remaining, execute: work)
+                    }
+                }
             }
+    }
+
+    private var scale: CGFloat {
+        guard active, !reduceMotion else { return 1 }
+        return mode == .filled ? pressedScale : 0.97
     }
 }
 

@@ -637,8 +637,19 @@ final class PianoPiPController: NSObject {
             let format = formatDescription else {
             return nil
         }
+        // The duration is the frame's LIFE on the layer's
+        // timeline, and it must reach the next push: frames go in
+        // once a second (the tick), so a 1/30s life — the video
+        // habit this carried at first — left the layer holding no
+        // valid frame for 97% of every second. On the device that
+        // read as a BLACK PiP window and a bare system glyph where
+        // the in-app card sits, while the log showed the start
+        // succeeding three times out of three (Grace's 1.0.2(4)
+        // log, 2026-12-09). Two seconds: each frame lives until
+        // its replacement's timestamp arrives, with overlap to
+        // spare for a late tick.
         var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30),
+            duration: CMTime(value: 2, timescale: 1),
             presentationTimeStamp: presentationTime,
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
