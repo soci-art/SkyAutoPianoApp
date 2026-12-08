@@ -14,7 +14,8 @@ import UIKit
 /// switch alone decides whether the window exists; the playback
 /// state only decides what it shows: playing walks the progress,
 /// paused freezes it under a "Paused" line, and idle shows the
-/// head of the queue as what plays next.
+/// head of the queue under a "Not Playing" line — the content is
+/// live, re-read and re-pushed every second (Grace, 2026-12-08).
 ///
 /// The window is an AVPictureInPictureController over an
 /// AVSampleBufferDisplayLayer: the card is drawn with
@@ -429,19 +430,21 @@ final class PianoPiPController: NSObject {
                 fraction: fraction,
                 nextName: nextName)
         default:
-            // Idle: the head of the queue is what plays next; the
-            // line under it says so. No queue, no song — the card
-            // still stands with the app name.
+            // Idle: the card says so, in the app's own words —
+            // Grace, 2026-12-08: the window's content is live,
+            // and when nothing is playing it must read Not
+            // Playing. The title keeps the head of the queue (what
+            // would play first); with no queue it is the app name.
             if let head = entries.first {
                 return Content(
                     title: head.name,
-                    statusLine: String(localized: "Ready to Play"),
+                    statusLine: String(localized: "Not Playing"),
                     fraction: nil,
                     nextName: entries.count > 1 ? entries[1].name : nil)
             }
             return Content(
                 title: "SkyAutoPiano",
-                statusLine: String(localized: "Ready to Play"),
+                statusLine: String(localized: "Not Playing"),
                 fraction: nil,
                 nextName: nil)
         }
