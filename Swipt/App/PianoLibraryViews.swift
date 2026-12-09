@@ -83,7 +83,7 @@ private struct PianoPreviewButton: View {
             .frame(width: 34, height: 34)
             .contentShape(Circle())
         }
-        .buttonStyle(PianoPressButtonStyle(pressedScale: 0.95))
+        .buttonStyle(PianoPressButtonStyle(pressedScale: 0.92))
         .accessibilityLabel(String(localized: "Preview"))
     }
 }
@@ -134,7 +134,7 @@ private struct PianoSongRow: View {
                     .frame(width: 30, height: 30)
                     .background(.blue, in: Circle())
             }
-            .buttonStyle(PianoPressButtonStyle(pressedScale: 0.95))
+            .buttonStyle(PianoPressButtonStyle(pressedScale: 0.92))
         }
         .modifier(PianoRowHighlightModifier(active: isPreviewPlaying))
     }
