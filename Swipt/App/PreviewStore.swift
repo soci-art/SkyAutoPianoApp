@@ -470,7 +470,7 @@ final class PreviewStore: ObservableObject {
         AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_AttackTime, kAudioUnitScope_Global, 0, 0.001, 0)
         AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_ReleaseTime, kAudioUnitScope_Global, 0, 0.2, 0)
         AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_ExpansionRatio, kAudioUnitScope_Global, 0, 1, 0)
-        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_MasterGain, kAudioUnitScope_Global, 0, 0, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_OverallGain, kAudioUnitScope_Global, 0, 0, 0)
         engine.attach(submixNode)
         engine.attach(limiter)
         engine.connect(submixNode, to: limiter, format: format)
