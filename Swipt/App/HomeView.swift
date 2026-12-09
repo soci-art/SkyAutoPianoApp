@@ -13,13 +13,16 @@ final class HomeRequest {
 }
 
 enum HomeTab: Hashable {
-    case home
+    case play
+    case queue
+    case library
     case settings
 }
 
 struct HomeView: View {
-    @State private var selection: HomeTab = .home
+    @State private var selection: HomeTab = .play
     private let homeRequest = HomeRequest.shared
+    @ObservedObject private var store = PianoStore.shared
     @ObservedObject private var updateChecker = AppUpdateChecker.shared
     @ObservedObject private var updateDownloader = UpdateDownloader.shared
     @Environment(\.openURL) private var openURL
@@ -31,10 +34,6 @@ struct HomeView: View {
 
     var body: some View {
         layout
-            // Stage is a dark-only design (approved 2026-12-10):
-            // pin dark so the navy stage and dark cards never mix
-            // with light system chrome.
-            .preferredColorScheme(.dark)
             .modifier(ErrorAlertPresenter())
             #if os(iOS)
             .background {
@@ -49,9 +48,30 @@ struct HomeView: View {
                 guard let pending else { return }
                 homeRequest.pending = nil
                 switch pending {
-                case .home: selection = .home
+                case .home: selection = .play
                 case .settings: selection = .settings
                 }
+            }
+            // Engine reports and the recognition sheet hang on the
+            // root, so they surface no matter which tab raised them
+            // (build 12: the Play page no longer owns them).
+            .alert($store.report)
+            .alert(
+                String(localized: "Before You Play"),
+                isPresented: Binding(
+                    get: { store.dndReminderPending },
+                    set: { if !$0 { store.dismissDNDReminder() } }
+                )
+            ) {
+                Button(String(localized: "OK"), role: .cancel) { store.dismissDNDReminder() }
+            } message: {
+                Text("Turn on Focus (Do Not Disturb) before playing, so notification banners cannot cover the keys and make you tap out of the game.")
+            }
+            .sheet(isPresented: Binding(
+                get: { store.recognizeText != nil },
+                set: { if !$0 { store.recognizeText = nil } }
+            )) {
+                recognizeSheet
             }
             // Automatic update reminder (1.0.1 build 2): the checker
             // runs on launch and on each return to the foreground
@@ -93,6 +113,12 @@ struct HomeView: View {
             .task {
                 if Platform.isSupported {
                     await updateChecker.checkAutomatically()
+                    // The store starts once, here — not on the Play
+                    // page's appear. Tab switches used to stop its
+                    // polling (the Play page disappeared), which
+                    // also starved the PiP window on the Settings
+                    // tab; polling now runs across all four tabs.
+                    await PianoStore.shared.start()
                 }
             }
             .onChangeCompat(of: scenePhase == .active) { active in
@@ -111,10 +137,22 @@ struct HomeView: View {
                 AutomatedSetupView { isSettingUp = false }
             } else if #available(iOS 18, *) {
                 TabView(selection: $selection) {
-                    Tab("Home", systemImage: "pianokeys", value: HomeTab.home) {
-                        homeView
+                    Tab(String(localized: "Play"), systemImage: "pianokeys", value: HomeTab.play) {
+                        NavigationStackCompat {
+                            homeView
+                        }
                     }
-                    Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
+                    Tab(String(localized: "Queue"), systemImage: "list.bullet", value: HomeTab.queue) {
+                        NavigationStackCompat {
+                            PianoQueueListView()
+                        }
+                    }
+                    Tab(String(localized: "Library"), systemImage: "music.note", value: HomeTab.library) {
+                        NavigationStackCompat {
+                            PianoLibraryView()
+                        }
+                    }
+                    Tab(String(localized: "Settings"), systemImage: "gearshape", value: HomeTab.settings) {
                         NavigationStackCompat {
                             SettingsView()
                         }
@@ -123,13 +161,25 @@ struct HomeView: View {
                 .tabViewStyle(.sidebarAdaptable)
             } else {
                 TabView(selection: $selection) {
-                    homeView
-                        .tabItem { Label("Home", systemImage: "pianokeys") }
-                        .tag(HomeTab.home)
+                    NavigationStackCompat {
+                        homeView
+                    }
+                    .tabItem { Label(String(localized: "Play"), systemImage: "pianokeys") }
+                    .tag(HomeTab.play)
+                    NavigationStackCompat {
+                        PianoQueueListView()
+                    }
+                    .tabItem { Label(String(localized: "Queue"), systemImage: "list.bullet") }
+                    .tag(HomeTab.queue)
+                    NavigationStackCompat {
+                        PianoLibraryView()
+                    }
+                    .tabItem { Label(String(localized: "Library"), systemImage: "music.note") }
+                    .tag(HomeTab.library)
                     NavigationStackCompat {
                         SettingsView()
                     }
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
+                    .tabItem { Label(String(localized: "Settings"), systemImage: "gearshape") }
                     .tag(HomeTab.settings)
                 }
             }
@@ -139,6 +189,7 @@ struct HomeView: View {
             isProbing = active
             if active {
                 Platform.shared.device.startProbing()
+                PianoStore.shared.refreshVPNInstalled()
             } else {
                 Platform.shared.device.stopProbing()
             }
@@ -146,18 +197,22 @@ struct HomeView: View {
         #else
         NavigationSplitView {
             List(selection: Binding(get: { selection }, set: { if let page = $0 { selection = page } })) {
-                Label("Home", systemImage: "pianokeys")
-                    .tag(HomeTab.home)
-                Label("Settings", systemImage: "gearshape")
+                Label(String(localized: "Play"), systemImage: "pianokeys")
+                    .tag(HomeTab.play)
+                Label(String(localized: "Queue"), systemImage: "list.bullet")
+                    .tag(HomeTab.queue)
+                Label(String(localized: "Library"), systemImage: "music.note")
+                    .tag(HomeTab.library)
+                Label(String(localized: "Settings"), systemImage: "gearshape")
                     .tag(HomeTab.settings)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
         } detail: {
             NavigationStack {
                 switch selection {
-                case .home:
+                case .play, .queue, .library:
                     ContentUnavailableView("Not Available on Mac", systemImage: "desktopcomputer")
-                        .navigationTitle("Home")
+                        .navigationTitle(String(localized: "Play"))
                 case .settings:
                     SettingsView()
                 }
@@ -168,9 +223,6 @@ struct HomeView: View {
     }
 
     #if os(iOS)
-    // No NavigationStackCompat around the home tab: the native piano
-    // home hosts its own navigation stack as the tab root and must
-    // not sit inside another stack (see PianoHomeView).
     @ViewBuilder
     private var homeView: some View {
         if #available(iOS 17.4, *), Platform.isSupported {
@@ -178,6 +230,76 @@ struct HomeView: View {
         } else {
             PlatformUnsupportedView(title: "Home")
         }
+    }
+
+    /// The recognition result sheet: the actions sit at the top
+    /// (acceptance fix ⑳) — the save / discard choices are the
+    /// first thing on the page, the result text reads below them.
+    private var recognizeSheet: some View {
+        NavigationStackCompat {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let fit = store.pendingFit {
+                        let missing = (1 ... 15).filter { !store.pendingFoundKeys.contains($0) }
+                        Text("识别结果")
+                            .font(.title2.weight(.bold))
+                        StageKeyStateGrid(
+                            found: Set(store.pendingFoundKeys),
+                            missing: Set(missing)
+                        )
+                        StageCard {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("Coordinates")
+                                        .font(.headline)
+                                    Spacer()
+                                    Text(verbatim: fit.summary)
+                                        .font(.system(.body, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(
+                                    verbatim: String(
+                                        format: String(localized: "Found %lld of 15 keys · Missing %lld: %@"),
+                                        store.pendingFoundKeys.count,
+                                        missing.count,
+                                        missing.map(String.init).joined(separator: "、")
+                                    )
+                                )
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        PianoBlockButton(kind: .primary, title: String(localized: "Save the Recognized Positions")) {
+                            store.savePendingCalibration()
+                        }
+                        HStack(spacing: 12) {
+                            PianoBlockButton(kind: .secondary, title: String(localized: "Recognize Again")) {
+                                store.recognize()
+                            }
+                            PianoBlockButton(kind: .danger, title: String(localized: "Discard This Recognition")) {
+                                store.discardPendingCalibration()
+                            }
+                        }
+                    }
+                    Text(verbatim: store.recognizeText ?? "")
+                        .font(.system(.footnote, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                .padding(20)
+            }
+            .background(StageBackground())
+            .navigationTitle("Recognition Result")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "OK")) {
+                        store.recognizeText = nil
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
     #endif
 }

@@ -90,12 +90,25 @@ final class PreviewStore: ObservableObject {
     private var basePosition: Double = 0
     private var firedAt: [CFTimeInterval] = Array(repeating: 0, count: 15)
 
-    // Audio.
+    // Audio: one player pair per key (15 keys × 2 nodes), so
+    // re-striking a key cuts that key's old note with a short
+    // release fade on the idle node instead of stealing a shared
+    // voice — dense songs no longer queue 30+ full-volume samples
+    // on 24 round-robin players. All pairs feed one submix through
+    // a dynamics processor (limiter), then the main mixer.
     private let engine = AVAudioEngine()
-    private var players: [AVAudioPlayerNode] = []
-    private var nextPlayer = 0
+    private var keyNodes: [[AVAudioPlayerNode]] = []
+    private var activeSlot: [Int] = Array(repeating: 0, count: 15)
+    private var submix: AVAudioMixerNode?
+    private var stopFadeTask: Task<Void, Never>?
     private var buffers: [AVAudioPCMBuffer] = []
     private var audioReady = false
+    /// Per-key gain: the samples are full-volume piano, so each
+    /// node runs at 0.6 before the limiter.
+    private let keyVolume: Float = 0.6
+    /// Last time the decay sweep published key lights (throttled
+    /// to 100ms; strikes light their key at once).
+    private var lastLightPublish: CFTimeInterval = 0
 
     private init() {
         // Idle card (§4): the last previewed song, restored from its
@@ -261,6 +274,9 @@ final class PreviewStore: ObservableObject {
 
     private func select(_ song: PreviewSong) {
         stopClock()
+        // The old song's ringing notes stop now — switching songs
+        // must not let the previous song play out underneath.
+        stopAllPlayers(immediate: true)
         current = song
         positionMs = 0
         basePosition = 0
@@ -291,6 +307,13 @@ final class PreviewStore: ObservableObject {
         AppLogLine("Preview", "play: \(song.title)")
         rebuildNotes(from: flat)
         guard prepareAudio() else { return }
+        // A pause fade in flight is cancelled and the submix gain
+        // restored; nodes stopped by pause/select start again
+        // (play() on an already-playing node is a no-op).
+        stopFadeTask?.cancel()
+        stopFadeTask = nil
+        submix?.volume = 0.9
+        for pair in keyNodes { for player in pair { player.play() } }
         if positionMs >= Double(song.durationMs) {
             positionMs = 0
             basePosition = 0
@@ -307,7 +330,11 @@ final class PreviewStore: ObservableObject {
         positionMs = currentPosition()
         stopClock()
         isPlaying = false
-        decayLightsOnce()
+        // Pause stops the sound, not just the clock: every key
+        // player fades out over ~80ms and stops, so no scheduled
+        // sample keeps sounding after the pause.
+        stopAllPlayers(immediate: false)
+        keyLights = Array(repeating: 0, count: 15)
     }
 
     private func rebuildNotes(from flat: [Int]) {
@@ -362,15 +389,17 @@ final class PreviewStore: ObservableObject {
             let note = notes[nextNote]
             if note.key >= 0, note.key < 15 {
                 strike(key: note.key)
-                firedAt[note.key] = CACurrentMediaTime()
             }
             nextNote += 1
         }
         updateLights()
         if position > Double(current.durationMs) + 400 {
             // Natural end: stop, rewind, keep the song on the card.
+            // The sound stops with the song — every player fades
+            // out and stops, like pause.
             stopClock()
             isPlaying = false
+            stopAllPlayers(immediate: false)
             positionMs = 0
             basePosition = 0
             nextNote = 0
@@ -380,7 +409,12 @@ final class PreviewStore: ObservableObject {
     }
 
     private func updateLights() {
+        // The tick runs every 25ms; the decay sweep publishes at
+        // most every 100ms — strikes light their key at once (see
+        // strike), so nothing here is time-critical.
         let now = CACurrentMediaTime()
+        guard now - lastLightPublish >= 0.1 else { return }
+        lastLightPublish = now
         var lights = keyLights
         for key in 0 ..< 15 where firedAt[key] > 0 {
             let age = now - firedAt[key]
@@ -389,12 +423,6 @@ final class PreviewStore: ObservableObject {
         if lights != keyLights {
             keyLights = lights
         }
-    }
-
-    private func decayLightsOnce() {
-        // Paused: freeze the current group but drop the full glow
-        // (§4 — keys freeze dimmed while paused).
-        keyLights = keyLights.map { $0 > 0 ? 0.35 : 0 }
     }
 
     // MARK: - Audio
@@ -421,19 +449,42 @@ final class PreviewStore: ObservableObject {
         }
         guard let format else { return false }
         buffers = loaded
-        for _ in 0 ..< 24 {
-            let player = AVAudioPlayerNode()
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: format)
-            players.append(player)
+        // One pair of nodes per key, all feeding a submix through
+        // a dynamics processor (limiter) into the main mixer, so
+        // 15 keys at once can never clip the output.
+        let submixNode = AVAudioMixerNode()
+        let limiter = AVAudioUnitDynamicsProcessor()
+        limiter.threshold = -9
+        limiter.headRoom = 6
+        limiter.attackTime = 0.001
+        limiter.releaseTime = 0.2
+        limiter.expansionRatio = 1
+        limiter.masterGain = 0
+        engine.attach(submixNode)
+        engine.attach(limiter)
+        engine.connect(submixNode, to: limiter, format: format)
+        engine.connect(limiter, to: engine.mainMixerNode, format: format)
+        submixNode.volume = 0.9
+        submix = submixNode
+        for _ in 0 ..< 15 {
+            var pair: [AVAudioPlayerNode] = []
+            for _ in 0 ..< 2 {
+                let player = AVAudioPlayerNode()
+                player.volume = keyVolume
+                engine.attach(player)
+                engine.connect(player, to: submixNode, format: format)
+                pair.append(player)
+            }
+            keyNodes.append(pair)
         }
+        activeSlot = Array(repeating: 0, count: 15)
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default)
             try session.setActive(true)
             engine.prepare()
             try engine.start()
-            for player in players { player.play() }
+            for pair in keyNodes { for player in pair { player.play() } }
         } catch {
             return false
         }
@@ -441,10 +492,67 @@ final class PreviewStore: ObservableObject {
         return true
     }
 
+    /// Stop every key player now (song switch) or after a short
+    /// release fade (pause / natural end). A fade in flight is
+    /// cancelled by play(), which restarts the nodes it stopped.
+    private func stopAllPlayers(immediate: Bool) {
+        stopFadeTask?.cancel()
+        stopFadeTask = nil
+        guard audioReady else { return }
+        if immediate {
+            for pair in keyNodes { for player in pair { player.stop() } }
+            submix?.volume = 0.9
+        } else {
+            stopFadeTask = Task { [weak self] in
+                guard let self else { return }
+                for step in 1 ... 4 {
+                    try? await Task.sleep(nanoseconds: 20_000_000)
+                    if Task.isCancelled { return }
+                    self.submix?.volume = 0.9 * Float(1 - Double(step) / 4)
+                }
+                if Task.isCancelled { return }
+                for pair in self.keyNodes { for player in pair { player.stop() } }
+                self.submix?.volume = 0.9
+            }
+        }
+    }
+
+    /// Fade one node's old note out over ~30ms, then stop it.
+    /// Aborts at once if the node is struck again mid-fade (it
+    /// became the sounding slot again) — the volume ramp must
+    /// never touch a live note.
+    private func fadeOutKeyNode(_ node: AVAudioPlayerNode, key: Int, slot: Int) {
+        Task { [weak self] in
+            guard let self else { return }
+            for step in 1 ... 3 {
+                try? await Task.sleep(nanoseconds: 10_000_000)
+                if Task.isCancelled { return }
+                guard self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
+                node.volume = self.keyVolume * Float(1 - Double(step) / 3)
+            }
+            if Task.isCancelled { return }
+            guard self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
+            node.stop()
+        }
+    }
+
     private func strike(key: Int) {
-        guard audioReady, key < buffers.count, !players.isEmpty else { return }
-        let player = players[nextPlayer]
-        nextPlayer = (nextPlayer + 1) % players.count
-        player.scheduleBuffer(buffers[key], at: nil, options: [], completionHandler: nil)
+        guard audioReady, key < buffers.count, key < keyNodes.count else { return }
+        // Re-striking a key cuts that key's old note first: the old
+        // node fades out on its own, the new note starts at once
+        // on the pair's idle node.
+        let slot = activeSlot[key]
+        let other = 1 - slot
+        fadeOutKeyNode(keyNodes[key][slot], key: key, slot: slot)
+        let node = keyNodes[key][other]
+        node.stop()
+        node.volume = keyVolume
+        node.scheduleBuffer(buffers[key], at: nil, options: [], completionHandler: nil)
+        node.play()
+        activeSlot[key] = other
+        // Light the key at once: the strike is the timing signal;
+        // the tick only decays, throttled to 100ms.
+        keyLights[key] = 1
+        firedAt[key] = CACurrentMediaTime()
     }
 }

@@ -408,8 +408,16 @@ final class PianoStore: ObservableObject {
     /// Runs a tap-and-wait action and reports its text (or its
     /// failure) as a dialog, following the standing result-feedback
     /// rule. Silent actions use the dedicated methods below instead.
+    /// A tap that lands while another action is running is NEVER
+    /// dropped silently (build 12: Grace tapped a .json and got
+    /// nothing at all) — it gets a busy dialog instead.
     func run(_ title: String, _ body: @escaping () async throws -> String?) {
-        guard !isBusy else { return }
+        guard !isBusy else {
+            report = AlertState(
+                title: title,
+                message: String(localized: "The app is busy. Try again in a moment."))
+            return
+        }
         isBusy = true
         Task {
             defer { isBusy = false }
@@ -506,8 +514,15 @@ final class PianoStore: ObservableObject {
 
     /// Recognition results land in a sheet (§2 item 4/5): the text,
     /// the fitted positions when there are any, and Save / Discard.
+    /// A tap that lands while another action is running gets a
+    /// busy dialog, never a silent drop (build 12).
     func recognize() {
-        guard !isBusy else { return }
+        guard !isBusy else {
+            report = AlertState(
+                title: String(localized: "Recognize Key Positions"),
+                message: String(localized: "The app is busy. Try again in a moment."))
+            return
+        }
         isBusy = true
         Task {
             defer { isBusy = false }
@@ -594,6 +609,29 @@ final class PianoStore: ObservableObject {
         }
     }
 
+    /// Console (build 12): "Enter the Game" jumps to Sky and does
+    /// NOT start playback — only the dot's start/pause gesture
+    /// starts playback. The app has no bundle-ID launch API, so this
+    /// goes through the engine's entergame action, which reuses the
+    /// play path's own launchSky (host launches by bundle ID).
+    /// Silent on success; the engine's own message is the dialog
+    /// when Sky cannot be opened.
+    func enterGame() {
+        Task {
+            do {
+                let message = Self.decodeString(try await callRaw("entergame", inputJSON: "null"))
+                AppLogLine("Play", "enter game: \(message)")
+                if !message.hasPrefix("已切到光遇") {
+                    report = AlertState(
+                        title: String(localized: "Enter the Game"),
+                        message: message)
+                }
+            } catch {
+                report = AlertState(String(localized: "Enter the Game"), error: error)
+            }
+        }
+    }
+
     /// Tap-to-play from the playlist (engine 0.4.7): the tapped
     /// entry becomes the current song — a full play start when
     /// idle, a jump when something is already playing. Silent on
@@ -672,15 +710,16 @@ final class PianoStore: ObservableObject {
         }
     }
 
-    /// Acceptance fix ⑨: the local-file import no longer goes
-    /// through the engine's pickfile action — that path popped the
-    /// host's pick-a-file form and reported "the selection was
-    /// cancelled" afterwards. The native side now opens the system
-    /// document picker itself (JSON only) and hands the picked
-    /// file's raw bytes to the engine's importfile action as
-    /// base64, where they run through the same decode / parse /
-    /// import path pickfile uses. Cancelling the picker never
-    /// reaches this method, so a cancel stays silent.
+    /// The local-file import no longer goes through the engine's
+    /// pickfile action — that path popped the host's pick-a-file
+    /// form and reported "the selection was cancelled" afterwards.
+    /// The native side now opens the system document picker itself
+    /// (JSON or TXT — a .txt holds the same Sky Studio JSON text)
+    /// and hands the picked file's raw bytes to the engine's
+    /// importfile action as base64, where they run through the
+    /// same decode / parse / import path pickfile uses. Cancelling
+    /// the picker never reaches this method, so a cancel stays
+    /// silent; every other outcome reports a dialog (build 12).
     func importFileData(name: String, data: Data) {
         struct FileImport: Encodable { var name: String; var data: String }
         run(String(localized: "File Import")) {
@@ -762,6 +801,186 @@ final class PianoStore: ObservableObject {
                 title: String(localized: "Clear Play Queue"),
                 message: String(localized: "Play Queue Cleared"))
         }
+    }
+
+    // MARK: - Now playing snapshot (Console)
+
+    /// What the Play page's now-playing card and the PiP page show.
+    /// Progress has no engine field to read: status.json carries the
+    /// state, the song, its 1-based queue position and how many notes
+    /// the service has already submitted (notesPlayed), but no clock.
+    /// The position shown is therefore derived — the song-time of the
+    /// notesPlayed-th note of the queue entry (its notes ride in
+    /// queue.json; library-referenced entries resolve through the
+    /// preview store's index / mysongs.json), over the song-time of
+    /// the last note. Same math as PianoPiPController.buildContent;
+    /// the controller keeps its own copy for the video frame and is
+    /// untouched.
+    struct NowPlayingSnapshot {
+        var title: String
+        var meta: String
+        var state: String
+        var fraction: Double?
+        var positionMs: Int?
+        var durationMs: Int
+        var nextName: String?
+    }
+
+    private struct NowPlayingFileEntry: Decodable {
+        var name: String
+        var notes: [Int]?
+        var noteCount: Int?
+        var bid: Int?
+        var mid: String?
+    }
+
+    private var nowPlayingQueueStamp = ""
+    private var nowPlayingQueueEntries: [NowPlayingFileEntry] = []
+    private var nowPlayingResolved: (key: String, totalNotes: Int, durationMs: Int, noteTimes: [Int]?)?
+
+    func nowPlayingSnapshot() -> NowPlayingSnapshot {
+        let entries = nowPlayingQueueFileEntries()
+        switch player.state {
+        case "playing", "paused":
+            // status.queueIndex is 1-based; the entry must also
+            // answer to the status song name, else fall back to a
+            // name lookup (the queue may have been edited).
+            var entryIndex: Int?
+            let byIndex = player.queueIndex - 1
+            if entries.indices.contains(byIndex),
+               player.song.isEmpty || entries[byIndex].name == player.song {
+                entryIndex = byIndex
+            } else if let found = entries.firstIndex(where: { $0.name == player.song }) {
+                entryIndex = found
+            }
+            let resolved = entryIndex.map { resolveNowPlaying(entry: entries[$0]) }
+            let total = resolved?.totalNotes ?? 0
+            let duration = resolved?.durationMs ?? 0
+            var position: Int?
+            if let times = resolved?.noteTimes, !times.isEmpty {
+                position = player.notesPlayed > 0
+                    ? times[min(player.notesPlayed, times.count) - 1]
+                    : 0
+            } else if total > 0, duration > 0 {
+                position = duration * min(player.notesPlayed, total) / total
+            }
+            var fraction: Double?
+            if total > 0 {
+                fraction = min(1, Double(player.notesPlayed) / Double(total))
+            } else if let position, duration > 0 {
+                fraction = min(1, Double(position) / Double(duration))
+            }
+            // The engine reports the real next song; fall back to
+            // the list's next entry when the field is absent.
+            let nextName: String? = {
+                if player.nextIndex >= 1, entries.indices.contains(player.nextIndex - 1) {
+                    return entries[player.nextIndex - 1].name
+                }
+                return entryIndex.flatMap { index in
+                    entries.indices.contains(index + 1) ? entries[index + 1].name : nil
+                }
+            }()
+            let meta = entryIndex.flatMap { queue.entries.indices.contains($0) ? queue.entries[$0].meta : nil } ?? ""
+            return NowPlayingSnapshot(
+                title: player.song.isEmpty ? (entryIndex.map { entries[$0].name } ?? "SkyAutoPiano") : player.song,
+                meta: meta,
+                state: player.state,
+                fraction: fraction,
+                positionMs: position,
+                durationMs: duration,
+                nextName: nextName)
+        default:
+            // Idle: the card says so — the title keeps the head of
+            // the queue (what would play first); with no queue it
+            // is the app name.
+            if let head = entries.first {
+                return NowPlayingSnapshot(
+                    title: head.name,
+                    meta: queue.entries.first?.meta ?? "",
+                    state: "idle",
+                    fraction: nil,
+                    positionMs: nil,
+                    durationMs: 0,
+                    nextName: entries.count > 1 ? entries[1].name : nil)
+            }
+            return NowPlayingSnapshot(
+                title: "SkyAutoPiano",
+                meta: "",
+                state: "idle",
+                fraction: nil,
+                positionMs: nil,
+                durationMs: 0,
+                nextName: nil)
+        }
+    }
+
+    private func resolveNowPlaying(entry: NowPlayingFileEntry) -> (totalNotes: Int, durationMs: Int, noteTimes: [Int]?) {
+        let key = "\(player.queueIndex)|\(player.song)|\(nowPlayingQueueStamp)"
+        if let resolved = nowPlayingResolved, resolved.key == key {
+            return (resolved.totalNotes, resolved.durationMs, resolved.noteTimes)
+        }
+        var total = entry.noteCount ?? 0
+        var duration = 0
+        var noteTimes: [Int]?
+        if let notes = entry.notes, !notes.isEmpty {
+            var times: [Int] = []
+            times.reserveCapacity(notes.count / 2)
+            var index = 0
+            while index + 1 < notes.count {
+                times.append(notes[index])
+                index += 2
+            }
+            noteTimes = times
+            duration = times.max() ?? 0
+            if total == 0 { total = times.count }
+        } else if let bid = entry.bid,
+                  let libraryEntry = PreviewStore.shared.library.first(where: { $0.i == bid }) {
+            total = libraryEntry.c
+            duration = libraryEntry.d
+        } else if let mid = entry.mid, let notes = nowPlayingMySongNotes(id: mid) {
+            var times: [Int] = []
+            var index = 0
+            while index + 1 < notes.count {
+                times.append(notes[index])
+                index += 2
+            }
+            noteTimes = times
+            duration = times.max() ?? 0
+            if total == 0 { total = times.count }
+        }
+        nowPlayingResolved = (key: key, totalNotes: total, durationMs: duration, noteTimes: noteTimes)
+        return (total, duration, noteTimes)
+    }
+
+    private func nowPlayingMySongNotes(id: String) -> [Int]? {
+        guard let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID),
+              let data = try? Data(contentsOf: directory.appendingPathComponent("mysongs.json")),
+              let songs = try? JSONDecoder().decode([PianoMySongFile].self, from: data) else {
+            return nil
+        }
+        return songs.first(where: { $0.id == id })?.notes
+    }
+
+    /// queue.json, re-read only when the file changes (it can be
+    /// megabytes with inline notes; the service does not rewrite
+    /// it during playback).
+    private func nowPlayingQueueFileEntries() -> [NowPlayingFileEntry] {
+        guard let directory = SwipletStore.shared.dataDirectory(of: SwipletStore.bundledID) else {
+            return nowPlayingQueueEntries
+        }
+        let url = directory.appendingPathComponent("queue.json")
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let stamp = "\((attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)|\(attributes?[.size] as? NSNumber ?? 0)"
+        if stamp == nowPlayingQueueStamp {
+            return nowPlayingQueueEntries
+        }
+        nowPlayingQueueStamp = stamp
+        nowPlayingResolved = nil
+        if let data = try? Data(contentsOf: url),
+           let entries = try? JSONDecoder().decode([NowPlayingFileEntry].self, from: data) {
+            nowPlayingQueueEntries = entries
+        }
+        return nowPlayingQueueEntries
     }
 
     /// Per-song speed gear (engine 0.4.5): 0.8 / 1 / 1.25 set

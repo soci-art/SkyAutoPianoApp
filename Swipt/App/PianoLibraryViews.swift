@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Pages for the library, the play queue, the assistive dot and the
 /// tutorial (NATIVE-PLAN §6). Stage direction: dark stage, amber
@@ -30,7 +31,7 @@ private struct PianoEqualizerBars: View {
             HStack(alignment: .center, spacing: 2.5) {
                 ForEach(0 ..< 3, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(Color.black)
+                        .fill(Color.white)
                         .frame(width: 3, height: CGFloat(5 + 9 * (0.5 + 0.5 * sin(t * 5 + Double(index) * 1.15))))
                 }
             }
@@ -73,11 +74,11 @@ struct PianoPreviewButton: View {
                 } else if isCurrent {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.white)
                 } else {
                     Image(systemName: "play.fill")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.white)
                         .offset(x: 1)
                 }
             }
@@ -131,7 +132,7 @@ private struct PianoSongRow: View {
             Button(action: onAdd) {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(StageTheme.amber, in: Circle())
             }
@@ -161,6 +162,7 @@ struct PianoLibraryView: View {
     @State private var mineEntries: [PianoSongEntry] = []
     @State private var isRefreshing = false
     @State private var appeared = false
+    @State private var fileImporterPresented = false
 
     var body: some View {
         List {
@@ -191,15 +193,30 @@ struct PianoLibraryView: View {
         .navigationTitle("曲库")
         .safeAreaInset(edge: .bottom) {
             if preview.current != nil {
-                StageConductor(kind: .preview)
+                ConsoleMusicBar()
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
         }
+        .pianoPageDestinations()
+        // The system document picker, JSON or TXT (a .txt holds
+        // the same Sky Studio JSON text). Cancelling it never
+        // calls the handler and shows nothing — no form first,
+        // no "cancelled" report after.
+        .fileImporter(
+            isPresented: $fileImporterPresented,
+            allowedContentTypes: [.json, .plainText],
+            allowsMultipleSelection: false,
+            onCompletion: handlePickedFile)
         .task {
             PreviewStore.shared.loadDataIfNeeded()
             await store.refreshHot()
             mineEntries = await store.fetchMine()
+        }
+        // An import lands in the engine's library, not in this
+        // view's snapshot — reload the list when the total moves.
+        .onChangeCompat(of: store.mineTotal) { _ in
+            Task { mineEntries = await store.fetchMine() }
         }
         .onAppear { appeared = true }
     }
@@ -223,7 +240,7 @@ struct PianoLibraryView: View {
             Text(verbatim: title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(selected ? .black : .primary)
+                .foregroundStyle(selected ? .white : .primary)
                 .background(
                     selected ? StageTheme.amber : StageTheme.cardBackground,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -266,7 +283,7 @@ struct PianoLibraryView: View {
                         }
                         .modifier(StageRowStagger(index: index, appeared: appeared))
                         .listRowBackground(Color.clear)
-                        .listRowSeparatorTint(Color.white.opacity(0.08))
+                        .listRowSeparatorTint(StageTheme.cardBorder)
                     }
                 }
             }
@@ -358,7 +375,7 @@ struct PianoLibraryView: View {
                     }
                     .modifier(StageRowStagger(index: index, appeared: appeared))
                     .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(Color.white.opacity(0.08))
+                    .listRowSeparatorTint(StageTheme.cardBorder)
                 }
             }
         }
@@ -373,9 +390,21 @@ struct PianoLibraryView: View {
 
     @ViewBuilder
     private var mineContent: some View {
+        // Import lives here now (build 12): the imported songs
+        // appear in this list, so the result is visible at once.
+        Section {
+            PianoBlockButton(kind: .primary, title: String(localized: "Import from Clipboard (Sky Studio JSON)"), disabled: store.isBusy) {
+                store.importFromClipboard()
+            }
+            PianoBlockButton(kind: .secondary, title: String(localized: "Import from a Local File"), disabled: store.isBusy) {
+                fileImporterPresented = true
+            }
+        }
+        .listRowBackground(Color.clear)
+
         if mineShown.isEmpty {
             Section {
-                Text("No imported songs yet. Import one with the clipboard or a file on the home page.")
+                Text("No imported songs yet. Import one with the clipboard or a file.")
                     .foregroundStyle(.secondary)
             }
             .listRowBackground(Color.clear)
@@ -391,7 +420,7 @@ struct PianoLibraryView: View {
                     }
                     .modifier(StageRowStagger(index: index, appeared: appeared))
                     .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(Color.white.opacity(0.08))
+                    .listRowSeparatorTint(StageTheme.cardBorder)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             Task { mineEntries = await store.deleteMine(id: entry.id) }
@@ -414,11 +443,42 @@ struct PianoLibraryView: View {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return q.isEmpty ? mineEntries : mineEntries.filter { $0.name.lowercased().contains(q) }
     }
+
+    /// A file came back from the system picker: read its bytes
+    /// (the URL is security-scoped) and hand them to the engine.
+    /// Every outcome leaves a trace — a picked file that produces
+    /// nothing is a bug, not a cancel (build 12: a .json tap did
+    /// exactly that and left no log line, no dialog, nothing).
+    private func handlePickedFile(_ result: Result<[URL], Error>) {
+        switch result {
+        case let .failure(error):
+            AppLogLine("Import", "picker failed: \(error.localizedDescription)")
+            store.reportImportReadFailure(error)
+        case let .success(urls):
+            guard let url = urls.first else {
+                AppLogLine("Import", "picker returned no file")
+                store.report = AlertState(
+                    title: String(localized: "File Import"),
+                    message: String(localized: "No file was picked."))
+                return
+            }
+            AppLogLine("Import", "picked \(url.lastPathComponent)")
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                store.importFileData(name: url.lastPathComponent, data: data)
+            } catch {
+                store.reportImportReadFailure(error)
+            }
+        }
+    }
 }
 
 @available(iOS 17.4, *)
 struct PianoQueueListView: View {
     @ObservedObject private var store = PianoStore.shared
+    @ObservedObject private var preview = PreviewStore.shared
     @State private var appeared = false
 
     var body: some View {
@@ -467,7 +527,7 @@ struct PianoQueueListView: View {
                         }
                         .modifier(StageRowStagger(index: index, appeared: appeared))
                         .listRowBackground(Color.clear)
-                        .listRowSeparatorTint(Color.white.opacity(0.08))
+                        .listRowSeparatorTint(StageTheme.cardBorder)
                     }
                     .onDelete { offsets in
                         if let index = offsets.first {
@@ -479,14 +539,23 @@ struct PianoQueueListView: View {
                 } footer: {
                     Text("Swipe Left to Remove a Song.")
                 }
-                // No Clear button on this page (acceptance fix ⑰,
-                // 2026-12-06): clearing lives on Home only.
+                // Build 12: Clear Play Queue is gone entirely —
+                // no clear button anywhere in the app; delete songs
+                // with a left swipe.
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(StageBackground())
         .navigationTitle("Play Queue")
+        .safeAreaInset(edge: .bottom) {
+            if preview.current != nil {
+                ConsoleMusicBar()
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
+        }
+        .pianoPageDestinations()
         .task { await store.refreshQueue() }
         .onAppear { appeared = true }
     }
@@ -619,13 +688,13 @@ struct PianoTutorialView: View {
                 )
                 tutorialStep(
                     number: 3,
-                    title: "开始播放",
-                    body: "点开始播放，切到游戏里，琴键自己弹。第一次用先认一下键位：首页点「识别按键位置」，认好保存下来。"
+                    title: "进游戏",
+                    body: "演奏页点「进入游戏」进光遇，再点小圆点开始弹。第一次用先认一下键位：设置里的「键位校准」，认好保存下来。"
                 )
                 tutorialStep(
                     number: 4,
                     title: "切歌",
-                    body: "长按小圆点，选一首就切过去。第一次用先在快捷指令里建好「切换歌曲」。"
+                    body: "长按小圆点，队列对话框弹出，点一首就切过去。先在快捷指令里建好一步「取播放列表」，再去辅助触控里把长按绑到它。"
                 )
                 StageCard {
                     VStack(alignment: .leading, spacing: 10) {
@@ -635,13 +704,13 @@ struct PianoTutorialView: View {
                                 .foregroundStyle(.white)
                                 .frame(width: 34, height: 34)
                                 .background(.orange, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            Text("小圆点长按 = 切换歌曲")
+                            Text("小圆点长按 = 选歌对话框")
                                 .font(.headline)
                         }
-                        Text("快捷指令里三步：取播放列表 → 从列表中选取 → 切换到指定歌曲。")
+                        Text("快捷指令里一步：运行弹琴操作 → 取播放列表。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text("设置 → 辅助功能 → 触控 → 辅助触控里，把长按绑到「切换歌曲」上。")
+                        Text("设置 → 辅助功能 → 触控 → 辅助触控里，把长按绑到「取播放列表」上。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

@@ -84,7 +84,8 @@ struct SettingsView: View {
                     pipCard
                     antiMistouchCard
                 }
-                tutorialAppCard
+                tutorialCard
+                appCard
                 if Platform.isSupported {
                     moreCard
                 }
@@ -114,7 +115,8 @@ struct SettingsView: View {
     /// One navigation row inside a stage card: icon + title,
     /// value on the right, system chevron (a NavigationLink in a
     /// ScrollView draws none by itself). Press feedback comes
-    /// from the plain press style.
+    /// from the plain press style. The whole frame is the tap area
+    /// (build 12 whole-row rule).
     private func stageNavRow<Destination: View>(
         color: Color,
         systemImage: String,
@@ -131,6 +133,34 @@ struct SettingsView: View {
                     .foregroundStyle(.tertiary)
             }
             .foregroundStyle(.primary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PianoPressButtonStyle(mode: .plain))
+    }
+
+    /// A navigation row with a value on the right (version, log
+    /// summary), same whole-frame tap area.
+    private func stageNavRowWithValue<Destination: View>(
+        color: Color,
+        systemImage: String,
+        symbolSize: CGFloat = 15,
+        title: Text,
+        value: String,
+        @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 12) {
+                SettingsRowLabel(color: color, systemImage: systemImage, symbolSize: symbolSize, title: title)
+                Spacer()
+                Text(verbatim: value)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PianoPressButtonStyle(mode: .plain))
     }
@@ -140,6 +170,20 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("配对与连接")
                     .font(.headline)
+                // The loopback tunnel's own status row: the Play
+                // page's pill used to be the only place it showed.
+                WithPerceptionTracking {
+                    let device = Platform.shared.device
+                    HStack(spacing: 12) {
+                        SettingsRowLabel(color: .green, systemImage: "network", title: Text("LocalDevVPN"))
+                        Spacer()
+                        HStack(spacing: 6) {
+                            Circle().fill(vpnColor(device.tunnelFound)).frame(width: 8, height: 8)
+                            Text(verbatim: vpnText(device.tunnelFound))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 // Pairing & connection (NATIVE-PLAN §2 item 28):
                 // the first-run setup gate is gone, so the two
                 // pairing actions live here now — wireless pairing
@@ -168,31 +212,54 @@ struct SettingsView: View {
                         Spacer()
                     }
                     .foregroundStyle(.primary)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PianoPressButtonStyle(mode: .plain))
             }
         }
     }
 
+    private func vpnColor(_ found: Bool?) -> Color {
+        switch found {
+        case true: .green
+        case false: piano.vpnInstalled ? .orange : .gray
+        case nil: .gray
+        }
+    }
+
+    private func vpnText(_ found: Bool?) -> String {
+        switch found {
+        case true: String(localized: "Connected")
+        case false: piano.vpnInstalled ? String(localized: "Not Connected") : String(localized: "Not Installed")
+        case nil: String(localized: "Checking…")
+        }
+    }
+
     /// The PiP switch, moved here from Home (Stage mockup):
     /// while the switch is on, the floating window shows the
-    /// song, progress and next song live.
+    /// song, progress and next song live. The live card itself
+    /// lives on its own page, one tap below.
     private var pipCard: some View {
         StageCard {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("画中画")
-                        .font(.headline)
-                    Text("开启后，切到游戏里，角落的小窗实时显示歌名、进度和下一首；没在播放就显示「未在播放」。")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("画中画")
+                            .font(.headline)
+                        Text("开启后，切到游戏里，角落的小窗实时显示歌名、进度和下一首；没在播放就显示「未在播放」。")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle(isOn: $piano.pipEnabled) {
+                        Text(verbatim: String(localized: "Picture in Picture"))
+                    }
+                    .labelsHidden()
+                    .disabled(!piano.pipSupported)
                 }
-                Spacer()
-                Toggle(isOn: $piano.pipEnabled) {
-                    Text(verbatim: String(localized: "Picture in Picture"))
+                stageNavRow(color: .purple, systemImage: "pip", title: Text("实时画面")) {
+                    PianoPiPView()
                 }
-                .labelsHidden()
-                .disabled(!piano.pipSupported)
             }
         }
     }
@@ -219,17 +286,43 @@ struct SettingsView: View {
         }
     }
 
-    private var tutorialAppCard: some View {
+    private var tutorialCard: some View {
         StageCard {
             VStack(alignment: .leading, spacing: 12) {
                 stageNavRow(color: .blue, systemImage: "book", title: Text("使用教程")) {
                     PianoTutorialView()
                 }
-                stageNavRow(color: .gray, systemImage: "app", title: Text("App")) {
-                    AppSettingsView()
+                stageNavRow(color: .orange, systemImage: "circle.grid.cross", title: Text("Assistive Dot")) {
+                    PianoDotView()
+                }
+                // The calibration screen has no home card any more
+                // (Console has no home cards) — it is reached here.
+                stageNavRow(color: .purple, systemImage: "keyboard", title: Text("键位校准")) {
+                    PianoCalibrationView()
                 }
             }
         }
+    }
+
+    private var appCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                stageNavRowWithValue(color: .gray, systemImage: "app", title: Text("App"), value: versionDisplay) {
+                    AppSettingsView()
+                }
+                stageNavRowWithValue(color: .gray, systemImage: "doc.text", title: Text("日志"), value: logSummaryValue) {
+                    PianoLogView()
+                }
+            }
+        }
+    }
+
+    /// The log's size line, read live each time Settings renders.
+    private var logSummaryValue: String {
+        let stats = AppLog.shared.stats
+        return String(
+            format: String(localized: "%lld entries, %lld bytes"),
+            stats.lines, stats.bytes)
     }
 
     private var moreCard: some View {
@@ -264,7 +357,7 @@ struct SettingsView: View {
                 Text(verbatim: versionDisplay)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、随机播放、变速与热门歌曲。")
+                Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、变速与热门歌曲。")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
             }
@@ -368,7 +461,7 @@ struct SettingsView: View {
                     Text(verbatim: versionDisplay)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、随机播放、变速与热门歌曲。")
+                    Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、变速与热门歌曲。")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
                 }

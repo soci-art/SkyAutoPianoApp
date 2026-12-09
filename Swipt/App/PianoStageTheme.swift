@@ -1,35 +1,57 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
-/// Stage （演奏台） design tokens — the approved redesign direction:
-/// deep navy-to-black stage, amber key-light, white primary buttons,
-/// dark cards with hairline borders. Visuals only; no behaviour lives here.
+/// Console （指挥台） design tokens — the v3 redesign direction
+/// (Grace, 2026-12-10): warm paper in light mode, charcoal in
+/// dark mode, amber accent. Both modes follow the system
+/// appearance — nothing here pins a colour scheme. Visuals only;
+/// no behaviour lives here.
 enum StageTheme {
-    static let navy = Color(red: 0.078, green: 0.078, blue: 0.157) // #141428
-    static let cardBackground = Color(red: 0.086, green: 0.086, blue: 0.102) // #16161a
-    static let cardBorder = Color(red: 0.149, green: 0.149, blue: 0.165) // #26262a
-    static let keyFill = Color(red: 0.11, green: 0.11, blue: 0.118) // #1c1c1e
-    static let sheetBackground = Color(red: 0.11, green: 0.11, blue: 0.118) // #1c1c1e
-    static let amber = Color(red: 1.0, green: 0.843, blue: 0.039) // #ffd60a
+    #if os(iOS)
+    /// A colour that resolves light in light mode and dark in
+    /// dark mode, tracking the system appearance live.
+    private static func dynamic(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+    #else
+    private static func dynamic(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(red: light.0, green: light.1, blue: light.2)
+    }
+    #endif
+
+    /// Screen background: warm paper #f7f4ec / charcoal #141210.
+    static let background = dynamic(light: (0.969, 0.957, 0.925), dark: (0.078, 0.071, 0.063))
+    /// Card fill: #fffdf7 / #221e1a.
+    static let cardBackground = dynamic(light: (1.0, 0.992, 0.969), dark: (0.133, 0.118, 0.102))
+    /// Hairline border: #e3dccb / #38322b.
+    static let cardBorder = dynamic(light: (0.890, 0.863, 0.796), dark: (0.220, 0.196, 0.169))
+    /// Unlit key fill: #efe9db / #2a251f.
+    static let keyFill = dynamic(light: (0.937, 0.914, 0.859), dark: (0.165, 0.145, 0.122))
+    /// Sheet fill: same as the card fill.
+    static let sheetBackground = cardBackground
+    /// Amber accent: #d97706 / #f59e0b. Dark enough in light mode
+    /// and bright enough in dark mode to take white text.
+    static let amber = dynamic(light: (0.851, 0.467, 0.024), dark: (0.961, 0.620, 0.043))
+    /// OK green: #2e7d32 / #7dd87d.
+    static let ok = dynamic(light: (0.180, 0.490, 0.196), dark: (0.490, 0.847, 0.490))
 }
 
-/// The dark stage backdrop: deep navy at the top melting into black.
+/// The Console backdrop: the warm paper / charcoal background,
+/// flat, following the system appearance.
 struct StageBackground: View {
     var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: StageTheme.navy, location: 0),
-                .init(color: .black, location: 0.46),
-                .init(color: .black, location: 1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        StageTheme.background
+            .ignoresSafeArea()
     }
 }
 
-/// A dark card: rounded 24, hairline border. The building block of every
-/// Stage screen.
+/// A Console card: rounded 18, hairline border. The building block
+/// of every Console screen.
 struct StageCard<Content: View>: View {
     let content: Content
 
@@ -42,10 +64,10 @@ struct StageCard<Content: View>: View {
             .padding(16)
             .background(
                 StageTheme.cardBackground,
-                in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(StageTheme.cardBorder, lineWidth: 1)
             }
     }
@@ -78,7 +100,7 @@ struct StageKeyGrid: View {
                         )
                     Text(verbatim: "\(key + 1)")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(light > 0 ? .black : .secondary)
+                        .foregroundStyle(light > 0 ? .white : .secondary)
                 }
                 .frame(height: keyHeight)
             }
@@ -86,183 +108,89 @@ struct StageKeyGrid: View {
     }
 }
 
-/// The conductor strip: one big white transport button, the song in the
-/// middle (crossfades on change), next/stop on the right. Two kinds:
-/// `.game` drives in-game playback, `.preview` drives the trial player.
-struct StageConductor: View {
-    enum Kind {
-        case game
-        case preview
-    }
-
-    let kind: Kind
-
-    @ObservedObject private var store = PianoStore.shared
+/// The music-bar mini player (Console): a floating pill above the
+/// tab bar while a song is previewing — play/pause, the song, a
+/// 15-key mini grid lit in sync, and a 试听 tag. Tapping the pill
+/// opens the full Player; the round button only toggles preview.
+/// Preview only — it never drives in-game playback.
+struct ConsoleMusicBar: View {
     @ObservedObject private var preview = PreviewStore.shared
 
-    private var gameTitle: String {
-        store.player.song.isEmpty ? String(localized: "Not Playing") : store.player.song
-    }
-
-    private var gameLine: String {
-        if store.player.song.isEmpty {
-            return String(localized: "Tap start to play in the game")
-        }
-        return String(
-            localized: "Speed \(store.player.speed.formatted(.number.precision(.fractionLength(1))))× · Song \(store.player.queueIndex) of \(store.player.queueTotal)"
-        )
-    }
-
-    private var previewLine: String {
-        guard let current = preview.current else { return "" }
-        let seconds = current.durationMs / 1000
-        let duration = current.durationMs > 0
-            ? "\(seconds / 60):\(String(format: "%02d", seconds % 60))"
-            : ""
-        if current.author.isEmpty {
-            return duration
-        }
-        return duration.isEmpty ? current.author : "\(current.author) · \(duration)"
-    }
-
     var body: some View {
-        HStack(spacing: 12) {
-            bigButton
-            middle
-            switch kind {
-            case .game:
-                gameControls
-            case .preview:
-                previewControls
-            }
-        }
-        .padding(12)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    @ViewBuilder
-    private var bigButton: some View {
-        switch kind {
-        case .game:
-            // player.state is a plain String ("playing" /
-            // "paused" / ...), not an enum.
-            let playing = store.player.state == "playing"
-            Button {
-                store.playOrPauseResume()
-            } label: {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
-            }
-            .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.92))
-        case .preview:
-            Button {
-                preview.toggle()
-            } label: {
-                Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
-            }
-            .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.92))
-            .disabled(preview.current == nil)
-        }
-    }
-
-    @ViewBuilder
-    private var middle: some View {
-        switch kind {
-        case .game:
+        if let current = preview.current {
             NavigationLink(value: PianoPage.player) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: gameTitle)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .id(gameTitle)
-                        .transition(.opacity)
-                        .animation(.easeOut(duration: 0.2), value: gameTitle)
-                    Text(verbatim: gameLine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(.primary)
-            }
-            .buttonStyle(PianoPressButtonStyle(mode: .plain))
-        case .preview:
-            NavigationLink(value: PianoPage.player) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: preview.current?.title ?? String(localized: "Not Playing"))
-                        .font(.headline)
-                        .lineLimit(1)
-                        .id(preview.current?.title ?? "")
-                        .transition(.opacity)
-                        .animation(.easeOut(duration: 0.2), value: preview.current?.title ?? "")
-                    if !previewLine.isEmpty {
-                        Text(verbatim: previewLine)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                HStack(spacing: 10) {
+                    Button {
+                        preview.toggle()
+                    } label: {
+                        Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .background(StageTheme.amber, in: Circle())
                     }
+                    .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.92))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: current.title)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        ConsoleMiniKeys()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(String(localized: "Preview"))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(StageTheme.amber)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .overlay {
+                            Capsule().strokeBorder(StageTheme.amber, lineWidth: 1)
+                        }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(.primary)
+                .padding(12)
+                .background(
+                    StageTheme.cardBackground,
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(StageTheme.cardBorder, lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+                .contentShape(Rectangle())
             }
             .buttonStyle(PianoPressButtonStyle(mode: .plain))
         }
-    }
-
-    @ViewBuilder
-    private var gameControls: some View {
-        // The same "active playback" rule the old Home used:
-        // playing or paused.
-        let active = store.player.state == "playing" || store.player.state == "paused"
-        Button {
-            store.next()
-        } label: {
-            Image(systemName: "forward.fill")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(StageTheme.amber)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.92))
-        .disabled(!active)
-
-        Button {
-            store.stopPlayback()
-        } label: {
-            Image(systemName: "stop.fill")
-                .font(.body.weight(.bold))
-                .foregroundStyle(.red)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.92))
-        .disabled(!active)
-    }
-
-    @ViewBuilder
-    private var previewControls: some View {
-        Button {
-            StagePreviewQueue.preview(offset: 1)
-        } label: {
-            Image(systemName: "forward.fill")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(StageTheme.amber)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.92))
-        .disabled(StagePreviewQueue.entry(after: preview.current?.title, offset: 1) == nil)
     }
 }
 
-/// The three speed preset boxes (Slow 0.8× / Normal 1.0× / Fast 1.25×).
-/// Selected is amber with black text; unselected is a dark card.
+/// 15 mini key cells for the music bar, lit amber in sync with the
+/// preview player.
+private struct ConsoleMiniKeys: View {
+    @ObservedObject private var preview = PreviewStore.shared
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0 ..< 15, id: \.self) { key in
+                let light = preview.keyLights.indices.contains(key) ? preview.keyLights[key] : 0
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(light > 0 ? StageTheme.amber.opacity(0.35 + 0.65 * light) : StageTheme.keyFill)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 14)
+            }
+        }
+    }
+}
+
+/// The speed boxes (Slow 0.8× / Normal 1.0× / Fast 1.25× /
+/// Custom). Selected is amber with white text; unselected is a
+/// card with a hairline border. Tapping Custom reveals the custom
+/// stepper below; the stepper also shows whenever the current
+/// speed is off-preset.
 struct StageSpeedBoxes: View {
     @ObservedObject private var store = PianoStore.shared
+    @State private var showCustom = false
+
+    private var isCustom: Bool { ![0.8, 1.0, 1.25].contains(store.speed) }
 
     private var speedBinding: Binding<Double> {
         Binding(
@@ -272,22 +200,38 @@ struct StageSpeedBoxes: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            speedBox(title: String(localized: "Slow 0.8×"), value: 0.8)
-            speedBox(title: String(localized: "Normal Speed 1.0×"), value: 1.0)
-            speedBox(title: String(localized: "Fast 1.25×"), value: 1.25)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                speedBox(title: String(localized: "Slow 0.8×"), value: 0.8)
+                speedBox(title: String(localized: "Normal Speed 1.0×"), value: 1.0)
+                speedBox(title: String(localized: "Fast 1.25×"), value: 1.25)
+                customBox
+            }
+            if isCustom || showCustom {
+                HStack(spacing: 8) {
+                    Stepper(value: speedBinding, in: 0.5 ... 2.0, step: 0.05) {
+                        Text(verbatim: "\(String(localized: "Custom Speed")) \(String(format: "%.2f", store.speed))×")
+                            .font(.subheadline)
+                    }
+                    Spacer()
+                    Text("Speed takes effect from the next song.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 
     private func speedBox(title: String, value: Double) -> some View {
         let selected = store.speed == value
         return Button {
+            showCustom = false
             speedBinding.wrappedValue = value
         } label: {
             Text(verbatim: title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(selected ? .black : .primary)
+                .foregroundStyle(selected ? .white : .primary)
                 .background(
                     selected ? StageTheme.amber : StageTheme.cardBackground,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -295,6 +239,26 @@ struct StageSpeedBoxes: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(selected ? Color.clear : StageTheme.cardBorder, lineWidth: 1)
+                }
+        }
+        .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.96))
+    }
+
+    private var customBox: some View {
+        Button {
+            showCustom.toggle()
+        } label: {
+            Text(verbatim: String(localized: "Custom"))
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(isCustom ? .white : .primary)
+                .background(
+                    isCustom ? StageTheme.amber : StageTheme.cardBackground,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(isCustom ? Color.clear : StageTheme.cardBorder, lineWidth: 1)
                 }
         }
         .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.96))
@@ -325,7 +289,7 @@ struct StageRowStagger: ViewModifier {
 
 /// Preview the queue song `offset` away from the song with `title`
 /// (by name; the queue is unique by name). Used by the Player and the
-/// Library conductor so "next" means the same thing in both places.
+/// music bar so "next" means the same thing in both places.
 enum StagePreviewQueue {
     @MainActor
     static func entry(after title: String?, offset: Int) -> (index: Int, entry: PianoQueueEntry)? {
@@ -375,7 +339,7 @@ struct StageKeyStateGrid: View {
                     }
                     Text(verbatim: "\(key)")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(found.contains(key) ? .black : .secondary)
+                        .foregroundStyle(found.contains(key) ? .white : .secondary)
                 }
                 .frame(height: keyHeight)
             }
@@ -383,9 +347,9 @@ struct StageKeyStateGrid: View {
     }
 }
 
-/// The top line of a queue row, shared by the Home sheet and the Queue
-/// page: number, name + meta, a Now Playing capsule, and the preview
-/// button. Rows are display-only — no tap-to-play anywhere.
+/// The top line of a queue row, shared by the Queue page and the
+/// Player: number, name + meta, a Now Playing capsule, and the
+/// preview button. Rows are display-only — no tap-to-play anywhere.
 struct StageQueueEntryTopRow: View {
     let index: Int
     let entry: PianoQueueEntry
@@ -409,12 +373,12 @@ struct StageQueueEntryTopRow: View {
             }
             Spacer()
             if isCurrent {
-                Text("Now Playing")
+                Text(String(localized: "Now Playing"))
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(StageTheme.ok)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color.green.opacity(0.22), in: Capsule())
+                    .background(StageTheme.ok.opacity(0.18), in: Capsule())
             }
             PianoPreviewButton(source: .queue(entry.previewID)) {
                 store.previewQueueEntry(at: index, previewID: entry.previewID)

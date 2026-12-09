@@ -65,9 +65,9 @@ struct PianoPlayerView: View {
                     } label: {
                         Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 30, weight: .bold))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.white)
                             .frame(width: 76, height: 76)
-                            .background(.white, in: Circle())
+                            .background(StageTheme.amber, in: Circle())
                     }
                     .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.95))
                     .disabled(preview.current == nil)
@@ -101,6 +101,7 @@ struct PianoPlayerView: View {
                             )
                         }
                         .buttonStyle(PianoPressButtonStyle(mode: .plain))
+                        .contentShape(Rectangle())
                     }
                 }
 
@@ -122,7 +123,7 @@ struct PianoPlayerView: View {
         return VStack(spacing: 6) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.15))
+                    Capsule().fill(StageTheme.keyFill)
                     Capsule().fill(StageTheme.amber)
                         .frame(width: proxy.size.width * fraction)
                 }
