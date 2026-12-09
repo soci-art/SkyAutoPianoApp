@@ -1,3 +1,4 @@
+import AudioToolbox
 import AVFoundation
 import Combine
 import Foundation
@@ -451,15 +452,25 @@ final class PreviewStore: ObservableObject {
         buffers = loaded
         // One pair of nodes per key, all feeding a submix through
         // a dynamics processor (limiter) into the main mixer, so
-        // 15 keys at once can never clip the output.
+        // 15 keys at once can never clip the output. The Dynamics
+        // Processor is a classic Audio Unit with NO typed
+        // AVAudioUnit subclass — there is no
+        // AVAudioUnitDynamicsProcessor (CI run #41 proved it) — so
+        // it is hosted in a generic AVAudioUnitEffect and tuned
+        // with AudioUnitSetParameter.
         let submixNode = AVAudioMixerNode()
-        let limiter = AVAudioUnitDynamicsProcessor()
-        limiter.threshold = -9
-        limiter.headRoom = 6
-        limiter.attackTime = 0.001
-        limiter.releaseTime = 0.2
-        limiter.expansionRatio = 1
-        limiter.masterGain = 0
+        let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+            componentType: kAudioUnitType_Effect,
+            componentSubType: kAudioUnitSubType_DynamicsProcessor,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0,
+            componentFlagsMask: 0))
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_Threshold, kAudioUnitScope_Global, 0, -9, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_HeadRoom, kAudioUnitScope_Global, 0, 6, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_AttackTime, kAudioUnitScope_Global, 0, 0.001, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_ReleaseTime, kAudioUnitScope_Global, 0, 0.2, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_ExpansionRatio, kAudioUnitScope_Global, 0, 1, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kDynamicsProcessorParam_MasterGain, kAudioUnitScope_Global, 0, 0, 0)
         engine.attach(submixNode)
         engine.attach(limiter)
         engine.connect(submixNode, to: limiter, format: format)
