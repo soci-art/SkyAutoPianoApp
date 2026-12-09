@@ -224,7 +224,7 @@ struct PianoLibraryView: View {
     private var searchPrompt: String {
         switch segment {
         case .builtin:
-            String(format: String(localized: "Search Songs (%lld in Total)"), preview.library.count)
+            String(format: String(localized: "Search Songs (%lld in Total)"), shownLibrary.count)
         case .hot:
             String(localized: "Search Hot Songs")
         case .mine:
@@ -288,7 +288,7 @@ struct PianoLibraryView: View {
                 }
             }
             Section {
-                Text(verbatim: String(format: String(localized: "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"), preview.library.count))
+                Text(verbatim: String(format: String(localized: "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"), shownLibrary.count))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -303,11 +303,22 @@ struct PianoLibraryView: View {
             .joined(separator: " · ")
     }
 
+    /// Built-in library as shown: songs under one minute are
+    /// hidden (Grace, 2026-12-10; `d` is the last note's time in
+    /// ms, ≈ the duration at default speed). Imported songs are
+    /// not affected — this only shapes the built-in list and its
+    /// search. The full index stays in PreviewStore.library so
+    /// queue entries, PiP and the now-playing card keep their
+    /// metadata for short songs already in the queue.
+    private var shownLibrary: [PianoLibraryEntry] {
+        preview.library.filter { $0.d >= 60_000 }
+    }
+
     private var builtinSections: [(letter: String, entries: [PianoLibraryEntry])] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let shown = q.isEmpty
-            ? preview.library
-            : preview.library.filter { $0.n.lowercased().contains(q) || $0.a.lowercased().contains(q) }
+            ? shownLibrary
+            : shownLibrary.filter { $0.n.lowercased().contains(q) || $0.a.lowercased().contains(q) }
         var groups: [String: [PianoLibraryEntry]] = [:]
         for entry in shown {
             groups[entry.section, default: []].append(entry)
