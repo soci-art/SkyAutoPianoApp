@@ -17,8 +17,22 @@ enum PianoPage: Hashable {
 
 /// A big filled block button, the redesign's one button shape:
 /// primary blue, secondary dark gray, danger red; the whole block
-/// is the tap target, fill included in the press treatment
-/// (PianoPressButtonStyle).
+/// is the tap target, fill included in the press treatment.
+///
+/// Fifth press-feedback round (build 6): the block buttons were
+/// the ones still reading as "no feedback" on Grace's device in
+/// 1.0.2(5), while the mode/speed boxes on the shared
+/// PianoPressButtonStyle visibly answered — so the blocks no
+/// longer borrow the style. The press state lives in this view
+/// itself and is driven by a zero-distance drag gesture riding
+/// alongside the button's own tap (down = dip now, up = the same
+/// guaranteed 0.22s minimum life and soft spring settle the style
+/// uses), which does not depend on the button-style plumbing at
+/// all. A drag past 10pt is a scroll, not a press, and cancels.
+/// The dark secondary fill cannot dim visibly (brightness −0.18
+/// on near-black is nothing), so it LIGHTENS instead; blue and
+/// red dim. Reduce Motion drops the shrink, keeping the
+/// brighten/dim.
 struct PianoBlockButton: View {
     enum Kind {
         case primary
@@ -31,6 +45,14 @@ struct PianoBlockButton: View {
     var disabled = false
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fingerDown = false
+    @State private var pulse = false
+    @State private var pressedAt: Date?
+    @State private var pulseOff: DispatchWorkItem?
+
+    private var active: Bool { fingerDown || pulse }
+
     var body: some View {
         Button(action: action) {
             Text(verbatim: title)
@@ -41,7 +63,30 @@ struct PianoBlockButton: View {
                 .background(background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(PianoPressButtonStyle())
+        .buttonStyle(.plain)
+        .brightness(active ? brightnessDelta : 0)
+        .scaleEffect(active && !reduceMotion ? 0.96 : 1, anchor: .center)
+        .animation(
+            reduceMotion
+                ? .easeInOut(duration: 0.2)
+                : (active
+                    ? .spring(response: 0.16, dampingFraction: 1.0)
+                    : .spring(response: 0.48, dampingFraction: 0.70)),
+            value: active)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    guard !disabled else { return }
+                    if abs(value.translation.width) > 10 || abs(value.translation.height) > 10 {
+                        cancelPress()
+                    } else if pressedAt == nil {
+                        beginPress()
+                    }
+                }
+                .onEnded { _ in
+                    guard !disabled else { return }
+                    endPress()
+                })
         .disabled(disabled)
         // No clear row background: the button stays embedded in
         // its section card, so the card's four rounded corners
@@ -49,6 +94,42 @@ struct PianoBlockButton: View {
         // button made the card's bottom corners come out square).
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .listRowSeparator(.hidden)
+    }
+
+    private var brightnessDelta: Double {
+        switch kind {
+        case .primary, .danger: -0.18
+        case .secondary: 0.22
+        }
+    }
+
+    private func beginPress() {
+        pressedAt = Date()
+        pulseOff?.cancel()
+        pulseOff = nil
+        pulse = false
+        fingerDown = true
+    }
+
+    private func endPress() {
+        guard let pressedAt else { return }
+        self.pressedAt = nil
+        fingerDown = false
+        let remaining = 0.22 - Date().timeIntervalSince(pressedAt)
+        if remaining > 0 {
+            pulse = true
+            let work = DispatchWorkItem { pulse = false }
+            pulseOff = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + remaining, execute: work)
+        }
+    }
+
+    private func cancelPress() {
+        pressedAt = nil
+        fingerDown = false
+        pulseOff?.cancel()
+        pulseOff = nil
+        pulse = false
     }
 
     private var background: Color {
@@ -63,7 +144,11 @@ struct PianoBlockButton: View {
 /// The one press feel for the piano UI's own controls (fourth
 /// round — the first three all read as "no feedback" on Grace's
 /// device, and her 1.0.2(4) verdict named the mechanism: "only a
-/// long press shows it, a tap shows nothing"). The lesson, now
+/// long press shows it, a tap shows nothing"; the fifth round,
+/// build 6, keeps this recipe and adds a gesture-driven second
+/// witness inside PianoPressBody, after 1.0.2(5) showed the
+/// boxes answering while other controls on this same style did
+/// not). The lesson, now
 /// confirmed against Apple's own press model: `isPressed` lives
 /// only while the finger is down, and a tap is down for ~0.07s —
 /// the dim/shrink animation never develops before the finger
@@ -114,12 +199,21 @@ private struct PianoPressBody: View {
     let pressedScale: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
+    @State private var fingerDown = false
     @State private var pressedAt: Date?
     @State private var pulseOff: DispatchWorkItem?
 
     /// The look is on while the finger genuinely holds, and stays
     /// on through the tap's guaranteed minimum life after release.
-    private var active: Bool { configuration.isPressed || pulse }
+    /// Fifth round (build 6): the press edges are ALSO driven by a
+    /// zero-distance drag gesture on the label itself. In 1.0.2(5)
+    /// the boxes on this style answered visibly while the big
+    /// block buttons (which carried the same style) did not, so
+    /// the pulse no longer depends on the isPressed change
+    /// plumbing alone — the gesture is a second, independent
+    /// witness of the same touch, feeding the same state. A drag
+    /// past 10pt is a scroll and cancels the press.
+    private var active: Bool { configuration.isPressed || fingerDown || pulse }
 
     var body: some View {
         configuration.label
@@ -133,30 +227,60 @@ private struct PianoPressBody: View {
                         ? .spring(response: 0.16, dampingFraction: 1.0)
                         : .spring(response: 0.48, dampingFraction: 0.70)),
                 value: active)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        if abs(value.translation.width) > 10 || abs(value.translation.height) > 10 {
+                            cancelPress()
+                        } else if pressedAt == nil {
+                            notePressDown(fromGesture: true)
+                        }
+                    }
+                    .onEnded { _ in
+                        notePressUp(fromGesture: true)
+                    })
             .onChange(of: configuration.isPressed) { _, isPressed in
                 if isPressed {
-                    pressedAt = Date()
-                    pulseOff?.cancel()
-                    pulseOff = nil
-                    pulse = false
-                } else if let pressedAt {
-                    // The falling edge: a press shorter than the
-                    // guaranteed minimum holds the look for the
-                    // remainder, then lets the release spring play
-                    // from full depth — visible on every tap, not
-                    // just on holds.
-                    let held = Date().timeIntervalSince(pressedAt)
-                    self.pressedAt = nil
-                    let remaining = 0.22 - held
-                    if remaining > 0 {
-                        pulse = true
-                        let work = DispatchWorkItem { pulse = false }
-                        pulseOff = work
-                        DispatchQueue.main.asyncAfter(
-                            deadline: .now() + remaining, execute: work)
-                    }
+                    notePressDown(fromGesture: false)
+                } else {
+                    notePressUp(fromGesture: false)
                 }
             }
+    }
+
+    private func notePressDown(fromGesture: Bool) {
+        if fromGesture { fingerDown = true }
+        if pressedAt == nil { pressedAt = Date() }
+        pulseOff?.cancel()
+        pulseOff = nil
+        pulse = false
+    }
+
+    private func notePressUp(fromGesture: Bool) {
+        if fromGesture { fingerDown = false }
+        guard let pressedAt else { return }
+        // The falling edge: a press shorter than the guaranteed
+        // minimum holds the look for the remainder, then lets the
+        // release spring play from full depth — visible on every
+        // tap, not just on holds.
+        let held = Date().timeIntervalSince(pressedAt)
+        self.pressedAt = nil
+        let remaining = 0.22 - held
+        if remaining > 0 {
+            pulse = true
+            let work = DispatchWorkItem { pulse = false }
+            pulseOff = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + remaining, execute: work)
+        }
+    }
+
+    private func cancelPress() {
+        pressedAt = nil
+        fingerDown = false
+        pulseOff?.cancel()
+        pulseOff = nil
+        pulse = false
     }
 
     private var scale: CGFloat {

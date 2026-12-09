@@ -528,7 +528,10 @@ final class PianoPiPController: NSObject {
     // MARK: - Rendering
 
     private func pushFrame(_ content: Content) {
-        guard let layer = displayLayer, let image = Self.render(content) else { return }
+        guard let layer = displayLayer, let image = Self.render(content) else {
+            AppLogLine("PiP", "push dropped: no layer or render failed")
+            return
+        }
         // Stamped from the layer's own timebase, so the sample's
         // timestamp and the layer's clock are the same number by
         // construction (the working implementations' pattern).
@@ -537,23 +540,52 @@ final class PianoPiPController: NSObject {
         // non-optional in this SDK, so it cannot be mapped).
         let presentationTime = timebase.map { CMTimebaseGetTime($0) }
             ?? CMClockGetTime(CMClockGetHostTimeClock())
+        let pts = String(format: "%.2f", presentationTime.seconds)
+        let pipActive = pipController?.isPictureInPictureActive == true
+        // Every push outcome lands in the log (build 6): builds
+        // 4–5 flew blind here — the start succeeded and the layer
+        // reported rendering while the window stayed black, and
+        // nothing recorded whether frames were enqueued, dropped
+        // or flushed after the start. Now each path says so.
         if layer.status == .failed {
             // A failed layer is flushed back to a working state,
             // then given the current frame.
             layer.flush()
             if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
                 layer.enqueue(sample)
+                AppLogLine("PiP", "push enqueued after flush (layer was failed), pts \(pts), pipActive \(pipActive)")
+            } else {
+                AppLogLine("PiP", "push dropped: sample creation failed after flush, pts \(pts)")
             }
             return
         }
-        // A layer that is momentarily not taking data drops this
-        // frame and that is all. The build-9 code flushed here
-        // instead, which also throws away the layer's format
-        // description — during a PiP start that resets the very
-        // readiness the system is waiting to see.
-        guard layer.isReadyForMoreMediaData,
-              let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) else { return }
-        layer.enqueue(sample)
+        if layer.isReadyForMoreMediaData {
+            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
+                layer.enqueue(sample)
+                AppLogLine("PiP", "push enqueued, pts \(pts), pipActive \(pipActive)")
+            } else {
+                AppLogLine("PiP", "push dropped: sample creation failed, pts \(pts)")
+            }
+            return
+        }
+        // Not ready. A heartbeat push before the start is safe to
+        // drop (the build-9 lesson: flushing in the start window
+        // throws away the readiness the system is waiting to see).
+        // But a CHANGED card, or any push while the window is up,
+        // must not be lost — flush the held frame and enqueue the
+        // new one, or the window can sit on a stale (or expired)
+        // frame forever.
+        if pipActive || content != lastContent {
+            layer.flush()
+            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
+                layer.enqueue(sample)
+                AppLogLine("PiP", "push enqueued after flush (layer not ready), pts \(pts), pipActive \(pipActive)")
+            } else {
+                AppLogLine("PiP", "push dropped: sample creation failed after not-ready flush, pts \(pts)")
+            }
+            return
+        }
+        AppLogLine("PiP", "push dropped: layer not ready, pts \(pts), pipActive \(pipActive)")
     }
 
     /// The card, drawn for the small window: dark card, one title
@@ -638,18 +670,22 @@ final class PianoPiPController: NSObject {
             return nil
         }
         // The duration is the frame's LIFE on the layer's
-        // timeline, and it must reach the next push: frames go in
-        // once a second (the tick), so a 1/30s life — the video
-        // habit this carried at first — left the layer holding no
-        // valid frame for 97% of every second. On the device that
-        // read as a BLACK PiP window and a bare system glyph where
-        // the in-app card sits, while the log showed the start
-        // succeeding three times out of three (Grace's 1.0.2(4)
-        // log, 2026-12-09). Two seconds: each frame lives until
-        // its replacement's timestamp arrives, with overlap to
-        // spare for a late tick.
+        // timeline. It started at 1/30s (the video habit), which
+        // left the layer holding no valid frame for 97% of every
+        // second — a black window while the log showed the start
+        // succeeding (Grace's 1.0.2(4) log, 2026-12-09). Build 5
+        // stretched it to 2s and the window was STILL black on
+        // device: once the app is suspended in the game nothing
+        // pushes at all (the tick is a main-runloop timer), so
+        // ANY finite life expires early in the visit and the
+        // window sits black for the rest of it. The card is a
+        // poster, not a video: indefinite duration — each frame
+        // lives until its replacement's timestamp arrives, which
+        // is exactly how the next push replaces it while the app
+        // is awake, and a suspended app leaves the last card up
+        // instead of a black rectangle.
         var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 2, timescale: 1),
+            duration: .positiveInfinity,
             presentationTimeStamp: presentationTime,
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
@@ -720,6 +756,14 @@ extension PianoPiPController: AVPictureInPictureControllerDelegate {
         _ pictureInPictureController: AVPictureInPictureController
     ) {
         AppLogLine("PiP", "didStart")
+        // The moment the window is up, put a fresh frame on the
+        // layer and record the layer's state (build 6): builds
+        // 4–5 proved the start succeeds; what the layer holds
+        // afterwards is what the next diagnosis needs.
+        Task { @MainActor in
+            AppLogLine("PiP", "didStart: layer status \(self.displayLayer?.status.rawValue ?? -1), pushing fresh frame")
+            self.refresh(pushAlways: true)
+        }
     }
 
     nonisolated func pictureInPictureControllerWillStopPictureInPicture(
