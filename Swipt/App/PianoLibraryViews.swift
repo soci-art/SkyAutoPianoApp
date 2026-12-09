@@ -328,12 +328,11 @@ struct PianoQueueListView: View {
 
     var body: some View {
         List {
-            // Acceptance fix ⑮ (reverses ③'s display rule at
-            // Grace's word): the queue page shows the list in
-            // shuffle mode too. Since engine 0.4.7 the list is
-            // alphabetical in both modes — shuffle lives in the
-            // service's pick order, never in this list — and
-            // tapping a row plays that song (Grace, 2026-12-06).
+            // Build 8 (Grace, 2026-12-10): shuffle is gone, so
+            // the queue is one alphabetical list and its rows are
+            // display-only — tapping a row no longer plays the
+            // song. The preview button and the gear picker keep
+            // their own touches; swipe left still removes a song.
             if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
@@ -343,60 +342,47 @@ struct PianoQueueListView: View {
                 Section {
                     ForEach(Array(store.queue.entries.enumerated()), id: \.offset) { index, entry in
                         VStack(alignment: .leading, spacing: 6) {
-                            // Tap-to-play (engine 0.4.7): tapping
-                            // the row's title block makes this
-                            // entry the current song. A real Button
-                            // on the press style, not a bare tap
-                            // gesture — Grace, 2026-12-08: every
-                            // tappable control must show feedback,
-                            // and a gesture shows none. The button
-                            // covers the HStack only, so the gear
-                            // picker below keeps its own touches;
-                            // the preview button inside keeps its
-                            // own tap (nested buttons hand the tap
-                            // to the innermost control).
-                            Button {
-                                store.playQueue(at: index)
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Text(verbatim: "\(index + 1)")
-                                        .font(.subheadline.weight(.semibold))
+                            // Build 8 (Grace, 2026-12-10): the row
+                            // is display-only — tapping it no longer
+                            // plays the song. The preview button
+                            // inside keeps its own tap and the gear
+                            // picker below keeps its own touches.
+                            HStack(spacing: 10) {
+                                Text(verbatim: "\(index + 1)")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 26, alignment: .trailing)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: entry.name)
+                                        .fontWeight(.semibold)
+                                        .lineLimit(2)
+                                    Text(verbatim: entry.meta)
+                                        .font(.subheadline)
                                         .foregroundStyle(.secondary)
-                                        .frame(width: 26, alignment: .trailing)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(verbatim: entry.name)
-                                            .fontWeight(.semibold)
-                                            .lineLimit(2)
-                                        Text(verbatim: entry.meta)
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    if isCurrent(index) {
-                                        Text("Now Playing")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(.green)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 3)
-                                            .background(Color.green.opacity(0.22), in: Capsule())
-                                    }
-                                    // Playlist preview (fix ⑱):
-                                    // the same round button the
-                                    // library rows carry, fed from
-                                    // the entry's own notes in
-                                    // queue.json.
-                                    PianoPreviewButton(source: .queue(entry.previewID)) {
-                                        store.previewQueueEntry(at: index, previewID: entry.previewID)
-                                    }
                                 }
-                                .contentShape(Rectangle())
+                                Spacer()
+                                if isCurrent(index) {
+                                    Text("Now Playing")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.green)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color.green.opacity(0.22), in: Capsule())
+                                }
+                                // Playlist preview (fix ⑱):
+                                // the same round button the
+                                // library rows carry, fed from
+                                // the entry's own notes in
+                                // queue.json.
+                                PianoPreviewButton(source: .queue(entry.previewID)) {
+                                    store.previewQueueEntry(at: index, previewID: entry.previewID)
+                                }
                             }
-                            .buttonStyle(PianoPressButtonStyle(mode: .plain))
-                            // Per-song speed gear (acceptance fix
-                            // ⑬): the same three presets as the
-                            // global speed, plus "Global" = follow
-                            // the global speed. Applies from the
-                            // song's next start. Four small boxes,
+                    // Per-song speed gear (acceptance fix
+                    // ⑬): the same three presets as the
+                    // global speed, plus "Global" = follow
+                    // the global speed. Applies from the
+                    // song's next start. Four small boxes,
                             // not the system's segmented picker —
                             // the same ghost-label glitch as the
                             // home speed control (Grace, 2026-12-08:
@@ -418,7 +404,7 @@ struct PianoQueueListView: View {
                 } header: {
                     Text(verbatim: queueHeader)
                 } footer: {
-                    Text("Tap a Song to Play It; Swipe Left to Remove a Song.")
+                    Text("Swipe Left to Remove a Song.")
                 }
                 // Acceptance fix ⑰: no Clear Play Queue button on
                 // this page (Grace circled it: 不要这个). Clearing
@@ -429,13 +415,10 @@ struct PianoQueueListView: View {
         .task { await store.refreshQueue() }
     }
 
-    /// "N Songs · Played in Order", or the shuffle wording in
-    /// shuffle mode (fix ⑮: the list shows in both modes now).
+    /// "N Songs · Played in Order" (build 8: shuffle is gone,
+    /// so the header no longer has a shuffle variant).
     private var queueHeader: String {
-        if store.queue.mode == "shuffle" {
-            return String(format: String(localized: "%lld Songs · Shuffle Play"), store.queue.entries.count)
-        }
-        return String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
+        String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
     }
 
     private func isCurrent(_ index: Int) -> Bool {
@@ -480,7 +463,7 @@ struct PianoDotView: View {
     var body: some View {
         Form {
             Section("How to Use") {
-                Text("Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = stop.")
+                Text("Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = open the song picker.")
                     .font(.subheadline)
             }
             // Pairing is done in Settings, so this page only ever
@@ -488,7 +471,7 @@ struct PianoDotView: View {
             // Both automatic actions need pairing (§2 items 19/21),
             // so both sit in this section and both grey out unpaired.
             Section {
-                Text("The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
+                Text("The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
                     .font(.subheadline)
                 PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
                     store.addAllShortcuts()
@@ -513,7 +496,10 @@ struct PianoDotView: View {
                 PianoBlockButton(kind: .secondary, title: String(localized: "Add “Stop Playing”"), disabled: store.isBusy) {
                     store.addShortcut("stop")
                 }
-                Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = stop).")
+                PianoBlockButton(kind: .secondary, title: String(localized: "Add “Switch Song”"), disabled: store.isBusy) {
+                    store.addShortcut("switchsong")
+                }
+                Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = switch song).")
                     .font(.subheadline)
             }
         }
@@ -537,7 +523,7 @@ struct PianoTutorialView: View {
                 Text("5. Tap “Start Playing” and switch back to Sky; the service plays in the game on its own, you do not need to stay on this page.")
             }
             Section("Assistive Dot (In-Game Control)") {
-                Text("6. In the Shortcuts app, create three shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, and stop. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to stop.")
+                Text("6. In the Shortcuts app, create four shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, stop, and switch song. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to switch song.")
                 Text("7. While playing, drag the dot to a corner of the screen so it does not sit on the piano keys.")
             }
             Section("Updates") {

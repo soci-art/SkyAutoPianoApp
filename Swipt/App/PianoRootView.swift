@@ -677,20 +677,6 @@ struct PianoRootView: View {
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
-            // Play mode (acceptance fix ③+⑤): two boxes, the mode
-            // is a playback state only — switching never rebuilds
-            // the queue. Selected is the blue box, the other is the
-            // semantic light box.
-            HStack(spacing: 12) {
-                modeBox(title: String(localized: "Sequential Play"), selected: store.queue.mode != "shuffle") {
-                    store.setPlayMode("normal")
-                }
-                modeBox(title: String(localized: "Shuffle Play"), selected: store.queue.mode == "shuffle") {
-                    store.setPlayMode("shuffle")
-                }
-            }
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            .listRowSeparator(.hidden)
             PianoBlockButton(kind: .danger, title: String(localized: "Clear Play Queue"), disabled: store.queue.entries.isEmpty) {
                 clearAlert = AlertState(
                     title: String(localized: "Clear Play Queue"),

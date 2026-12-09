@@ -34,6 +34,7 @@ final class DeviceConnection {
     private(set) var tunnelFound: Bool?
     private(set) var tunnelThroughLocalNetwork = false
     private(set) var usesCellular = false
+    private(set) var usesWiFi = false
     private(set) var isAvailable = false
 
     let remotePairing = RemotePairingBrowser()
@@ -42,6 +43,10 @@ final class DeviceConnection {
     @PerceptionIgnored private var probeTask: Task<Void, Never>?
     @PerceptionIgnored private var pathMonitor: NWPathMonitor?
     @PerceptionIgnored private var probeClients = 0
+    // Build 8: consecutive probe failures before the row shows
+    // "not connected" — one failed probe no longer flips the
+    // status. Reset on any success.
+    @PerceptionIgnored private var consecutiveFailures = 0
     @PerceptionIgnored private var isBrowsing = false
     @PerceptionIgnored private var ready: (() -> Void)?
 
@@ -108,10 +113,14 @@ final class DeviceConnection {
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             let cellular = path.usesInterfaceType(.cellular)
+            let wifi = path.usesInterfaceType(.wifi)
             Task { @MainActor in
                 guard let self else { return }
                 if self.usesCellular != cellular {
                     self.usesCellular = cellular
+                }
+                if self.usesWiFi != wifi {
+                    self.usesWiFi = wifi
                 }
                 if let ready = self.ready {
                     self.ready = nil
@@ -129,10 +138,13 @@ final class DeviceConnection {
     private func probe() {
         probeTask?.cancel()
         probeTask = nil
-        if usesCellular, tunnelFound != false {
+        // Build 8: cellular only stops probing when there is no
+        // Wi-Fi at all — Wi-Fi present means the tunnel can still
+        // be there (Wi-Fi Assist / dual-stack false negative).
+        if usesCellular, !usesWiFi, tunnelFound != false {
             tunnelFound = false
         }
-        guard probeClients > 0, !usesCellular else { return }
+        guard probeClients > 0, !usesCellular || usesWiFi else { return }
         probeTask = Task {
             var reportedFailure: String?
             while !Task.isCancelled {
@@ -162,8 +174,19 @@ final class DeviceConnection {
                     }
                     reportedFailure = result.failure
                 }
-                if tunnelFound != found {
-                    tunnelFound = found
+                // Build 8: debounce — one failed probe no longer
+                // flips the status; three in a row do. Any success
+                // restores "connected" at once.
+                if found {
+                    consecutiveFailures = 0
+                    if tunnelFound != true {
+                        tunnelFound = true
+                    }
+                } else {
+                    consecutiveFailures += 1
+                    if consecutiveFailures >= 3, tunnelFound != false {
+                        tunnelFound = false
+                    }
                 }
                 if tunnelThroughLocalNetwork != throughLocalNetwork {
                     tunnelThroughLocalNetwork = throughLocalNetwork

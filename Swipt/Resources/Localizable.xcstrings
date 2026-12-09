@@ -3880,6 +3880,66 @@
           }
         }
       }
+    },
+    "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = open the song picker.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进游戏后用辅助触控的小圆点控制播放，不用切回应用：单点＝暂停或继续，轻点两下＝下一首，长按＝打开切歌选单。"
+          }
+        }
+      }
+    },
+    "The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用自己去快捷指令里把四个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
+          }
+        }
+      }
+    },
+    "Add “Switch Song”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加「切换歌曲」"
+          }
+        }
+      }
+    },
+    "Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = switch song).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绑定路径：设置 → 辅助功能 → 触控 → 辅助触控 → 自定义操作（单点＝暂停/继续、轻点两下＝下一首、长按＝切换歌曲）。"
+          }
+        }
+      }
+    },
+    "6. In the Shortcuts app, create four shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, stop, and switch song. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to switch song.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6. 先在「快捷指令」App 里建四个快捷指令：动作都选「运行弹琴操作」，分别选光遇弹琴的暂停/继续、下一首、停止、切换歌曲。再去系统设置 → 辅助功能 → 触控 → 辅助触控：打开小圆点，把「单点」绑暂停/继续、「轻点两下」绑下一首、「长按」绑切换歌曲。"
+          }
+        }
+      }
+    },
+    "Swipe Left to Remove a Song.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往左划删掉一首"
+          }
+        }
+      }
     }
   },
   "version": "1.3"

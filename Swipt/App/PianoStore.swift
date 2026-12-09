@@ -705,6 +705,13 @@ final class PianoStore: ObservableObject {
         guard let output = try? await callRaw("queueview", inputJSON: "null"),
               let view = Self.decode(PianoQueueView.self, from: output) else { return }
         queue = view
+        // Build 8 (Grace, 2026-12-10): shuffle is gone — a queue
+        // saved while shuffle was on is forced back to sequential
+        // once, here. After the first success the mode is normal
+        // and this never fires again.
+        if view.mode == "shuffle" {
+            setPlayMode("normal")
+        }
     }
 
     func addToQueue(id: String) {
@@ -925,7 +932,7 @@ final class PianoStore: ObservableObject {
     func addAllShortcuts() {
         run(String(localized: "Auto-Add")) {
             var messages: [String] = []
-            for which in ["pauseresume", "next", "stop"] {
+            for which in ["pauseresume", "next", "stop", "switchsong"] {
                 do {
                     let message = try await self.callReport("addshortcut", input: which)
                     // The links-not-ready answer is identical for

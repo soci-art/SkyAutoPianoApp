@@ -21,7 +21,9 @@ import (
 // TunnelProv/PacketTunnelProvider.swift:12).
 var fixedAddress = netip.AddrFrom4([4]byte{10, 7, 0, 1})
 
-const answerLimit = time.Second
+// Build 8: the 1s limit was too tight for a cold tunnel probe
+// and made detection flaky; 3s still bounds each attempt.
+const answerLimit = 3 * time.Second
 
 type tunnel struct {
 	name         string
