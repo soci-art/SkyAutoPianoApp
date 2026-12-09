@@ -932,7 +932,7 @@ final class PianoStore: ObservableObject {
     func addAllShortcuts() {
         run(String(localized: "Auto-Add")) {
             var messages: [String] = []
-            for which in ["pauseresume", "next", "stop", "switchsong"] {
+            for which in ["pauseresume", "next", "switchsong"] {
                 do {
                     let message = try await self.callReport("addshortcut", input: which)
                     // The links-not-ready answer is identical for

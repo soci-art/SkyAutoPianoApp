@@ -556,7 +556,7 @@ struct PianoDotView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("One-Tap Add (Pairing Required)")
                             .font(.headline)
-                        Text("The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
+                        Text("The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
@@ -582,13 +582,10 @@ struct PianoDotView: View {
                         PianoBlockButton(kind: .secondary, title: String(localized: "Add “Next Song”"), disabled: store.isBusy) {
                             store.addShortcut("next")
                         }
-                        PianoBlockButton(kind: .secondary, title: String(localized: "Add “Stop Playing”"), disabled: store.isBusy) {
-                            store.addShortcut("stop")
-                        }
                         PianoBlockButton(kind: .secondary, title: String(localized: "Add “Switch Song”"), disabled: store.isBusy) {
                             store.addShortcut("switchsong")
                         }
-                        Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = switch song).")
+                        Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = song picker).")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
