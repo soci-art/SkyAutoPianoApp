@@ -41,6 +41,8 @@ struct SettingsView: View {
 
     #if os(iOS)
     @State private var isPickingPairingFile = false
+    @ObservedObject private var piano = PianoStore.shared
+    @Environment(\.openURL) private var openURL
     #endif
 
     private var appVersion: String {
@@ -60,77 +62,298 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Form {
-            #if os(iOS)
-            if Platform.isSupported {
-                // Pairing & connection (NATIVE-PLAN §2 item 28): the
-                // first-run setup gate is gone, so the two pairing
-                // actions live here now — wireless pairing pushes its
-                // flow page, importing a pairing file runs the same
-                // PairingStore.save path PairingSetupView used.
-                Section("Pairing & Connection") {
-                    WithPerceptionTracking {
-                        let pairing = PairingStore.shared
-                        LabeledContentCompat {
-                            Text(verbatim: pairing.isPaired
-                                ? (pairing.device?.name ?? String(localized: "Paired"))
-                                : String(localized: "Not Paired"))
-                        } label: {
-                            SettingsRowLabel(color: .blue, systemImage: "link", title: Text("Pairing File"))
-                        }
-                    }
-                    NavigationLink {
-                        PairingSettingsView()
-                    } label: {
-                        SettingsRowLabel(color: .blue, systemImage: "wifi", title: Text("Wireless Pairing"))
-                    }
-                    Button {
-                        isPickingPairingFile = true
-                    } label: {
-                        SettingsRowLabel(color: .teal, systemImage: "doc.badge.plus", title: Text("Import Pairing File"))
-                    }
-                    .formRowButtonStyleCompat()
+        #if os(iOS)
+        iOSBody
+        #else
+        macBody
+        #endif
+    }
+
+    #if os(iOS)
+    /// Stage direction: one dark card per section, big title in
+    /// content, no nav bar on the tab root. The PiP switch and the
+    /// anti-mistouch switch moved here from Home, where the Stage
+    /// mockup puts them.
+    private var iOSBody: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("设置")
+                    .font(.largeTitle.weight(.bold))
+                if Platform.isSupported {
+                    pairingCard
+                    pipCard
+                    antiMistouchCard
                 }
-                .fileImporter(isPresented: $isPickingPairingFile, allowedContentTypes: [.item]) { result in
-                    if case .success(let url) = result {
-                        importPairingFile(url)
+                tutorialAppCard
+                if Platform.isSupported {
+                    moreCard
+                }
+                aboutCard
+                projectCard
+                opensourceCard
+                appInfoCard
+                Text("SkyAutoPiano 是独立的第三方工具，与《光遇》及其运营方无关。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                // Breathing room so the floating tab bar never
+                // covers the last card.
+                Color.clear.frame(height: 60)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+        }
+        .background(StageBackground())
+        .toolbar(.hidden, for: .navigationBar)
+        .fileImporter(isPresented: $isPickingPairingFile, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                importPairingFile(url)
+            }
+        }
+    }
+
+    /// One navigation row inside a stage card: icon + title,
+    /// value on the right, system chevron (a NavigationLink in a
+    /// ScrollView draws none by itself). Press feedback comes
+    /// from the plain press style.
+    private func stageNavRow<Destination: View>(
+        color: Color,
+        systemImage: String,
+        symbolSize: CGFloat = 15,
+        title: Text,
+        @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 12) {
+                SettingsRowLabel(color: color, systemImage: systemImage, symbolSize: symbolSize, title: title)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .foregroundStyle(.primary)
+        }
+        .buttonStyle(PianoPressButtonStyle(mode: .plain))
+    }
+
+    private var pairingCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("配对与连接")
+                    .font(.headline)
+                // Pairing & connection (NATIVE-PLAN §2 item 28):
+                // the first-run setup gate is gone, so the two
+                // pairing actions live here now — wireless pairing
+                // pushes its flow page, importing a pairing file
+                // runs the same PairingStore.save path
+                // PairingSetupView used.
+                WithPerceptionTracking {
+                    let pairing = PairingStore.shared
+                    HStack(spacing: 12) {
+                        SettingsRowLabel(color: .blue, systemImage: "link", title: Text("Pairing File"))
+                        Spacer()
+                        Text(verbatim: pairing.isPaired
+                            ? (pairing.device?.name ?? String(localized: "Paired"))
+                            : String(localized: "Not Paired"))
+                            .foregroundStyle(.secondary)
                     }
+                }
+                stageNavRow(color: .blue, systemImage: "wifi", title: Text("Wireless Pairing")) {
+                    PairingSettingsView()
+                }
+                Button {
+                    isPickingPairingFile = true
+                } label: {
+                    HStack(spacing: 12) {
+                        SettingsRowLabel(color: .teal, systemImage: "doc.badge.plus", title: Text("Import Pairing File"))
+                        Spacer()
+                    }
+                    .foregroundStyle(.primary)
+                }
+                .buttonStyle(PianoPressButtonStyle(mode: .plain))
+            }
+        }
+    }
+
+    /// The PiP switch, moved here from Home (Stage mockup):
+    /// while the switch is on, the floating window shows the
+    /// song, progress and next song live.
+    private var pipCard: some View {
+        StageCard {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("画中画")
+                        .font(.headline)
+                    Text("开启后，切到游戏里，角落的小窗实时显示歌名、进度和下一首；没在播放就显示「未在播放」。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Toggle(isOn: $piano.pipEnabled) {
+                    Text(verbatim: String(localized: "Picture in Picture"))
+                }
+                .labelsHidden()
+                .disabled(!piano.pipSupported)
+            }
+        }
+    }
+
+    /// The anti-mistouch switch, moved here from Home (Stage
+    /// mockup): a banner or leaving the game pauses playback at
+    /// once so nothing is tapped by mistake.
+    private var antiMistouchCard: some View {
+        StageCard {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("通知防误触")
+                        .font(.headline)
+                    Text("通知横幅来了、或离开游戏时，立刻暂停播放，免得误触。第一次开始播放时会提醒开专注模式（只提醒一次）。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Toggle(isOn: Binding(get: { piano.autoSwipe }, set: { piano.setAutoSwipe($0) })) {
+                    Text(verbatim: String(localized: "Swipe the Banner Away and Resume"))
+                }
+                .labelsHidden()
+            }
+        }
+    }
+
+    private var tutorialAppCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                stageNavRow(color: .blue, systemImage: "book", title: Text("使用教程")) {
+                    PianoTutorialView()
+                }
+                stageNavRow(color: .gray, systemImage: "app", title: Text("App")) {
+                    AppSettingsView()
                 }
             }
-            #endif
+        }
+    }
+
+    private var moreCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                stageNavRow(color: .blue, systemImage: "book", title: Text("教程设置")) {
+                    TutorialSetupView(onFinish: {})
+                }
+                stageNavRow(color: .green, systemImage: "arrow.clockwise.circle", title: Text("Background Service")) {
+                    BackgroundView()
+                }
+                stageNavRow(color: .orange, systemImage: "lock.open", title: Text("Automatic Unlock")) {
+                    AutoUnlockView()
+                }
+                WithPerceptionTracking {
+                    stageNavRow(color: .purple, systemImage: "terminal", title: Text("More Features")) {
+                        DeveloperView()
+                    }
+                    .badge(DeveloperSettings.shared.isPublishing ? Text(verbatim: "") : nil)
+                }
+            }
+        }
+    }
+
+    private var aboutCard: some View {
+        StageCard {
+            VStack(spacing: 6) {
+                Image(systemName: "pianokeys")
+                    .font(.system(size: 44))
+                Text(verbatim: "SkyAutoPiano")
+                    .font(.title3.bold())
+                Text(verbatim: versionDisplay)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text("《光遇》15 键自动弹琴：自动识别琴键位置，内置曲库，支持播放列表、随机播放、变速与热门歌曲。")
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private var projectCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("项目")
+                    .font(.headline)
+                Button {
+                    openURL(Self.appRepository)
+                } label: {
+                    HStack(spacing: 12) {
+                        SettingsRowLabel(color: Color(white: 0.22), systemImage: "chevron.left.forwardslash.chevron.right", symbolSize: 11, title: Text("GitHub 仓库 SkyAutoPianoApp"))
+                        Spacer()
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .foregroundStyle(.primary)
+                }
+                .buttonStyle(PianoPressButtonStyle(mode: .plain))
+            }
+        }
+    }
+
+    private var opensourceCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("开源与致谢")
+                    .font(.headline)
+                Button {
+                    openURL(Self.sourceCode)
+                } label: {
+                    HStack(spacing: 12) {
+                        SettingsRowLabel(color: .teal, systemImage: "chevron.left.forwardslash.chevron.right", symbolSize: 11, title: Text("基于 Swipt 开源代码构建"))
+                        Spacer()
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .foregroundStyle(.primary)
+                }
+                .buttonStyle(PianoPressButtonStyle(mode: .plain))
+                stageNavRow(color: .gray, systemImage: "doc.text", title: Text("开源许可证 GPL-3.0")) {
+                    LicenseView()
+                }
+                stageNavRow(color: .orange, systemImage: "music.note.list", symbolSize: 13, title: Text("曲库来源说明")) {
+                    LibrarySourceView()
+                }
+            }
+        }
+    }
+
+    private var appInfoCard: some View {
+        StageCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("应用信息")
+                    .font(.headline)
+                HStack {
+                    Text("版本")
+                    Spacer()
+                    Text(verbatim: versionDisplay)
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("应用标识")
+                    Spacer()
+                    Text(verbatim: bundleID)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+    #endif
+
+    #if os(macOS)
+    private var macBody: some View {
+        Form {
             Section {
                 NavigationLink {
                     AppSettingsView()
                 } label: {
                     SettingsRowLabel(color: .gray, systemImage: "app", title: Text("App"))
                 }
-                #if os(iOS)
-                if Platform.isSupported {
-                    NavigationLink {
-                        TutorialSetupView(onFinish: {})
-                    } label: {
-                        SettingsRowLabel(color: .blue, systemImage: "book", title: Text("教程设置"))
-                    }
-                    NavigationLink {
-                        BackgroundView()
-                    } label: {
-                        SettingsRowLabel(color: .green, systemImage: "arrow.clockwise.circle", symbolSize: 13, title: Text("Background Service"))
-                    }
-                    NavigationLink {
-                        AutoUnlockView()
-                    } label: {
-                        SettingsRowLabel(color: .orange, systemImage: "lock.open", title: Text("Automatic Unlock"))
-                    }
-                    WithPerceptionTracking {
-                        NavigationLink {
-                            DeveloperView()
-                        } label: {
-                            SettingsRowLabel(color: .purple, systemImage: "terminal", title: Text("More Features"))
-                        }
-                        .badge(DeveloperSettings.shared.isPublishing ? Text(verbatim: "") : nil)
-                    }
-                }
-                #endif
             }
             // About page (spec item 20, wording approved 2026-11-11):
             // header, project links, open-source credits, app info and
@@ -189,12 +412,11 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        #if os(macOS)
         .formStyle(.grouped)
         .unboundedFormWidth()
-        #endif
         .navigationTitle("Settings")
     }
+    #endif
 
     #if os(iOS)
     /// The import path PairingSetupView used during setup:
@@ -264,12 +486,88 @@ private struct AppSettingsView: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                StageCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Version")
+                            .font(.headline)
+                        HStack {
+                            Label("Current Version", systemImage: "number")
+                            Spacer()
+                            Text(verbatim: versionDisplay)
+                                .foregroundStyle(.secondary)
+                        }
+                        // The installed engine version, read live
+                        // from the swiplet store (build 10): the
+                        // bundled copy replaces the installed one
+                        // only when its marker is strictly newer,
+                        // so this is the version actually running.
+                        WithPerceptionTracking {
+                            let engine = SwipletStore.shared.versions[SwipletStore.bundledID]
+                            HStack {
+                                Label("引擎", systemImage: "cpu")
+                                Spacer()
+                                Text(verbatim: engine ?? "—")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        PianoBlockButton(
+                            kind: .secondary,
+                            title: isCheckingUpdate ? String(localized: "Checking for Updates…") : String(localized: "Check for Updates"),
+                            disabled: isCheckingUpdate
+                        ) {
+                            Task { await checkForUpdates() }
+                        }
+                    }
+                }
+                StageCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Cache")
+                            .font(.headline)
+                        HStack {
+                            Label("Cache Size", systemImage: "internaldrive")
+                            Spacer()
+                            if let cacheSize {
+                                Text(cacheSize.formatted(.byteCount(style: .file)))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        if let cacheSize, cacheSize > 0 {
+                            PianoBlockButton(kind: .danger, title: String(localized: "Clear Cache")) {
+                                Task { await clearCache() }
+                            }
+                        }
+                    }
+                }
+                Color.clear.frame(height: 60)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+        }
+        .background(StageBackground())
+        .navigationTitle("App")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert($alert)
+        .task {
+            cacheSize = await Task.detached(priority: .utility) { AppDirectory.cacheSize() }.value
+        }
+        #else
         Form {
             Section("Version") {
                 LabeledContentCompat {
                     Text(verbatim: versionDisplay)
                 } label: {
                     Label("Current Version", systemImage: "number")
+                }
+                WithPerceptionTracking {
+                    let engine = SwipletStore.shared.versions[SwipletStore.bundledID]
+                    LabeledContentCompat {
+                        Text(verbatim: engine ?? "—")
+                    } label: {
+                        Label("引擎", systemImage: "cpu")
+                    }
                 }
                 Button {
                     Task { await checkForUpdates() }
@@ -306,17 +604,14 @@ private struct AppSettingsView: View {
                 }
             }
         }
-        #if os(macOS)
         .formStyle(.grouped)
         .unboundedFormWidth()
-        #else
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .navigationTitle("App")
         .alert($alert)
         .task {
             cacheSize = await Task.detached(priority: .utility) { AppDirectory.cacheSize() }.value
         }
+        #endif
     }
 
     private func checkForUpdates() async {

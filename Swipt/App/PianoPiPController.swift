@@ -166,7 +166,7 @@ final class PianoPiPController: NSObject {
         // fight over it. The session is never deactivated here.
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default)
+            try session.setCategory(.playback, mode: .moviePlayback)
             try session.setActive(true)
             AppLogLine("PiP", "audio session .playback active")
         } catch {
@@ -670,22 +670,19 @@ final class PianoPiPController: NSObject {
             return nil
         }
         // The duration is the frame's LIFE on the layer's
-        // timeline. It started at 1/30s (the video habit), which
-        // left the layer holding no valid frame for 97% of every
-        // second — a black window while the log showed the start
-        // succeeding (Grace's 1.0.2(4) log, 2026-12-09). Build 5
-        // stretched it to 2s and the window was STILL black on
-        // device: once the app is suspended in the game nothing
-        // pushes at all (the tick is a main-runloop timer), so
-        // ANY finite life expires early in the visit and the
-        // window sits black for the rest of it. The card is a
-        // poster, not a video: indefinite duration — each frame
-        // lives until its replacement's timestamp arrives, which
-        // is exactly how the next push replaces it while the app
-        // is awake, and a suspended app leaves the last card up
-        // instead of a black rectangle.
+        // timeline. Build 6–8 used .positiveInfinity here and
+        // the window stayed black on device while the log showed
+        // every push enqueued: the layer never presented a frame.
+        // The working references all disagree with that shape —
+        // CabinPlay's decoder (which displays on this phone)
+        // uses .invalid, the Sylar custom-content PiP uses a
+        // finite 1s. .invalid means "no duration given": the
+        // layer shows the frame until its replacement arrives,
+        // which is exactly how the next 1s push replaces it
+        // while the app is awake, and a suspended app leaves
+        // the last card up instead of a black rectangle.
         var timing = CMSampleTimingInfo(
-            duration: .positiveInfinity,
+            duration: .invalid,
             presentationTimeStamp: presentationTime,
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
@@ -697,12 +694,22 @@ final class PianoPiPController: NSObject {
             let sample else {
             return nil
         }
-        // No DisplayImmediately attachment: that flag exists to
-        // BYPASS a layer's timeline, and this layer is driven by
-        // its timebase — the working PiP implementations ship
-        // plain timed samples, and with the flag set the preview
-        // could render while the layer held nothing scheduled at
-        // the timebase's current time for PiP to snapshot.
+        // DisplayImmediately: the layer shows this frame at
+        // once, whatever its timestamp says. Builds 6–8
+        // deliberately left it off and the window stayed black
+        // while every push enqueued — the layer took the frames
+        // and never presented one. CabinPlay's decoder (which
+        // displays on this phone) sets this flag on every frame,
+        // and the display-order answer for exactly this symptom
+        // says the same: our frames arrive in display order, one
+        // newer than the last, so showing each at once IS the
+        // live update — the card stays real-time, never a still.
+        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) {
+            let dict = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            CFDictionarySetValue(dict,
+                                 Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
+                                 Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+        }
         return sample
     }
 }

@@ -31,6 +31,10 @@ struct HomeView: View {
 
     var body: some View {
         layout
+            // Stage is a dark-only design (approved 2026-12-10):
+            // pin dark so the navy stage and dark cards never mix
+            // with light system chrome.
+            .preferredColorScheme(.dark)
             .modifier(ErrorAlertPresenter())
             #if os(iOS)
             .background {

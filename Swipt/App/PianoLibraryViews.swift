@@ -1,19 +1,19 @@
 import Foundation
 import SwiftUI
 
-/// Pages for the four library entries, the assistive dot and the
-/// tutorial (NATIVE-PLAN §6). Batch 2 fleshed out the three song
-/// libraries and the play queue; batch 3 finished the dot and
-/// tutorial pages against mockups native-07 / native-08.
+/// Pages for the library, the play queue, the assistive dot and the
+/// tutorial (NATIVE-PLAN §6). Stage direction: dark stage, amber
+/// key-light, the Library is one page with a built-in / hot / mine
+/// switch inside it, and the queue rows stagger in.
 
 /// Light row highlight while this row's song is the one previewing
-/// (§4); rows that are not previewing keep the system background.
+/// (§4); rows that are not previewing keep the stage background.
 private struct PianoRowHighlightModifier: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
         if active {
-            content.listRowBackground(Color.blue.opacity(0.16))
+            content.listRowBackground(StageTheme.amber.opacity(0.16))
         } else {
             content
         }
@@ -30,7 +30,7 @@ private struct PianoEqualizerBars: View {
             HStack(alignment: .center, spacing: 2.5) {
                 ForEach(0 ..< 3, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(Color.white)
+                        .fill(Color.black)
                         .frame(width: 3, height: CGFloat(5 + 9 * (0.5 + 0.5 * sin(t * 5 + Double(index) * 1.15))))
                 }
             }
@@ -44,9 +44,10 @@ private struct PianoEqualizerBars: View {
 /// preview player, animated equalizer bars while it is previewing,
 /// ❚❚ while it is loaded but paused. All state comes from the one
 /// shared PreviewStore — the row stores nothing, so switching songs
-/// resets the previous row on its own.
+/// resets the previous row on its own. Shared with the queue sheet
+/// and the Player, so it is internal, not private.
 @available(iOS 17.4, *)
-private struct PianoPreviewButton: View {
+struct PianoPreviewButton: View {
     @ObservedObject private var preview = PreviewStore.shared
     let source: PreviewSong.Source
     let onPlay: () -> Void
@@ -64,19 +65,19 @@ private struct PianoPreviewButton: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(isPlaying ? Color.blue : Color.blue.opacity(0.3))
+                    .fill(isPlaying ? StageTheme.amber : StageTheme.amber.opacity(0.3))
                 Circle()
-                    .strokeBorder(Color.blue, lineWidth: 1.5)
+                    .strokeBorder(StageTheme.amber, lineWidth: 1.5)
                 if isPlaying {
                     PianoEqualizerBars()
                 } else if isCurrent {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.black)
                 } else {
                     Image(systemName: "play.fill")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.black)
                         .offset(x: 1)
                 }
             }
@@ -130,9 +131,9 @@ private struct PianoSongRow: View {
             Button(action: onAdd) {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.black)
                     .frame(width: 30, height: 30)
-                    .background(.blue, in: Circle())
+                    .background(StageTheme.amber, in: Circle())
             }
             .buttonStyle(PianoPressButtonStyle(pressedScale: 0.92))
         }
@@ -140,47 +141,142 @@ private struct PianoSongRow: View {
     }
 }
 
+/// One Library page for all three song lists (Stage): a segmented
+/// switch at the top — custom boxes, not the system's segmented
+/// Picker, so the 2026-12-08 ghost-label glitch can't come back —
+/// one search field, and the preview conductor pinned above the
+/// tab bar while a song is previewing.
 @available(iOS 17.4, *)
-struct PianoBuiltinListView: View {
+struct PianoLibraryView: View {
+    private enum Segment: String, CaseIterable {
+        case builtin
+        case hot
+        case mine
+    }
+
     @ObservedObject private var preview = PreviewStore.shared
     @ObservedObject private var store = PianoStore.shared
+    @State private var segment: Segment = .builtin
     @State private var query = ""
+    @State private var mineEntries: [PianoSongEntry] = []
+    @State private var isRefreshing = false
+    @State private var appeared = false
 
     var body: some View {
         List {
-            if preview.library.isEmpty {
-                Text("Loading the Library…")
-                    .foregroundStyle(.secondary)
-            } else if sections.isEmpty {
-                Text("No song matches. Try another title.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(sections, id: \.letter) { section in
-                    Section(section.letter) {
-                        ForEach(section.entries) { entry in
-                            PianoSongRow(
-                                name: entry.n,
-                                meta: metaText(for: entry),
-                                previewSource: .builtin(entry.i),
-                                onPreview: { preview.preview(builtin: entry.i) }
-                            ) {
-                                store.addToQueue(id: "b\(entry.i)")
-                            }
-                        }
-                    }
+            Section {
+                HStack(spacing: 12) {
+                    segmentBox(title: String(localized: "Built-in Library"), segment: .builtin)
+                    segmentBox(title: String(localized: "Hot Songs"), segment: .hot)
+                    segmentBox(title: String(localized: "My Library"), segment: .mine)
                 }
-                Section {
-                    Text(verbatim: String(format: String(localized: "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"), preview.library.count))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+            }
+            .listRowBackground(Color.clear)
+
+            switch segment {
+            case .builtin:
+                builtinContent
+            case .hot:
+                hotContent
+            case .mine:
+                mineContent
             }
         }
-        .searchable(
-            text: $query,
-            prompt: Text(verbatim: String(format: String(localized: "Search Songs (%lld in Total)"), preview.library.count)))
-        .navigationTitle("Built-in Library")
-        .task { PreviewStore.shared.loadDataIfNeeded() }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(StageBackground())
+        .searchable(text: $query, prompt: Text(verbatim: searchPrompt))
+        .navigationTitle("曲库")
+        .safeAreaInset(edge: .bottom) {
+            if preview.current != nil {
+                StageConductor(kind: .preview)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
+        }
+        .task {
+            PreviewStore.shared.loadDataIfNeeded()
+            await store.refreshHot()
+            mineEntries = await store.fetchMine()
+        }
+        .onAppear { appeared = true }
+    }
+
+    private var searchPrompt: String {
+        switch segment {
+        case .builtin:
+            String(format: String(localized: "Search Songs (%lld in Total)"), preview.library.count)
+        case .hot:
+            String(localized: "Search Hot Songs")
+        case .mine:
+            String(localized: "Search My Library")
+        }
+    }
+
+    private func segmentBox(title: String, segment: Segment) -> some View {
+        let selected = self.segment == segment
+        return Button {
+            self.segment = segment
+        } label: {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(selected ? .black : .primary)
+                .background(
+                    selected ? StageTheme.amber : StageTheme.cardBackground,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(selected ? Color.clear : StageTheme.cardBorder, lineWidth: 1)
+                }
+        }
+        .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.96))
+    }
+
+    // MARK: - Built-in
+
+    @ViewBuilder
+    private var builtinContent: some View {
+        if preview.library.isEmpty {
+            Section {
+                Text("Loading the Library…")
+                    .foregroundStyle(.secondary)
+            }
+            .listRowBackground(Color.clear)
+        } else if builtinSections.isEmpty {
+            Section {
+                Text("No song matches. Try another title.")
+                    .foregroundStyle(.secondary)
+            }
+            .listRowBackground(Color.clear)
+        } else {
+            ForEach(builtinSections, id: \.letter) { section in
+                Section(section.letter) {
+                    ForEach(Array(section.entries.enumerated()), id: \.element.i) { index, entry in
+                        PianoSongRow(
+                            name: entry.n,
+                            meta: metaText(for: entry),
+                            previewSource: .builtin(entry.i),
+                            onPreview: { preview.preview(builtin: entry.i) }
+                        ) {
+                            store.addToQueue(id: "b\(entry.i)")
+                        }
+                        .modifier(StageRowStagger(index: index, appeared: appeared))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Color.white.opacity(0.08))
+                    }
+                }
+            }
+            Section {
+                Text(verbatim: String(format: String(localized: "All %lld Songs · Sorted A–Z · Tap the Round Button to Preview, Tap + to Add to the Play Queue"), preview.library.count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .listRowBackground(Color.clear)
+        }
     }
 
     /// "Author · N notes · duration", skipping an empty author.
@@ -190,7 +286,7 @@ struct PianoBuiltinListView: View {
             .joined(separator: " · ")
     }
 
-    private var sections: [(letter: String, entries: [PianoLibraryEntry])] {
+    private var builtinSections: [(letter: String, entries: [PianoLibraryEntry])] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let shown = q.isEmpty
             ? preview.library
@@ -208,84 +304,84 @@ struct PianoBuiltinListView: View {
                 return l < r
             }
     }
-}
 
-@available(iOS 17.4, *)
-struct PianoHotListView: View {
-    @ObservedObject private var store = PianoStore.shared
-    @State private var isRefreshing = false
+    // MARK: - Hot
 
-    var body: some View {
-        List {
-            Section {
-                Text("Merged from the NetEase Cloud Music, QQ Music, Kugou and Soda Music charts. Only songs in the built-in library are shown.")
-                    .font(.subheadline)
-                if let date = store.hotDate, !date.isEmpty {
-                    Text(verbatim: String(format: String(localized: "Chart Date: %@"), date))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if store.hotRefreshFailed, !store.hotRows.isEmpty {
-                    // The rows below are the cached chart from the
-                    // last successful refresh — say so (§2 item 10).
-                    Text("Refresh Failed — Showing the Last Chart")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                }
-                Button {
-                    isRefreshing = true
-                    Task {
-                        await store.refreshHot()
-                        isRefreshing = false
-                    }
-                } label: {
-                    Text("Refresh the Chart")
-                }
-                .buttonStyle(PianoPressButtonStyle(mode: .plain))
-                .disabled(isRefreshing)
+    @ViewBuilder
+    private var hotContent: some View {
+        Section {
+            Text("Merged from the NetEase Cloud Music, QQ Music, Kugou and Soda Music charts. Only songs in the built-in library are shown.")
+                .font(.subheadline)
+            if let date = store.hotDate, !date.isEmpty {
+                Text(verbatim: String(format: String(localized: "Chart Date: %@"), date))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            if store.hotRows.isEmpty {
-                Section {
-                    Text(verbatim: store.hotRefreshFailed
-                        ? String(localized: "The Chart Could Not Be Refreshed. Check the Connection and Try Again.")
-                        : String(localized: "No chart yet. Tap Refresh the Chart."))
-                        .foregroundStyle(.secondary)
-                }
-            } else {
-                Section {
-                    ForEach(Array(store.hotRows.enumerated()), id: \.offset) { index, row in
-                        PianoSongRow(
-                            name: row.name, meta: row.meta, rank: index + 1,
-                            previewSource: .builtin(row.bid),
-                            onPreview: { PreviewStore.shared.preview(builtin: row.bid) }
-                        ) {
-                            store.addToQueue(id: "b\(row.bid)")
-                        }
-                    }
-                }
+            if store.hotRefreshFailed, !store.hotRows.isEmpty {
+                // The rows below are the cached chart from the
+                // last successful refresh — say so (§2 item 10).
+                Text("Refresh Failed — Showing the Last Chart")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
             }
+            Button {
+                isRefreshing = true
+                Task {
+                    await store.refreshHot()
+                    isRefreshing = false
+                }
+            } label: {
+                Text("Refresh the Chart")
+            }
+            .buttonStyle(PianoPressButtonStyle(mode: .plain))
+            .disabled(isRefreshing)
         }
-        .navigationTitle("Hot Songs")
-        .task {
-            PreviewStore.shared.loadDataIfNeeded()
-            await store.refreshHot()
+        .listRowBackground(Color.clear)
+
+        if hotShown.isEmpty {
+            Section {
+                Text(verbatim: store.hotRefreshFailed
+                    ? String(localized: "The Chart Could Not Be Refreshed. Check the Connection and Try Again.")
+                    : String(localized: "No chart yet. Tap Refresh the Chart."))
+                    .foregroundStyle(.secondary)
+            }
+            .listRowBackground(Color.clear)
+        } else {
+            Section {
+                ForEach(Array(hotShown.enumerated()), id: \.offset) { index, row in
+                    PianoSongRow(
+                        name: row.name, meta: row.meta, rank: index + 1,
+                        previewSource: .builtin(row.bid),
+                        onPreview: { PreviewStore.shared.preview(builtin: row.bid) }
+                    ) {
+                        store.addToQueue(id: "b\(row.bid)")
+                    }
+                    .modifier(StageRowStagger(index: index, appeared: appeared))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Color.white.opacity(0.08))
+                }
+            }
         }
     }
-}
 
-@available(iOS 17.4, *)
-struct PianoMineListView: View {
-    @ObservedObject private var store = PianoStore.shared
-    @State private var entries: [PianoSongEntry] = []
-    @State private var query = ""
+    private var hotShown: [PianoHotRow] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty ? store.hotRows : store.hotRows.filter { $0.name.lowercased().contains(q) }
+    }
 
-    var body: some View {
-        List {
-            if shown.isEmpty {
+    // MARK: - Mine
+
+    @ViewBuilder
+    private var mineContent: some View {
+        if mineShown.isEmpty {
+            Section {
                 Text("No imported songs yet. Import one with the clipboard or a file on the home page.")
                     .foregroundStyle(.secondary)
-            } else {
-                ForEach(shown) { entry in
+            }
+            .listRowBackground(Color.clear)
+        } else {
+            Section {
+                ForEach(Array(mineShown.enumerated()), id: \.element.id) { index, entry in
                     PianoSongRow(
                         name: entry.name, meta: entry.meta,
                         previewSource: .mine(entry.id),
@@ -293,38 +389,37 @@ struct PianoMineListView: View {
                     ) {
                         store.addToQueue(id: entry.id)
                     }
+                    .modifier(StageRowStagger(index: index, appeared: appeared))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Color.white.opacity(0.08))
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
-                            Task { entries = await store.deleteMine(id: entry.id) }
+                            Task { mineEntries = await store.deleteMine(id: entry.id) }
                         } label: {
                             Text("Delete")
                         }
                     }
                 }
-                Section {
-                    Text("Tap the Round Button to Preview, Tap + to Add to the Play Queue")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
-        }
-        .searchable(text: $query, prompt: Text("Search My Library"))
-        .navigationTitle("My Library")
-        .task {
-            PreviewStore.shared.loadDataIfNeeded()
-            entries = await store.fetchMine()
+            Section {
+                Text("Tap the Round Button to Preview, Tap + to Add to the Play Queue")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .listRowBackground(Color.clear)
         }
     }
 
-    private var shown: [PianoSongEntry] {
+    private var mineShown: [PianoSongEntry] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return q.isEmpty ? entries : entries.filter { $0.name.lowercased().contains(q) }
+        return q.isEmpty ? mineEntries : mineEntries.filter { $0.name.lowercased().contains(q) }
     }
 }
 
 @available(iOS 17.4, *)
 struct PianoQueueListView: View {
     @ObservedObject private var store = PianoStore.shared
+    @State private var appeared = false
 
     var body: some View {
         List {
@@ -338,6 +433,7 @@ struct PianoQueueListView: View {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
                         .foregroundStyle(.secondary)
                 }
+                .listRowBackground(Color.clear)
             } else {
                 Section {
                     ForEach(Array(store.queue.entries.enumerated()), id: \.offset) { index, entry in
@@ -347,42 +443,16 @@ struct PianoQueueListView: View {
                             // plays the song. The preview button
                             // inside keeps its own tap and the gear
                             // picker below keeps its own touches.
-                            HStack(spacing: 10) {
-                                Text(verbatim: "\(index + 1)")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 26, alignment: .trailing)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: entry.name)
-                                        .fontWeight(.semibold)
-                                        .lineLimit(2)
-                                    Text(verbatim: entry.meta)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if isCurrent(index) {
-                                    Text("Now Playing")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.green)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color.green.opacity(0.22), in: Capsule())
-                                }
-                                // Playlist preview (fix ⑱):
-                                // the same round button the
-                                // library rows carry, fed from
-                                // the entry's own notes in
-                                // queue.json.
-                                PianoPreviewButton(source: .queue(entry.previewID)) {
-                                    store.previewQueueEntry(at: index, previewID: entry.previewID)
-                                }
-                            }
-                    // Per-song speed gear (acceptance fix
-                    // ⑬): the same three presets as the
-                    // global speed, plus "Global" = follow
-                    // the global speed. Applies from the
-                    // song's next start. Four small boxes,
+                            StageQueueEntryTopRow(
+                                index: index,
+                                entry: entry,
+                                isCurrent: isCurrent(index)
+                            )
+                            // Per-song speed gear (acceptance fix
+                            // ⑬): the same three presets as the
+                            // global speed, plus "Global" = follow
+                            // the global speed. Applies from the
+                            // song's next start. Four small boxes,
                             // not the system's segmented picker —
                             // the same ghost-label glitch as the
                             // home speed control (Grace, 2026-12-08:
@@ -395,6 +465,9 @@ struct PianoQueueListView: View {
                             }
                             .padding(.leading, 36)
                         }
+                        .modifier(StageRowStagger(index: index, appeared: appeared))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Color.white.opacity(0.08))
                     }
                     .onDelete { offsets in
                         if let index = offsets.first {
@@ -406,13 +479,16 @@ struct PianoQueueListView: View {
                 } footer: {
                     Text("Swipe Left to Remove a Song.")
                 }
-                // Acceptance fix ⑰: no Clear Play Queue button on
-                // this page (Grace circled it: 不要这个). Clearing
-                // stays available in the home page's play section.
+                // No Clear button on this page (acceptance fix ⑰,
+                // 2026-12-06): clearing lives on Home only.
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(StageBackground())
         .navigationTitle("Play Queue")
         .task { await store.refreshQueue() }
+        .onAppear { appeared = true }
     }
 
     /// "N Songs · Played in Order" (build 8: shuffle is gone,
@@ -427,9 +503,9 @@ struct PianoQueueListView: View {
     }
 
     /// One per-song speed box: the compact sibling of the home
-    /// page's modeBox — same selected (blue) / unselected (filled,
-    /// hairline border) language and the same press style, sized
-    /// for four across inside a queue row.
+    /// page's speed boxes — same selected (amber) / unselected
+    /// (dark card, hairline border) language and the same press
+    /// style, sized for four across inside a queue row.
     private func gearBox(index: Int, title: String, value: Double) -> some View {
         let selected = store.queue.entries.indices.contains(index)
             && store.queue.entries[index].gear == value
@@ -438,16 +514,16 @@ struct PianoQueueListView: View {
         } label: {
             Text(verbatim: title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(selected ? .white : .primary)
+                .foregroundStyle(selected ? .black : .primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
                 .background(
-                    selected ? Color.blue : Color(uiColor: .tertiarySystemFill),
+                    selected ? StageTheme.amber : StageTheme.cardBackground,
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     if !selected {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1)
+                            .strokeBorder(StageTheme.cardBorder, lineWidth: 1)
                     }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -461,48 +537,70 @@ struct PianoDotView: View {
     @ObservedObject private var store = PianoStore.shared
 
     var body: some View {
-        Form {
-            Section("How to Use") {
-                Text("Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = open the song picker.")
-                    .font(.subheadline)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                StageCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("How to Use")
+                            .font(.headline)
+                        Text("Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = open the song picker.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                // Pairing is done in Settings, so this page only ever
+                // reads a snapshot of the pairing state when it opens.
+                // Both automatic actions need pairing (§2 items 19/21),
+                // so both sit in this section and both grey out unpaired.
+                StageCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("One-Tap Add (Pairing Required)")
+                            .font(.headline)
+                        Text("The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
+                            store.addAllShortcuts()
+                        }
+                        PianoBlockButton(kind: .primary, title: String(localized: "Go to AssistiveTouch Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
+                            store.goToAssistive()
+                        }
+                        if !PairingStore.shared.isPaired {
+                            Text("Pair first to use the automatic actions.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                StageCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Add Manually")
+                            .font(.headline)
+                        PianoBlockButton(kind: .secondary, title: String(localized: "Add “Pause / Resume”"), disabled: store.isBusy) {
+                            store.addShortcut("pauseresume")
+                        }
+                        PianoBlockButton(kind: .secondary, title: String(localized: "Add “Next Song”"), disabled: store.isBusy) {
+                            store.addShortcut("next")
+                        }
+                        PianoBlockButton(kind: .secondary, title: String(localized: "Add “Stop Playing”"), disabled: store.isBusy) {
+                            store.addShortcut("stop")
+                        }
+                        PianoBlockButton(kind: .secondary, title: String(localized: "Add “Switch Song”"), disabled: store.isBusy) {
+                            store.addShortcut("switchsong")
+                        }
+                        Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = switch song).")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                // Breathing room so the floating tab bar never
+                // covers the last card.
+                Color.clear.frame(height: 60)
             }
-            // Pairing is done in Settings, so this page only ever
-            // reads a snapshot of the pairing state when it opens.
-            // Both automatic actions need pairing (§2 items 19/21),
-            // so both sit in this section and both grey out unpaired.
-            Section {
-                Text("The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.")
-                    .font(.subheadline)
-                PianoBlockButton(kind: .primary, title: String(localized: "Add Shortcuts Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
-                    store.addAllShortcuts()
-                }
-                PianoBlockButton(kind: .primary, title: String(localized: "Go to AssistiveTouch Automatically (Pairing Required)"), disabled: !PairingStore.shared.isPaired || store.isBusy) {
-                    store.goToAssistive()
-                }
-            } header: {
-                Text("One-Tap Add (Pairing Required)")
-            } footer: {
-                if !PairingStore.shared.isPaired {
-                    Text("Pair first to use the automatic actions.")
-                }
-            }
-            Section("Add Manually") {
-                PianoBlockButton(kind: .secondary, title: String(localized: "Add “Pause / Resume”"), disabled: store.isBusy) {
-                    store.addShortcut("pauseresume")
-                }
-                PianoBlockButton(kind: .secondary, title: String(localized: "Add “Next Song”"), disabled: store.isBusy) {
-                    store.addShortcut("next")
-                }
-                PianoBlockButton(kind: .secondary, title: String(localized: "Add “Stop Playing”"), disabled: store.isBusy) {
-                    store.addShortcut("stop")
-                }
-                PianoBlockButton(kind: .secondary, title: String(localized: "Add “Switch Song”"), disabled: store.isBusy) {
-                    store.addShortcut("switchsong")
-                }
-                Text("Binding Path: Settings → Accessibility → Touch → AssistiveTouch → Custom Actions (single tap = pause / resume, double tap = next song, long press = switch song).")
-                    .font(.subheadline)
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
         }
+        .background(StageBackground())
         .navigationTitle("Assistive Dot (In-Game Control)")
     }
 }
@@ -510,26 +608,75 @@ struct PianoDotView: View {
 @available(iOS 17.4, *)
 struct PianoTutorialView: View {
     var body: some View {
-        List {
-            Section("Getting Ready") {
-                Text("1. Just open the app and play — the piano service gets itself ready, there is no switch to turn on. Before you enter the game, open LocalDevVPN and keep it connected (the Connection section on the home page shows the state); if you have not paired yet, pairing is done under “Pairing & Connection” in Settings.")
-                Text("2. Open Sky, walk up to a piano, take out the instrument, and make sure all 15 keys are fully on screen.")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                tutorialStep(
+                    number: 1,
+                    title: "配对",
+                    body: "打开 LocalDevVPN，设置里导入配对文件，或者无线配对（配对码上灵动岛）。"
+                )
+                tutorialStep(
+                    number: 2,
+                    title: "选歌",
+                    body: "曲库里挑歌，点试听先听听，喜欢的加进播放列表。"
+                )
+                tutorialStep(
+                    number: 3,
+                    title: "开始播放",
+                    body: "点开始播放，切到游戏里，琴键自己弹。第一次用先认一下键位：首页点「识别按键位置」，认好保存下来。"
+                )
+                tutorialStep(
+                    number: 4,
+                    title: "切歌",
+                    body: "长按小圆点，选一首就切过去。第一次用先在快捷指令里建好「切换歌曲」。"
+                )
+                StageCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            Text(verbatim: "点")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 34, height: 34)
+                                .background(.orange, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            Text("小圆点长按 = 切换歌曲")
+                                .font(.headline)
+                        }
+                        Text("快捷指令里三步：取播放列表 → 从列表中选取 → 切换到指定歌曲。")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("设置 → 辅助功能 → 触控 → 辅助触控里，把长按绑到「切换歌曲」上。")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                // Breathing room so the floating tab bar never
+                // covers the last card.
+                Color.clear.frame(height: 60)
             }
-            Section("Calibration (Required the First Time)") {
-                Text("3. Back here, tap “Recognize Key Positions”. The app jumps into the game and photographs the keys, then test-taps keys 1 to 15 one by one to check them; once every key matches, tap “Save the Recognized Positions”.")
-            }
-            Section("Choosing Songs and Playing") {
-                Text("4. Add songs from the built-in library or my library to the queue; your own sheets can be imported from the clipboard or a local file (only unencrypted Sky Studio JSON is accepted).")
-                Text("5. Tap “Start Playing” and switch back to Sky; the service plays in the game on its own, you do not need to stay on this page.")
-            }
-            Section("Assistive Dot (In-Game Control)") {
-                Text("6. In the Shortcuts app, create four shortcuts: for each, choose the “Run Piano Action” action and pick pause / resume, next song, stop, and switch song. Then in Settings → Accessibility → Touch → AssistiveTouch, turn the dot on and bind single tap to pause / resume, double tap to next song, and long press to switch song.")
-                Text("7. While playing, drag the dot to a corner of the screen so it does not sit on the piano keys.")
-            }
-            Section("Updates") {
-                Text("8. Check for updates under App in Settings (the app also checks on launch and when it returns to the foreground, and shows a prompt when a new version is found); the library updates together with the app.")
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+        }
+        .background(StageBackground())
+        .navigationTitle("使用教程")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func tutorialStep(number: Int, title: String, body: String) -> some View {
+        StageCard {
+            HStack(alignment: .top, spacing: 12) {
+                Text(verbatim: "\(number)")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 34, height: 34)
+                    .background(StageTheme.amber, in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                    Text(verbatim: body)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
-        .navigationTitle("Tutorial")
     }
 }
