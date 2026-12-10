@@ -2,7 +2,9 @@
 
 > **本仓库是 [Swipt](https://github.com/swipt-automation/swipt) 的 fork**，用于把《光遇》自动弹琴 **SkyAutoPiano** 做成一个独立 App：在 Swipt 宿主的应用层做适配，让插件版做不到的能力（页面内试听、画中画控制等）在 App 层实现。
 >
-> **目前状态：刚 fork，构建线筹备中，尚无可用的 App。** 想现在就用的，请用插件版（见下）。
+> 光遇自动弹琴 App，无需越狱和巨魔，无需另外单独安装游戏即可实现自动弹琴，不要求签名环境。
+>
+> **目前状态：已发布 1.0.3，见 [Releases](https://github.com/soci-art/SkyAutoPianoApp/releases)。**
 
 ## 这是什么
 
