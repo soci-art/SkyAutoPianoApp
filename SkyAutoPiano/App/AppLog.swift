@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// The app-wide log (Grace, 2026-12-07: no special zones —
 /// everything is recorded). Playback, picture in picture,

@@ -63,12 +63,18 @@ enum AppDatabase {
         degradedReason = reason
         AppLogLine("Database", "running on an in-memory database: \(reason)")
         do {
-            let queue = DatabaseQueue()
+            let queue = try DatabaseQueue()
             try migrator.migrate(queue)
             return queue
         } catch {
             AppDirectory.logger.error("cannot migrate the in-memory database: \(error, privacy: .public)")
-            return DatabaseQueue()
+            // An in-memory database has no file to fail on, so
+            // creating it essentially never throws — but GRDB marks
+            // the initializer throwing, and open() is a static-let
+            // initializer that cannot throw. If even an in-memory
+            // database cannot be created, there is no database to
+            // run on at all, so trap here rather than return nil.
+            return try! DatabaseQueue()
         }
     }
 
