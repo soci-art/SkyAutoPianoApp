@@ -82,6 +82,17 @@ final class PianoPiPController: NSObject {
     private var pipController: AVPictureInPictureController?
     private var tickTimer: Timer?
     private var layerObservation: NSKeyValueObservation?
+    /// The layer the ContentSource was built from (build 15):
+    /// the push lines log it next to the layer receiving the
+    /// frames, so a stale-controller/layer mismatch — the
+    /// window bound to one layer while frames go to another —
+    /// shows up as two different identities in one log.
+    private var contentLayerId: ObjectIdentifier?
+    /// readyForDisplay observer token (build 15): status
+    /// .rendering does not mean the layer has user-visible
+    /// content — readyForDisplay is the signal that does, and
+    /// it is only delivered by notification, never by KVO.
+    private var readyForDisplayObserver: NSObjectProtocol?
     /// One surfaced start failure per prepare cycle is enough;
     /// the dialog waits in the app for the user's return.
     private var diagnosticSurfaced = false
@@ -245,6 +256,14 @@ final class PianoPiPController: NSObject {
             }
             AppLogLine("PiP", "layer status -> \(statusText), error \(errorText)")
         }
+        contentLayerId = ObjectIdentifier(layer)
+        readyForDisplayObserver = NotificationCenter.default.addObserver(
+            forName: AVSampleBufferDisplayLayerReadyForDisplayDidChangeNotification,
+            object: layer, queue: .main
+        ) { [weak layer] _ in
+            AppLogLine("PiP", "readyForDisplay -> \(layer?.readyForDisplay ?? false)")
+        }
+        AppLogLine("PiP", "prepare diag: host \(host.frame) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
         AppLogLine("PiP", "prepared: host-clock PTS, layer status \(layer.status.rawValue)")
         refresh(pushAlways: true)
         startTicking()
@@ -254,6 +273,11 @@ final class PianoPiPController: NSObject {
         AppLogLine("PiP", "teardown")
         layerObservation?.invalidate()
         layerObservation = nil
+        if let observer = readyForDisplayObserver {
+            NotificationCenter.default.removeObserver(observer)
+            readyForDisplayObserver = nil
+        }
+        contentLayerId = nil
         tickTimer?.invalidate()
         tickTimer = nil
         if pipController?.isPictureInPictureActive == true {
@@ -517,10 +541,27 @@ final class PianoPiPController: NSObject {
     // MARK: - Rendering
 
     private func pushFrame(_ content: Content) {
-        guard let layer = displayLayer, let image = Self.render(content) else {
-            AppLogLine("PiP", "push dropped: no layer or render failed")
+        guard let layer = displayLayer else {
+            AppLogLine("PiP", "push dropped: no layer")
             return
         }
+        guard let image = Self.render(content) else {
+            AppLogLine("PiP", "push dropped: render returned nil")
+            return
+        }
+        // Mean brightness of the rendered card (build 15): the
+        // card's dark-gray background plus white text reads
+        // ~0.15–0.25; a 0.00 here proves the render path itself
+        // produces black, which the push log alone cannot tell
+        // apart from a presentation failure.
+        let bright = String(format: "%.2f", Self.meanBrightness(of: image))
+        // The layer state at push time, in one place: brightness,
+        // readyForDisplay (the user-visible-content signal,
+        // distinct from status), bounds, and both layer
+        // identities — the one the ContentSource holds and the
+        // one receiving the frames — plus the paused answer the
+        // delegate is giving the system while the window is up.
+        let diag = "bright \(bright), readyForDisplay \(layer.readyForDisplay), bounds \(Int(layer.bounds.width))x\(Int(layer.bounds.height)), layerId \(ObjectIdentifier(layer)), srcLayerId \(String(describing: contentLayerId)), paused \(pausedForDelegate)"
         // Stamped with a host-clock read (build 14): the layer
         // runs on its default host-clock timebase — no custom
         // control timebase — so a host-clock PTS is the same
@@ -544,18 +585,18 @@ final class PianoPiPController: NSObject {
             layer.flush()
             if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
                 layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued after flush (layer was failed), pts \(pts), pipActive \(pipActive)")
+                AppLogLine("PiP", "push enqueued after flush (layer was failed), pts \(pts), pipActive \(pipActive), \(diag)")
             } else {
-                AppLogLine("PiP", "push dropped: sample creation failed after flush, pts \(pts)")
+                AppLogLine("PiP", "push dropped: sample creation failed after flush, pts \(pts), \(diag)")
             }
             return
         }
         if layer.isReadyForMoreMediaData {
             if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
                 layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued, pts \(pts), pipActive \(pipActive)")
+                AppLogLine("PiP", "push enqueued, pts \(pts), pipActive \(pipActive), \(diag)")
             } else {
-                AppLogLine("PiP", "push dropped: sample creation failed, pts \(pts)")
+                AppLogLine("PiP", "push dropped: sample creation failed, pts \(pts), \(diag)")
             }
             return
         }
@@ -570,13 +611,13 @@ final class PianoPiPController: NSObject {
             layer.flush()
             if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
                 layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued after flush (layer not ready), pts \(pts), pipActive \(pipActive)")
+                AppLogLine("PiP", "push enqueued after flush (layer not ready), pts \(pts), pipActive \(pipActive), \(diag)")
             } else {
-                AppLogLine("PiP", "push dropped: sample creation failed after not-ready flush, pts \(pts)")
+                AppLogLine("PiP", "push dropped: sample creation failed after not-ready flush, pts \(pts), \(diag)")
             }
             return
         }
-        AppLogLine("PiP", "push dropped: layer not ready, pts \(pts), pipActive \(pipActive)")
+        AppLogLine("PiP", "push dropped: layer not ready, pts \(pts), pipActive \(pipActive), \(diag)")
     }
 
     /// The card, drawn for the small window: dark card, one title
@@ -625,6 +666,31 @@ final class PianoPiPController: NSObject {
         return image.cgImage
     }
 
+    /// Mean luminance of a rendered card, 0 = pure black
+    /// (build 15): an 8×8 downsample is enough to tell a black
+    /// frame from the card, and it costs nothing at one push a
+    /// second. -1 means the probe itself failed.
+    private static func meanBrightness(of image: CGImage) -> Double {
+        let size = 8
+        guard let context = CGContext(
+            data: nil, width: size, height: size, bitsPerComponent: 8,
+            bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else {
+            return -1
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
+        guard let data = context.data else { return -1 }
+        let bytes = data.bindMemory(to: UInt8.self, capacity: size * size * 4)
+        var sum = 0.0
+        for i in 0 ..< size * size {
+            sum += 0.2126 * Double(bytes[i * 4])
+                + 0.7152 * Double(bytes[i * 4 + 1])
+                + 0.0722 * Double(bytes[i * 4 + 2])
+        }
+        return sum / Double(size * size) / 255.0
+    }
+
     private static func sampleBuffer(from image: CGImage, presentationTime: CMTime) -> CMSampleBuffer? {
         let width = image.width
         let height = image.height
@@ -637,6 +703,7 @@ final class PianoPiPController: NSObject {
             kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA,
             attributes as CFDictionary, &pixelBuffer) == kCVReturnSuccess,
             let buffer = pixelBuffer else {
+            AppLogLine("PiP", "sampleBuffer failed: pixel buffer")
             return nil
         }
         CVPixelBufferLockBaseAddress(buffer, [])
@@ -648,6 +715,7 @@ final class PianoPiPController: NSObject {
                 space: CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         else {
+            AppLogLine("PiP", "sampleBuffer failed: bitmap context")
             return nil
         }
         context.translateBy(x: 0, y: CGFloat(height))
@@ -658,6 +726,7 @@ final class PianoPiPController: NSObject {
             allocator: kCFAllocatorDefault, imageBuffer: buffer,
             formatDescriptionOut: &formatDescription) == noErr,
             let format = formatDescription else {
+            AppLogLine("PiP", "sampleBuffer failed: format description")
             return nil
         }
         // The duration is the frame's LIFE on the layer's
@@ -683,6 +752,7 @@ final class PianoPiPController: NSObject {
                 sampleTiming: pointer, sampleBufferOut: &sample)
         }) == noErr,
             let sample else {
+            AppLogLine("PiP", "sampleBuffer failed: sample creation")
             return nil
         }
         // DisplayImmediately: the layer shows this frame at
@@ -832,7 +902,9 @@ extension PianoPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureController(
         _ pictureInPictureController: AVPictureInPictureController,
         didTransitionToRenderSize newRenderSize: CMVideoDimensions
-    ) {}
+    ) {
+        AppLogLine("PiP", "renderSize \(newRenderSize.width)x\(newRenderSize.height)")
+    }
 
     nonisolated func pictureInPictureController(
         _ pictureInPictureController: AVPictureInPictureController,

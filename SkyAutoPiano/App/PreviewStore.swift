@@ -64,7 +64,13 @@ final class PreviewStore: ObservableObject {
 
     @Published private(set) var current: PreviewSong?
     @Published private(set) var isPlaying = false
-    @Published private(set) var positionMs: Double = 0
+    /// The progress lives on its own object (build 15): the
+    /// position publishes 5 times a second while a song plays,
+    /// and every page that observes this store re-evaluated on
+    /// each publish. Only the Player's progress bar reads it,
+    /// so only that bar observes it — exactly like the key
+    /// lights in build 14.
+    let progress = PreviewProgress()
     /// The key lights live on their own object (build 14): they
     /// tick far faster than anything else (~8–10 strikes a
     /// second plus the 100 ms decay sweep), and every @Published
@@ -89,12 +95,22 @@ final class PreviewStore: ObservableObject {
     private var speed: Double = 1
     private var speedCancellable: AnyCancellable?
 
-    // Playback state.
-    private var notes: [(time: Int, key: Int)] = []
-    private var nextNote = 0
+    // Playback state. The note schedule and the timing base
+    // live in the current run (build 15): the background tick
+    // reads them off the main thread, so they are a Sendable
+    // snapshot, not @MainActor state.
+    private var currentRun: PreviewRun?
     private var clockTask: Task<Void, Never>?
     private var startStamp: CFTimeInterval = 0
     private var basePosition: Double = 0
+
+    /// The serial audio queue (build 15): every AVAudioPlayerNode
+    /// call — strikes, stops, fades, volume — runs here, never
+    /// on the main thread, and the queue serializes them, so a
+    /// fade can never kill a note a strike just started. Node
+    /// calls are thread-safe by design; the queue is what makes
+    /// the shared slot bookkeeping safe off the main thread.
+    nonisolated let audioQueue = DispatchQueue(label: "io.skyautopiano.app.preview-audio")
 
     // Audio: one player pair per key (15 keys × 2 nodes), so
     // re-striking a key cuts that key's old note with a short
@@ -103,24 +119,30 @@ final class PreviewStore: ObservableObject {
     // on 24 round-robin players. All pairs feed one submix through
     // a dynamics processor (limiter), then the main mixer.
     private let engine = AVAudioEngine()
-    private var keyNodes: [[AVAudioPlayerNode]] = []
-    private var activeSlot: [Int] = Array(repeating: 0, count: 15)
-    private var submix: AVAudioMixerNode?
+    /// Audio node state, touched off the main thread (build 15):
+    /// written once on the main thread by prepareAudio, before
+    /// any clock starts, and after that only on the serial audio
+    /// queue — the dispatch gives the ordering, the queue gives
+    /// the serialization, so no lock is needed. Never touch
+    /// these from anywhere else.
+    nonisolated(unsafe) private var keyNodes: [[AVAudioPlayerNode]] = []
+    nonisolated(unsafe) private var activeSlot: [Int] = Array(repeating: 0, count: 15)
+    nonisolated(unsafe) private var submix: AVAudioMixerNode?
     private var stopFadeTask: Task<Void, Never>?
-    private var buffers: [AVAudioPCMBuffer] = []
-    private var audioReady = false
+    nonisolated(unsafe) private var buffers: [AVAudioPCMBuffer] = []
+    nonisolated(unsafe) private var audioReady = false
     /// Per-key gain: the samples are full-volume piano, so each
     /// node runs at 0.6 before the limiter.
-    private let keyVolume: Float = 0.6
+    nonisolated let keyVolume: Float = 0.6
     /// Last time the tick published the position (throttled to
     /// 200ms, build 13). The tick itself still runs every 25ms
     /// and fires notes on time from its own local position; only
-    /// the @Published value is throttled, so the progress bar and
-    /// time text refresh at most 5 times a second instead of 40
-    /// — and the library and queue pages stop re-rendering on
-    /// every tick. Direct assignments (select / pause / natural
-    /// end) still publish at once: those are state changes, not
-    /// the periodic tick.
+    /// the published value is throttled, so the progress bar
+    /// refreshes at most 5 times a second instead of 40 — and
+    /// since build 15 the publish lands on the progress object,
+    /// so no page re-renders on it at all. Direct assignments
+    /// (select / pause / natural end) still publish at once:
+    /// those are state changes, not the periodic tick.
     private var lastPositionPublish: CFTimeInterval = 0
 
     private init() {
@@ -291,9 +313,8 @@ final class PreviewStore: ObservableObject {
         // must not let the previous song play out underneath.
         stopAllPlayers(immediate: true)
         current = song
-        positionMs = 0
+        progress.set(0)
         basePosition = 0
-        nextNote = 0
         lights.reset()
         let defaults = UserDefaults.standard
         switch song.source {
@@ -318,29 +339,50 @@ final class PreviewStore: ObservableObject {
     func play() {
         guard let song = current, let flat = notes(for: song.source), !flat.isEmpty else { return }
         AppLogLine("Preview", "play: \(song.title)")
-        rebuildNotes(from: flat)
+        let list = rebuildNotes(from: flat)
         guard prepareAudio() else { return }
         // A pause fade in flight is cancelled and the submix gain
         // restored; nodes stopped by pause/select start again
-        // (play() on an already-playing node is a no-op).
+        // (play() on an already-playing node is a no-op). The
+        // node calls run on the serial audio queue, in order
+        // with any stop the select just queued.
         stopFadeTask?.cancel()
         stopFadeTask = nil
-        submix?.volume = 0.9
-        for pair in keyNodes { for player in pair { player.play() } }
-        if positionMs >= Double(song.durationMs) {
-            positionMs = 0
+        audioQueue.async { [weak self] in
+            guard let self else { return }
+            self.submix?.volume = 0.9
+            for pair in self.keyNodes { for player in pair { player.play() } }
+        }
+        // Resume cursor: the previous run's cursor when the notes
+        // are the same (a pause/resume) — exact, no note lost or
+        // repeated in the gap. A fresh start or a rewind starts
+        // at 0; without a matching run, the first note after the
+        // position.
+        let startCursor: Int
+        if progress.positionMs >= Double(song.durationMs) {
+            progress.set(0)
             basePosition = 0
-            nextNote = 0
+            startCursor = 0
         } else {
-            basePosition = positionMs
+            basePosition = progress.positionMs
+            if basePosition <= 0 {
+                startCursor = 0
+            } else if let run = currentRun, run.notes.elementsEqual(list, by: { $0.time == $1.time && $0.key == $1.key }) {
+                startCursor = run.cursor()
+            } else {
+                startCursor = list.firstIndex(where: { Double($0.time) > basePosition }) ?? list.count
+            }
         }
         startStamp = CACurrentMediaTime()
         isPlaying = true
+        currentRun = PreviewRun(
+            notes: list, durationMs: song.durationMs, startCursor: startCursor,
+            basePosition: basePosition, startStamp: startStamp, speed: speed)
         startClock()
     }
 
     func pause() {
-        positionMs = currentPosition()
+        progress.set(currentPosition())
         stopClock()
         isPlaying = false
         // Pause stops the sound, not just the clock: every key
@@ -350,7 +392,7 @@ final class PreviewStore: ObservableObject {
         lights.reset()
     }
 
-    private func rebuildNotes(from flat: [Int]) {
+    private func rebuildNotes(from flat: [Int]) -> [(time: Int, key: Int)] {
         var list: [(time: Int, key: Int)] = []
         list.reserveCapacity(flat.count / 2)
         var index = 0
@@ -358,7 +400,7 @@ final class PreviewStore: ObservableObject {
             list.append((time: flat[index], key: flat[index + 1]))
             index += 2
         }
-        notes = list.sorted { $0.time < $1.time }
+        return list.sorted { $0.time < $1.time }
     }
 
     private func applySpeed(_ value: Double) {
@@ -366,6 +408,11 @@ final class PreviewStore: ObservableObject {
         if isPlaying {
             basePosition = currentPosition()
             startStamp = CACurrentMediaTime()
+            // The running tick reads its timing from the run, so
+            // a speed change re-bases the run instead of
+            // restarting the clock: the note cursor is untouched
+            // and no note is lost or repeated in the change.
+            currentRun?.rebase(basePosition: basePosition, startStamp: startStamp, speed: value)
         }
         speed = value
     }
@@ -374,16 +421,100 @@ final class PreviewStore: ObservableObject {
         if isPlaying {
             return basePosition + (CACurrentMediaTime() - startStamp) * 1000 * speed
         }
-        return positionMs
+        return progress.positionMs
     }
 
     // MARK: - Clock
 
+    /// One playback run (build 15): the immutable note schedule
+    /// plus the timing base and the note cursor the background
+    /// tick reads. The timing triple (base, stamp, speed) is
+    /// re-based by applySpeed on the main thread while the run
+    /// lives, and the cursor is written back by the tick after
+    /// every iteration so a pause/resume loses no note — so
+    /// both sit behind one lock; the notes, duration and start
+    /// cursor never change after creation. The lock is only
+    /// ever held for scalar reads/writes, never across an
+    /// await or another lock, so it cannot deadlock.
+    private final class PreviewRun: @unchecked Sendable {
+        let notes: [(time: Int, key: Int)]
+        let durationMs: Int
+        let startCursor: Int
+        private let lock = NSLock()
+        private var _basePosition: Double
+        private var _startStamp: CFTimeInterval
+        private var _speed: Double
+        private var _cursor: Int
+
+        init(notes: [(time: Int, key: Int)], durationMs: Int, startCursor: Int, basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+            self.notes = notes
+            self.durationMs = durationMs
+            self.startCursor = startCursor
+            self._basePosition = basePosition
+            self._startStamp = startStamp
+            self._speed = speed
+            self._cursor = startCursor
+        }
+
+        func timing() -> (basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+            lock.withLock { (_basePosition, _startStamp, _speed) }
+        }
+
+        func rebase(basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+            lock.withLock {
+                _basePosition = basePosition
+                _startStamp = startStamp
+                _speed = speed
+            }
+        }
+
+        func cursor() -> Int {
+            lock.withLock { _cursor }
+        }
+
+        func setCursor(_ value: Int) {
+            lock.withLock { _cursor = value }
+        }
+    }
+
+    /// The 25 ms clock runs on a detached task (build 15): the
+    /// old MainActor loop woke the main thread 40 times a second
+    /// to fire notes and sweep lights, and that cadence competed
+    /// with scrolling on the same thread. The detached loop only
+    /// times and detects due notes; the audio scheduling goes to
+    /// the serial audio queue, and the lights, the throttled
+    /// progress publish and the natural end hop to the main
+    /// actor once per tick, batched. Notes fire from the tick's
+    /// own local `position`, so a delayed main-actor hop never
+    /// delays a note — and the position comes from the wall
+    /// clock, so a late tick catches up instead of drifting.
     private func startClock() {
         stopClock()
-        clockTask = Task { [weak self] in
+        guard let run = currentRun else { return }
+        clockTask = Task.detached(priority: .userInitiated) { [weak self, run] in
+            var cursor = run.startCursor
             while !Task.isCancelled {
-                self?.tick()
+                let (basePosition, startStamp, speed) = run.timing()
+                let position = basePosition + (CACurrentMediaTime() - startStamp) * 1000 * speed
+                var dueKeys: [Int] = []
+                while cursor < run.notes.count, Double(run.notes[cursor].time) <= position {
+                    let note = run.notes[cursor]
+                    if note.key >= 0, note.key < 15 {
+                        dueKeys.append(note.key)
+                    }
+                    cursor += 1
+                }
+                // Written back before the hop, so a pause in this
+                // window still resumes from the exact cursor.
+                run.setCursor(cursor)
+                if !dueKeys.isEmpty {
+                    self?.audioQueue.async { [weak self] in self?.strikeAudio(keys: dueKeys) }
+                }
+                let ended = position > Double(run.durationMs) + 400
+                await MainActor.run { [weak self] in
+                    self?.tickMain(position: position, keys: dueKeys, ended: ended)
+                }
+                if ended { return }
                 try? await Task.sleep(nanoseconds: 25_000_000)
             }
         }
@@ -394,36 +525,30 @@ final class PreviewStore: ObservableObject {
         clockTask = nil
     }
 
-    private func tick() {
-        guard isPlaying, let current else { return }
-        let position = currentPosition()
-        // Notes fire from the tick's own local `position`, so the
-        // publish throttle below never delays a note — only the
-        // @Published value is throttled (see lastPositionPublish).
+    /// One main-actor hop per tick, batched: the lights, the
+    /// throttled progress publish and the natural end — the only
+    /// tick work that needs the main thread.
+    private func tickMain(position: Double, keys: [Int], ended: Bool) {
+        guard isPlaying else { return }
         let now = CACurrentMediaTime()
         if now - lastPositionPublish >= 0.2 {
             lastPositionPublish = now
-            positionMs = position
+            progress.set(position)
         }
-        while nextNote < notes.count, Double(notes[nextNote].time) <= position {
-            let note = notes[nextNote]
-            if note.key >= 0, note.key < 15 {
-                strike(key: note.key)
-            }
-            nextNote += 1
+        for key in keys {
+            lights.strike(key: key)
         }
         lights.decayTick()
-        if position > Double(current.durationMs) + 400 {
+        if ended {
             // Natural end: stop, rewind, keep the song on the card.
             // The sound stops with the song — every player fades
             // out and stops, like pause.
             stopClock()
             isPlaying = false
             stopAllPlayers(immediate: false)
-            positionMs = 0
+            progress.set(0)
             basePosition = 0
-            nextNote = 0
-            notes = []
+            currentRun = nil
             lights.reset()
         }
     }
@@ -508,24 +633,44 @@ final class PreviewStore: ObservableObject {
     /// Stop every key player now (song switch) or after a short
     /// release fade (pause / natural end). A fade in flight is
     /// cancelled by play(), which restarts the nodes it stopped.
+    /// The node calls run on the serial audio queue, in order
+    /// with the strikes: a stop queued after a strike stops
+    /// that strike at once, and a play queued after a stop
+    /// starts clean.
     private func stopAllPlayers(immediate: Bool) {
         stopFadeTask?.cancel()
         stopFadeTask = nil
         guard audioReady else { return }
         if immediate {
-            for pair in keyNodes { for player in pair { player.stop() } }
-            submix?.volume = 0.9
-        } else {
-            stopFadeTask = Task { [weak self] in
+            audioQueue.async { [weak self] in
                 guard let self else { return }
-                for step in 1 ... 4 {
-                    try? await Task.sleep(nanoseconds: 20_000_000)
-                    if Task.isCancelled { return }
-                    self.submix?.volume = 0.9 * Float(1 - Double(step) / 4)
-                }
-                if Task.isCancelled { return }
                 for pair in self.keyNodes { for player in pair { player.stop() } }
                 self.submix?.volume = 0.9
+            }
+        } else {
+            stopFadeTask = Task.detached(priority: .userInitiated) { [weak self] in
+                for step in 1 ... 4 {
+                    try? await Task.sleep(nanoseconds: 20_000_000)
+                    if Task.isCancelled {
+                        // Cancelled mid-fade (play() restarts the
+                        // nodes): leave the gain where play puts
+                        // it instead of mid-ramp.
+                        self?.audioQueue.async { [weak self] in self?.submix?.volume = 0.9 }
+                        return
+                    }
+                    self?.audioQueue.async { [weak self] in
+                        self?.submix?.volume = 0.9 * Float(1 - Double(step) / 4)
+                    }
+                }
+                if Task.isCancelled {
+                    self?.audioQueue.async { [weak self] in self?.submix?.volume = 0.9 }
+                    return
+                }
+                self?.audioQueue.async { [weak self] in
+                    guard let self else { return }
+                    for pair in self.keyNodes { for player in pair { player.stop() } }
+                    self.submix?.volume = 0.9
+                }
             }
         }
     }
@@ -533,38 +678,46 @@ final class PreviewStore: ObservableObject {
     /// Fade one node's old note out over ~30ms, then stop it.
     /// Aborts at once if the node is struck again mid-fade (it
     /// became the sounding slot again) — the volume ramp must
-    /// never touch a live note.
-    private func fadeOutKeyNode(_ node: AVAudioPlayerNode, key: Int, slot: Int) {
-        Task { [weak self] in
-            guard let self else { return }
-            for step in 1 ... 3 {
-                try? await Task.sleep(nanoseconds: 10_000_000)
-                if Task.isCancelled { return }
-                guard self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
+    /// never touch a live note. The steps run on the serial
+    /// audio queue, so the slot guard reads the same queue the
+    /// strikes write: a re-strike between steps aborts the fade
+    /// before it can touch the live note — exactly the old
+    /// MainActor Task's guard, without the main thread.
+    nonisolated private func fadeOutKeyNode(key: Int, slot: Int) {
+        for step in 1 ... 3 {
+            audioQueue.asyncAfter(deadline: .now() + .milliseconds(10 * step)) { [weak self] in
+                guard let self, self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
+                let node = self.keyNodes[key][slot]
                 node.volume = self.keyVolume * Float(1 - Double(step) / 3)
+                if step == 3 {
+                    node.stop()
+                }
             }
-            if Task.isCancelled { return }
-            guard self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
-            node.stop()
         }
     }
 
-    private func strike(key: Int) {
-        guard audioReady, key < buffers.count, key < keyNodes.count else { return }
-        // Re-striking a key cuts that key's old note first: the old
-        // node fades out on its own, the new note starts at once
-        // on the pair's idle node.
-        let slot = activeSlot[key]
-        let other = 1 - slot
-        fadeOutKeyNode(keyNodes[key][slot], key: key, slot: slot)
-        let node = keyNodes[key][other]
-        node.stop()
-        node.volume = keyVolume
-        node.scheduleBuffer(buffers[key], at: nil, options: [], completionHandler: nil)
-        node.play()
-        activeSlot[key] = other
-        // Light the key at once: the strike is the timing signal;
-        // the tick only decays, throttled to 100ms.
-        lights.strike(key: key)
+    /// Audio-only strike, on the serial audio queue (build 15):
+    /// node scheduling needs no main thread, and the queue
+    /// serializes strikes against stops and fades, so a fade can
+    /// never kill a note a strike just started. The light is lit
+    /// by the tick's main-actor hop, not here — the @Published
+    /// write stays on the main thread, as the brief requires.
+    nonisolated private func strikeAudio(keys: [Int]) {
+        guard audioReady else { return }
+        for key in keys {
+            guard key < buffers.count, key < keyNodes.count else { continue }
+            // Re-striking a key cuts that key's old note first: the old
+            // node fades out on its own, the new note starts at once
+            // on the pair's idle node.
+            let slot = activeSlot[key]
+            let other = 1 - slot
+            fadeOutKeyNode(key: key, slot: slot)
+            let node = keyNodes[key][other]
+            node.stop()
+            node.volume = keyVolume
+            node.scheduleBuffer(buffers[key], at: nil, options: [], completionHandler: nil)
+            node.play()
+            activeSlot[key] = other
+        }
     }
 }

@@ -14,7 +14,7 @@ struct PianoPlayerView: View {
         var parts: [String] = []
         if !song.author.isEmpty { parts.append(song.author) }
         if song.noteCount > 0 { parts.append("\(song.noteCount) 音") }
-        parts.append(timeText(song.durationMs))
+        parts.append(pianoTimeText(song.durationMs))
         return parts.joined(separator: " · ")
     }
 
@@ -45,7 +45,7 @@ struct PianoPlayerView: View {
 
                 StageKeyGrid(keyHeight: 64)
 
-                progressBar
+                PianoPlayerProgressBar()
 
                 HStack(spacing: 24) {
                     Spacer()
@@ -118,10 +118,19 @@ struct PianoPlayerView: View {
         .navigationTitle("正在试听")
         .navigationBarTitleDisplayMode(.inline)
     }
+}
 
-    private var progressBar: some View {
+/// The Player's progress bar, on its own (build 15): it is the
+/// only view that reads the preview position, so it observes the
+/// progress object directly — a 5 Hz publish re-runs this small
+/// bar and nothing else, instead of the whole Player page.
+private struct PianoPlayerProgressBar: View {
+    @ObservedObject private var preview = PreviewStore.shared
+    @ObservedObject private var progress = PreviewStore.shared.progress
+
+    var body: some View {
         let duration = max(1, preview.current?.durationMs ?? 0)
-        let fraction = min(1, max(0, preview.positionMs / Double(duration)))
+        let fraction = min(1, max(0, progress.positionMs / Double(duration)))
         return VStack(spacing: 6) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
@@ -132,17 +141,17 @@ struct PianoPlayerView: View {
             }
             .frame(height: 5)
             HStack {
-                Text(verbatim: timeText(Int(preview.positionMs)))
+                Text(verbatim: pianoTimeText(Int(progress.positionMs)))
                 Spacer()
-                Text(verbatim: timeText(preview.current?.durationMs ?? 0))
+                Text(verbatim: pianoTimeText(preview.current?.durationMs ?? 0))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
         }
     }
+}
 
-    private func timeText(_ ms: Int) -> String {
-        let total = max(0, ms / 1000)
-        return "\(total / 60):\(String(format: "%02d", total % 60))"
-    }
+private func pianoTimeText(_ ms: Int) -> String {
+    let total = max(0, ms / 1000)
+    return "\(total / 60):\(String(format: "%02d", total % 60))"
 }
