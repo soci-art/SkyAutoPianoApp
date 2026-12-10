@@ -57,7 +57,7 @@ func ConnectRemotePairing(ctx context.Context, options RemotePairingOptions) (*D
 	}
 	ctx, cancel := context.WithTimeout(ctx, remotePairingTimeout)
 	defer cancel()
-	var dialer net.Dialer{Timeout: remotePairingTimeout}
+	var dialer = net.Dialer{Timeout: remotePairingTimeout}
 	conn, err := dialer.DialContext(ctx, "tcp", options.Address.String())
 	if err != nil {
 		return nil, E.Cause(err, "connect to remote pairing")
