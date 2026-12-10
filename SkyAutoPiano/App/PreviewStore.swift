@@ -457,6 +457,12 @@ final class PreviewStore: ObservableObject {
         guard let run = currentRun else { return }
         clockTask = Task.detached(priority: .userInitiated) { [weak self, run] in
             var cursor = run.startCursor
+            // 1.0.3(3): the lights' own cursor, separate from
+            // the 50 ms lookahead cursor above. It starts where
+            // the sound starts (the run's start cursor) and
+            // advances only through due notes (see the light
+            // loop below).
+            var lightCursor = run.startCursor
             var lastUiHop: CFTimeInterval = 0
             // 1.0.3(2) timing diagnostics: the next device log
             // adjudicates whether the 25 ms tick or the
@@ -498,6 +504,13 @@ final class PreviewStore: ObservableObject {
                 // fire only for notes due now, so they never
                 // lead the sound. A note due in ≤2 ms, or
                 // already due, schedules immediately, as before.
+                // 1.0.3(3): the lights use their own cursor
+                // below, not the lookahead cursor — collecting
+                // them from the lookahead cursor starved them
+                // (build 2 regression: the cursor consumed
+                // notes before they were due, so dueKeys came
+                // out empty in the steady state and no key
+                // ever lit).
                 let horizon = position + 50
                 var dueKeys: [Int] = []
                 var strikes: [(key: Int, dueHost: Double)] = []
@@ -529,10 +542,36 @@ final class PreviewStore: ObservableObject {
                         if leadMs.isFinite { maxLeadMs = max(maxLeadMs, leadMs) }
                     }
                     strikes.append((key: note.key, dueHost: dueHost))
-                    if noteTime <= position {
+                    cursor += 1
+                }
+                // Lights (1.0.3(3)): their own cursor. The
+                // lookahead cursor above consumes notes before
+                // they are due, so collecting due keys from it
+                // left the lights with nothing in the steady
+                // state — build 2 regression, keys never lit
+                // while the sound played fine. The light cursor
+                // advances only through notes already due, so a
+                // key lights exactly when its note sounds; it
+                // never leads the sound. Same-key repeats light
+                // once per tick (the set below dedupes). A
+                // mid-play speed change re-bases the run's
+                // timing, which the tick re-reads every
+                // iteration, so lights stay aligned with sound.
+                // On pause/resume the new clock restarts the
+                // light cursor at the run's start cursor — the
+                // same place the sound resumes — so no light is
+                // lost or repeated beyond the ≤50 ms the sound
+                // itself skips on resume (accepted build-2
+                // limit).
+                var seenLightKeys = Set<Int>()
+                while lightCursor < run.notes.count {
+                    let note = run.notes[lightCursor]
+                    if Double(note.time) > position { break }
+                    guard note.key >= 0, note.key < 15 else { lightCursor += 1; continue }
+                    if seenLightKeys.insert(note.key).inserted {
                         dueKeys.append(note.key)
                     }
-                    cursor += 1
+                    lightCursor += 1
                 }
                 // Written back before the hop, so a pause in this
                 // window still resumes from the exact cursor.

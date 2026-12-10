@@ -199,11 +199,19 @@ final class PianoPiPController: NSObject {
         // full-screen content: the system's automatic
         // inline-to-PiP hand-off only fires for a source that is
         // genuinely on screen, and the manual start raced the
-        // background suspension from behind the same cover. The
-        // card therefore shows as a small live preview in the
-        // corner while the switch is on — that visible card is
-        // what the system morphs into the floating window when
-        // the app leaves for the game.
+        // background suspension from behind the same cover.
+        // 1.0.3(3) (Grace: hide the corner card, verify on
+        // device): the host is hidden instead of shown as a
+        // small live preview in the corner — it stays in the
+        // window's hierarchy and its layer keeps receiving
+        // frames, and the PiP controller still takes that layer
+        // as its source. RISK, to be settled by the device test:
+        // isHidden may count as "not on screen" for the
+        // automatic hand-off, the same failure shape as builds
+        // 8–9; if the floating window stops appearing, the
+        // fallback is a 1×1 host in the corner (still on
+        // screen, effectively invisible), not a return to the
+        // visible card.
         let host = PiPHostView(frame: CGRect(
             x: window.bounds.width - 132, y: window.bounds.height - 155,
             width: 120, height: 51))
@@ -211,6 +219,7 @@ final class PianoPiPController: NSObject {
         host.layer.cornerRadius = 10
         host.layer.masksToBounds = true
         window.addSubview(host)
+        host.isHidden = true
         let layer = host.sampleLayer
         layer.videoGravity = .resizeAspect
         // No custom control timebase on the layer (build 14):
@@ -273,7 +282,7 @@ final class PianoPiPController: NSObject {
         ) { [weak layer] _ in
             AppLogLine("PiP", "readyForDisplay -> \(layer?.isReadyForDisplay ?? false)")
         }
-        AppLogLine("PiP", "prepare diag: host \(host.frame) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
+        AppLogLine("PiP", "prepare diag: host \(host.frame) hostHidden \(host.isHidden) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
         AppLogLine("PiP", "prepared: host-clock PTS, layer status \(layer.status.rawValue)")
         refresh(pushAlways: true)
         startTicking()
@@ -755,8 +764,17 @@ final class PianoPiPController: NSObject {
             AppLogLine("PiP", "sampleBuffer failed: bitmap context")
             return nil
         }
-        context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: 1, y: -1)
+        // 1.0.3(3): no vertical flip here. translate+scale(1,-1)
+        // is the textbook correction for producing a CGImage /
+        // UIImage (which reads row 0 as the top row), but a video
+        // frame already reads row 0 as the top row — with the flip
+        // the frame came out upside-down on device (1.0.3(2):
+        // title at the bottom, "Next:" at the top, every glyph
+        // inverted; a top-bottom flip of the device screenshot
+        // reads exactly upright, a 180° rotation does not). The
+        // CGImage from render() is upright, so it draws upright
+        // as-is. meanBrightness reads that same CGImage, so it
+        // is unaffected by this change.
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         var formatDescription: CMVideoFormatDescription?
         guard CMVideoFormatDescriptionCreateForImageBuffer(

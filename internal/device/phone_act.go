@@ -20,8 +20,15 @@ import (
 
 // A test app came to the front 122 to 138 ms after a warm launch request and
 // 662 to 1,042 ms after a cold one, and Clock 1.71 s after a cold one
-// (iPhone18,2, iOS 27.2 24B115).
-const launchLimit = 3500 * time.Millisecond
+// (iPhone18,2, iOS 27.2 24B115). Those are light apps; Sky is a heavy game
+// whose cold start takes longer — the 1.0.3(2) device log (2026-12-11
+// 00:56:42) shows it still not in front after 3.5 s, so the enter-game
+// check failed the whole action. 10 s covers a game cold start with
+// headroom. The limit is only a bound: waitFor returns at once when the
+// target is already front, so a warm launch or an already-front app costs
+// nothing extra. The home-button SpringBoard wait shares this bound; it
+// only waits the full limit when the press fails to reach SpringBoard.
+const launchLimit = 10000 * time.Millisecond
 
 // A text field takes the focus as the tap's touch-up is handled, and the
 // device reports the change within 150 ms (iPad17,1, iPadOS 27.2 24B115).
