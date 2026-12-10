@@ -131,7 +131,10 @@ func (p *Phone) Events(ctx context.Context, emit func(Event)) error {
 	for {
 		c, operation, done, err := p.begin(ctx)
 		if err != nil {
-			return err
+			if err := p.watchBeginErr(ctx, err); err != nil {
+				return err
+			}
+			continue
 		}
 		received, cancel := c.events.subscribe(nil)
 		for operation.Err() == nil {

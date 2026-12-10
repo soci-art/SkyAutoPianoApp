@@ -30,6 +30,12 @@ const (
 // point of a touch may be a different key.
 const maxTouchPoints = 15
 
+// MaxTouchTime bounds one touch gesture: 600,000 ms (10 minutes), derived
+// from the longest song in the built-in library (534,264 ms) so every real
+// song fits and a corrupt timestamp cannot wedge the HID queue for an hour.
+// The TS import side enforces the same bound (K1).
+const MaxTouchTime = 600 * time.Second
+
 type TouchSample struct {
 	X, Y float64
 	T    time.Duration
@@ -47,9 +53,11 @@ func tap(ctx context.Context, geometry phoneGeometry, input *hid.Client, at Poin
 			}
 		}
 		if err := input.SetTouches(ctx, touch, hid.EdgeNone); err != nil {
+			liftBestEffort(ctx, input, touch)
 			return err
 		}
 		if err := sleep(ctx, hold); err != nil {
+			liftBestEffort(ctx, input, touch)
 			return err
 		}
 		if err := input.LiftTouches(ctx, touch); err != nil {
@@ -57,6 +65,18 @@ func tap(ctx context.Context, geometry phoneGeometry, input *hid.Client, at Poin
 		}
 	}
 	return nil
+}
+
+// liftBestEffort lifts fingers that may still be down after a touch failed
+// midway, so a broken gesture cannot leave a key stuck down. The lift runs
+// on a detached context with its own short timeout: a caller context that
+// was cancelled (or a dead connection) must not block the lift, and a lift
+// that cannot be delivered is ignored — the original error is the one
+// reported.
+func liftBestEffort(ctx context.Context, input *hid.Client, touches []hid.Touch) {
+	liftCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	_ = input.LiftTouches(liftCtx, touches)
 }
 
 // A move that reaches its end in one frame, with no position in between, does
@@ -141,6 +161,9 @@ func checkFingers(geometry phoneGeometry, fingers [][]TouchSample) error {
 			if err := geometry.check(Point{sample.X, sample.Y}); err != nil {
 				return err
 			}
+			if sample.T < 0 || sample.T > MaxTouchTime {
+				return E.New("touch times must be within 0 and ", MaxTouchTime)
+			}
 			if index > 0 && sample.T < finger[index-1].T {
 				return E.New("touch times must not decrease")
 			}
@@ -156,18 +179,21 @@ func play(ctx context.Context, geometry phoneGeometry, input *hid.Client, finger
 		edge = geometry.edge(Point{fingers[0][0].X, fingers[0][0].Y})
 	}
 	started := time.Now()
+	var touches []hid.Touch
 	for frame := 0; ; frame++ {
 		elapsed := min(time.Duration(frame)*touchFrame, end)
-		touches := common.Map(fingers, func(finger []TouchSample) hid.Touch {
+		touches = common.Map(fingers, func(finger []TouchSample) hid.Touch {
 			return geometry.touch(sampleAt(finger, elapsed))
 		})
 		if err := input.SetTouches(ctx, touches, edge); err != nil {
+			liftBestEffort(ctx, input, touches)
 			return err
 		}
 		if elapsed == end {
 			return input.LiftTouches(ctx, touches)
 		}
 		if err := sleep(ctx, time.Until(started.Add(time.Duration(frame+1)*touchFrame))); err != nil {
+			liftBestEffort(ctx, input, touches)
 			return err
 		}
 	}

@@ -31,6 +31,18 @@ nonisolated final class AppLog: @unchecked Sendable {
     private let queue = DispatchQueue(label: "io.skyautopiano.app.log")
     private let maxBytes = 512 * 1024
     private let formatter: DateFormatter
+    /// A-L5: the settings summary used to re-read and re-split
+    /// the whole file on every render. The stats are now cached
+    /// on the log queue and invalidated by the next append /
+    /// trim / clear, so a render reuses the last computation.
+    private var cachedStats: (lines: Int, bytes: Int)?
+    /// A-L14: once the file is over the cap, every append used
+    /// to trigger a full read + rewrite (~1 MB of file IO per
+    /// second from the PiP tick). Trims now run at most once a
+    /// minute, or immediately when the file has doubled past the
+    /// cap; a failed trim backs off the same way instead of
+    /// retrying on every line.
+    private var lastTrimAttempt: Date?
 
     private init() {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -56,6 +68,7 @@ nonisolated final class AppLog: @unchecked Sendable {
         } else {
             try? data.write(to: fileURL, options: .atomic)
         }
+        cachedStats = nil
         trimIfNeeded()
     }
 
@@ -64,13 +77,27 @@ nonisolated final class AppLog: @unchecked Sendable {
     /// on a line boundary.
     private func trimIfNeeded() {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
-              size.intValue > maxBytes,
-              let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return }
+              size.intValue > maxBytes else { return }
+        // A-L14 throttle: at most one trim attempt a minute
+        // unless the file has doubled past the cap.
+        let now = Date()
+        if let last = lastTrimAttempt, now.timeIntervalSince(last) < 60, size.intValue < maxBytes * 2 {
+            return
+        }
+        lastTrimAttempt = now
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else {
+            // Read failed: back off (the throttle above) instead
+            // of retrying on every line; the file grows slowly
+            // (~2 short lines a second) until a trim succeeds.
+            AppDirectory.logger.error("log trim failed: could not read the log file")
+            return
+        }
         var kept = String(text.suffix(maxBytes * 3 / 5))
         if let newline = kept.firstIndex(of: "\n") {
             kept = String(kept[kept.index(after: newline)...])
         }
         try? kept.write(to: fileURL, atomically: true, encoding: .utf8)
+        cachedStats = nil
     }
 
     /// The whole log, oldest first; empty when nothing has been
@@ -84,15 +111,25 @@ nonisolated final class AppLog: @unchecked Sendable {
     func clear() {
         queue.sync {
             try? FileManager.default.removeItem(at: fileURL)
+            cachedStats = nil
         }
         log("Log", "log cleared")
     }
 
     /// (line count, byte size) for the settings summary row.
+    /// A-L5: cached — see cachedStats.
     var stats: (lines: Int, bytes: Int) {
-        let content = text()
-        guard !content.isEmpty else { return (0, 0) }
-        return (content.split(separator: "\n").count, content.utf8.count)
+        queue.sync {
+            if let cached = cachedStats {
+                return cached
+            }
+            let content = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
+            let result: (lines: Int, bytes: Int) = content.isEmpty
+                ? (lines: 0, bytes: 0)
+                : (lines: content.split(separator: "\n").count, bytes: content.utf8.count)
+            cachedStats = result
+            return result
+        }
     }
 }
 

@@ -44,7 +44,7 @@ Run from the repository root (make sky-piano runs it before an IPA build):
 The version marker is bumped above whatever the bundle carried: the app only
 replaces an installed swiplet when the bundled version is newer, so that bump
 is what makes devices pick the patched engine up. The floor is this build
-(0.4.9): the probe build (0.4.7) and the four-finger build (0.4.8) are both
+(0.4.15): the probe build (0.4.7) and the four-finger build (0.4.8) are both
 already on devices, and neither replaces without a newer number.
 """
 
@@ -58,7 +58,7 @@ from pathlib import Path
 
 SWIPLET = Path("SkyAutoPiano/sky-piano.swiplet")
 FINGERS = 15
-VERSION_FLOOR = "0.4.14"
+VERSION_FLOOR = "0.4.15"
 PROBE_NAME = "probe3"
 
 # Build-8 text, applied in reverse: over a bundle that already carries it, this

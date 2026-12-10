@@ -3,6 +3,19 @@ import GRDB
 import os
 
 enum AppDatabase {
+    /// Set when the on-disk database could not be opened and the
+    /// app is running on a throwaway in-memory database instead
+    /// (A-G1 / A-G2, 1.0.4): the on-disk file is left untouched so
+    /// a newer build — or a repaired install — can read it again.
+    /// PianoStore surfaces this once at startup.
+    static private(set) var degradedReason: String?
+
+    /// Consumed once by PianoStore at startup so the warning is
+    /// shown a single time per launch, not on every start() call.
+    static func clearDegradedReason() {
+        degradedReason = nil
+    }
+
     private static let url: URL = {
         #if os(iOS)
         let directory = AppDirectory.support
@@ -20,23 +33,58 @@ enum AppDatabase {
                 return try load()
             } catch let error as DatabaseError where error.resultCode == .SQLITE_CORRUPT || error.resultCode == .SQLITE_NOTADB {
                 AppDirectory.logger.error("reset \(url.lastPathComponent, privacy: .public): \(error, privacy: .public)")
+                AppLogLine("Database", "corrupt database, rebuilding empty: \(error)")
                 try remove()
                 return try load()
             }
+        } catch is SupersededError {
+            // A-G2 (D1: keep the data): an older build meeting a
+            // newer database must NOT delete it — the old code
+            // deleted the database and reset the whole support
+            // directory (queue, calibration, my songs included).
+            // Run on a throwaway in-memory database for this
+            // session and leave the file exactly as it is.
+            return fallbackQueue(reason: "This app is older than the data on this device, so it is running without the saved database. The data is untouched — reinstall the newer version to use it again.")
         } catch {
-            fatalError("cannot open \(url.lastPathComponent): \(error)")
+            // A-G1: any other open failure used to be a fatalError
+            // at every launch. Log it where the app log can show
+            // it and keep running on a throwaway in-memory
+            // database; the on-disk file stays for recovery.
+            AppDirectory.logger.error("cannot open \(url.lastPathComponent, privacy: .public): \(error, privacy: .public)")
+            AppLogLine("Database", "cannot open \(url.lastPathComponent): \(error)")
+            return fallbackQueue(reason: "The saved database could not be opened (\(error.localizedDescription)). The app is running with an empty database for this session; the saved file was left untouched.")
         }
     }
 
+    /// An empty in-memory database with the current migrations
+    /// applied, for sessions where the on-disk database is
+    /// unusable. Nothing written here ever touches the disk.
+    private static func fallbackQueue(reason: String) -> DatabaseQueue {
+        degradedReason = reason
+        AppLogLine("Database", "running on an in-memory database: \(reason)")
+        do {
+            let queue = DatabaseQueue()
+            try migrator.migrate(queue)
+            return queue
+        } catch {
+            AppDirectory.logger.error("cannot migrate the in-memory database: \(error, privacy: .public)")
+            return DatabaseQueue()
+        }
+    }
+
+    /// Thrown when the on-disk database was written by a newer
+    /// build (migrations this build does not know). Carries no
+    /// payload: the file must be left alone, not repaired.
+    private struct SupersededError: Error {}
+
     private static func load() throws -> DatabaseQueue {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        var database = try DatabaseQueue(path: url.path)
+        let database = try DatabaseQueue(path: url.path)
         if try database.read(migrator.hasBeenSuperseded) {
-            AppDirectory.logger.error("reset the data of a newer SkyAutoPiano")
+            AppDirectory.logger.error("the database is newer than this app build; leaving it untouched")
+            AppLogLine("Database", "the database is newer than this app build; leaving it untouched")
             try database.close()
-            try remove()
-            try AppDirectory.reset()
-            database = try DatabaseQueue(path: url.path)
+            throw SupersededError()
         }
         try migrator.migrate(database)
         return database

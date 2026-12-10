@@ -81,6 +81,14 @@ final class PianoPiPController: NSObject {
     private var displayLayer: AVSampleBufferDisplayLayer?
     private var pipController: AVPictureInPictureController?
     private var tickTimer: Timer?
+    /// A-L7: one-shot retry when prepareIfNeeded aborts for want
+    /// of a key window (scene switch in flight) — without it the
+    /// window never appeared until some later state change, and
+    /// there is no ticking yet to retry from (startTicking only
+    /// runs after a successful prepare).
+    private var prepareRetryTimer: Timer?
+    private var prepareRetryCount = 0
+    private static let maxPrepareRetries = 5
     private var layerObservation: NSKeyValueObservation?
     /// The layer the ContentSource was built from (build 15):
     /// the push lines log it next to the layer receiving the
@@ -189,7 +197,11 @@ final class PianoPiPController: NSObject {
             AppLogLine("PiP", "audio session setup failed: \(error.localizedDescription)")
         }
         guard let window = Self.keyWindow() else {
-            AppLogLine("PiP", "prepare aborted: no key window")
+            // A-L7: retry on a timer instead of waiting for the
+            // next state change — a scene switch in this exact
+            // instant used to kill the prepare for good.
+            AppLogLine("PiP", "prepare aborted: no key window (retry \(prepareRetryCount + 1)/\(Self.maxPrepareRetries))")
+            schedulePrepareRetry()
             return
         }
         // The host view sits ON SCREEN, topmost in the window
@@ -200,26 +212,24 @@ final class PianoPiPController: NSObject {
         // inline-to-PiP hand-off only fires for a source that is
         // genuinely on screen, and the manual start raced the
         // background suspension from behind the same cover.
-        // 1.0.3(3) (Grace: hide the corner card, verify on
-        // device): the host is hidden instead of shown as a
-        // small live preview in the corner — it stays in the
-        // window's hierarchy and its layer keeps receiving
-        // frames, and the PiP controller still takes that layer
-        // as its source. RISK, to be settled by the device test:
-        // isHidden may count as "not on screen" for the
-        // automatic hand-off, the same failure shape as builds
-        // 8–9; if the floating window stops appearing, the
-        // fallback is a 1×1 host in the corner (still on
-        // screen, effectively invisible), not a return to the
-        // visible card.
+        // 1.0.4 / C6 (Grace, 2026-12-11): 1.0.3(3) hid this host
+        // with isHidden = true and the floating window stopped
+        // appearing entirely (log SkyAutoPiano-log-94eac49d:
+        // pipeline healthy, readyForDisplay true, ioSurface
+        // true, pipActive false throughout) — a hidden host
+        // counts as "not on screen" for the automatic hand-off,
+        // exactly the risk the 1.0.3(3) report had written down.
+        // The host is now a 1×1 view in the corner: still on
+        // screen, effectively invisible, no return to the visible
+        // card. The 1×1 size only sizes the in-app host — the
+        // PiP window renders its own 640×272 frame from the
+        // layer, and the upright frame (1.0.3(3) item 1) is
+        // untouched: sampleBuffer still draws without the flip.
         let host = PiPHostView(frame: CGRect(
-            x: window.bounds.width - 132, y: window.bounds.height - 155,
-            width: 120, height: 51))
+            x: window.bounds.width - 2, y: window.bounds.height - 2,
+            width: 1, height: 1))
         host.isUserInteractionEnabled = false
-        host.layer.cornerRadius = 10
-        host.layer.masksToBounds = true
         window.addSubview(host)
-        host.isHidden = true
         let layer = host.sampleLayer
         layer.videoGravity = .resizeAspect
         // No custom control timebase on the layer (build 14):
@@ -256,6 +266,9 @@ final class PianoPiPController: NSObject {
         hostView = host
         displayLayer = layer
         pipController = controller
+        prepareRetryTimer?.invalidate()
+        prepareRetryTimer = nil
+        prepareRetryCount = 0
         // The layer's own status and error are the deepest signal
         // this line has (Grace, 2026-12-07: the start failure's
         // generic wording gave no cause) — every change lands in
@@ -282,7 +295,7 @@ final class PianoPiPController: NSObject {
         ) { [weak layer] _ in
             AppLogLine("PiP", "readyForDisplay -> \(layer?.isReadyForDisplay ?? false)")
         }
-        AppLogLine("PiP", "prepare diag: host \(host.frame) hostHidden \(host.isHidden) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
+        AppLogLine("PiP", "prepare diag: host \(host.frame) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
         AppLogLine("PiP", "prepared: host-clock PTS, layer status \(layer.status.rawValue)")
         refresh(pushAlways: true)
         startTicking()
@@ -290,6 +303,9 @@ final class PianoPiPController: NSObject {
 
     private func teardown() {
         AppLogLine("PiP", "teardown")
+        prepareRetryTimer?.invalidate()
+        prepareRetryTimer = nil
+        prepareRetryCount = 0
         layerObservation?.invalidate()
         layerObservation = nil
         if let observer = readyForDisplayObserver {
@@ -347,6 +363,24 @@ final class PianoPiPController: NSObject {
     }
 
     // MARK: - Refresh
+
+    /// A-L7: one retry 2 s later, up to five attempts, for a
+    /// prepare that aborted for want of a key window. The timer
+    /// dies on teardown and on success; five failures in a row
+    /// just stop retrying (the next state change or foreground
+    /// return calls prepareIfNeeded again).
+    private func schedulePrepareRetry() {
+        guard prepareRetryTimer == nil, prepareRetryCount < Self.maxPrepareRetries else { return }
+        prepareRetryCount += 1
+        let timer = Timer(timeInterval: 2, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.prepareRetryTimer = nil
+                self?.prepareIfNeeded()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        prepareRetryTimer = timer
+    }
 
     private func startTicking() {
         guard tickTimer == nil else { return }
@@ -830,11 +864,13 @@ final class PianoPiPController: NSObject {
     }
 }
 
-/// The layer's host: a small, inert view sitting topmost in the
-/// key window's corner while the switch is on — the system's
-/// inline-to-PiP hand-off needs the display layer genuinely on
-/// screen (build 10 fix). Its 120×51 frame keeps the same wide,
-/// short aspect as the rendered frames.
+/// The layer's host: a 1×1 view in the key window's corner
+/// while the switch is on (1.0.4 / C6: the 120×51 corner card
+/// went in 1.0.3(3), then isHidden = true broke the automatic
+/// hand-off entirely) — the system's inline-to-PiP hand-off
+/// needs the display layer genuinely on screen (build 10 fix).
+/// The 1×1 size only sizes the in-app host; the PiP window
+/// renders its own 640×272 frame from the layer.
 private final class PiPHostView: UIView {
     override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
 
@@ -917,6 +953,13 @@ extension PianoPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
         Task { @MainActor in
             let state = PianoStore.shared.player.state
             if playing, state == "paused" {
+                PianoStore.shared.playOrPauseResume()
+            } else if playing, state == "idle" {
+                // A-L2 (D13: start the current song): idle used to
+                // be an undefined cell of this state machine — the
+                // PiP play key did nothing. playOrPauseResume's
+                // default branch sends "play", the same as the
+                // in-app default.
                 PianoStore.shared.playOrPauseResume()
             } else if !playing, state == "playing" {
                 PianoStore.shared.playOrPauseResume()

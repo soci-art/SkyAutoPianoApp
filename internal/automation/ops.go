@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -462,7 +463,16 @@ func deviceTouch(ctx context.Context, phone *device.Phone, call *operation) erro
 			if slices.Contains(sample[:], nil) {
 				return E.Cause1(ErrInvalid, E.New("touch samples need finite numbers [x, y, ms]"))
 			}
-			samples[index] = append(samples[index], device.TouchSample{X: *sample[0], Y: *sample[1], T: milliseconds(*sample[2])})
+			// Check the raw value before converting it: milliseconds(NaN)
+			// converts to an implementation-defined extreme duration, and
+			// a time past the longest real song can only wedge the HID
+			// queue, so NaN, infinite, negative and over-long times are
+			// all rejected here, never queued.
+			ms := *sample[2]
+			if math.IsNaN(ms) || math.IsInf(ms, 0) || ms < 0 || ms > float64(device.MaxTouchTime/time.Millisecond) {
+				return E.Cause1(ErrInvalid, E.New("touch sample times must be finite numbers from 0 to ", float64(device.MaxTouchTime/time.Millisecond), " ms"))
+			}
+			samples[index] = append(samples[index], device.TouchSample{X: *sample[0], Y: *sample[1], T: milliseconds(ms)})
 		}
 	}
 	return phone.Touch(ctx, samples)

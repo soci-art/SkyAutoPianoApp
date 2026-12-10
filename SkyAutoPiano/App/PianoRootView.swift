@@ -58,6 +58,15 @@ struct PianoBlockButton: View {
                             .strokeBorder(border, lineWidth: 1)
                     }
                 }
+                // C3 (1.0.4): the whole frame is the tap area, all
+                // four kinds. danger / ghost use a .clear
+                // background, which leaves no opaque hit shape —
+                // only the glyph strokes were tappable, so "Clear
+                // Cache" only answered to taps on the words.
+                // An explicit contentShape makes the clear
+                // background tappable too; the filled kinds get
+                // the same shape so the rule holds for every kind.
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PianoPressButtonStyle(mode: kind == .primary ? .filled : .plain, pressedScale: 0.96))
         .disabled(disabled)
@@ -205,14 +214,17 @@ struct PianoEntryRow: View {
     }
 }
 
-/// The Console Play page (v3, build 12): status capsules, a
-/// read-only now-playing card, the 15-key grid, speed boxes, and
-/// the Enter the Game button. The button jumps to the game and
-/// does NOT start playback — only the dot's start/pause gesture
-/// starts playback. The queue is its own tab now (alphabetical, no
-/// shuffle); the log, calibration, import and library live on
-/// their own pages; Clear Play Queue is gone entirely (build 12).
-/// No service switch, no version line, no refresh button.
+/// The Console Play page (v3, build 12): status capsules, the
+/// 15-key grid, speed boxes, and the Enter the Game button. The
+/// button jumps to the game and does NOT start playback — only
+/// the dot's start/pause gesture starts playback. The queue is
+/// its own tab now (alphabetical, no shuffle); the log,
+/// calibration, import and library live on their own pages;
+/// Clear Play Queue is gone entirely (build 12). The now-playing
+/// card is gone too (1.0.4 / C7, Grace: the card sat two-thirds
+/// empty) — song / progress / next live on the Queue page and
+/// the PiP page. No service switch, no version line, no refresh
+/// button.
 @available(iOS 17.4, *)
 struct PianoRootView: View {
     @ObservedObject private var store = PianoStore.shared
@@ -233,7 +245,6 @@ struct PianoRootView: View {
                     }
                 }
                 playHeader
-                nowPlayingCard
                 StageKeyGrid(keyHeight: 56)
                 StageSpeedBoxes()
                 PianoBlockButton(kind: .primary, title: String(localized: "Enter the Game")) {
@@ -298,62 +309,6 @@ struct PianoRootView: View {
         .overlay {
             Capsule().strokeBorder(StageTheme.cardBorder, lineWidth: 1)
         }
-    }
-
-    // MARK: - Now-playing card: status only, no transport
-
-    /// The current song, its progress and the next song, read live
-    /// from the same snapshot the PiP page uses. Read-only: this
-    /// card never starts, pauses or skips anything.
-    private var nowPlayingCard: some View {
-        let snap = store.nowPlayingSnapshot()
-        return StageCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: snap.title)
-                    .font(.headline)
-                    .lineLimit(1)
-                if !snap.meta.isEmpty {
-                    Text(verbatim: snap.meta)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if snap.durationMs > 0, let position = snap.positionMs {
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(StageTheme.keyFill)
-                            Capsule().fill(StageTheme.amber)
-                                .frame(width: proxy.size.width * CGFloat(snap.fraction ?? 0))
-                        }
-                    }
-                    .frame(height: 5)
-                    HStack {
-                        Text(verbatim: (snap.state == "paused" ? "\(String(localized: "Paused")) · " : "") + timeText(position))
-                        Spacer()
-                        Text(verbatim: timeText(snap.durationMs))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                } else if snap.state == "idle" && store.queue.entries.isEmpty {
-                    Text("The play queue is empty — add a few songs from the library.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(verbatim: snap.state == "paused"
-                        ? String(localized: "Paused")
-                        : snap.state == "playing"
-                        ? String(localized: "Playing Now")
-                        : String(localized: "Not Playing"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private func timeText(_ ms: Int) -> String {
-        let total = max(0, ms / 1000)
-        return "\(total / 60):\(String(format: "%02d", total % 60))"
     }
 
     // MARK: - Connection (§2 item 27: status only, no buttons)

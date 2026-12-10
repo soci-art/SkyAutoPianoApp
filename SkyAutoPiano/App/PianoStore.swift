@@ -143,6 +143,12 @@ final class PianoStore: ObservableObject {
     @Published private(set) var speed: Double = 1
     @Published private(set) var queue = PianoQueueView()
     @Published private(set) var mineTotal = 0
+    /// A-L12: bumped on every successful my-library refresh,
+    /// even when the total did not move — re-importing a song
+    /// that is already there changes its content, not its count,
+    /// and the list page watches this token (not the total) to
+    /// reload.
+    @Published private(set) var mineRefreshToken = 0
     @Published private(set) var hotDate: String?
     @Published private(set) var hotRows: [PianoHotRow] = []
     /// Set when the latest chart refresh could not produce a new
@@ -237,6 +243,15 @@ final class PianoStore: ObservableObject {
         }
         #endif
         refreshVPNInstalled()
+        // A-G1 / A-G2 (1.0.4): the database could not be opened
+        // and the app is running on a throwaway in-memory one —
+        // say so once, instead of silently running empty.
+        if let reason = AppDatabase.degradedReason {
+            AppDatabase.clearDegradedReason()
+            report = AlertState(
+                title: String(localized: "Database Unavailable"),
+                message: reason)
+        }
         if !started {
             started = true
             let info = Bundle.main.infoDictionary
@@ -270,7 +285,13 @@ final class PianoStore: ObservableObject {
         let id = SwipletStore.bundledID
         guard SwipletStore.shared.directories[id] != nil else { return }
         if !SwipletStore.shared.service(of: id).enabled {
-            try? await SwipletStore.shared.setServiceEnabled(id, true)
+            do {
+                try await SwipletStore.shared.setServiceEnabled(id, true)
+            } catch {
+                // A-L13: a failed service start used to leave no
+                // trace in the exported app log at all.
+                AppLogLine("Service", "enable service failed: \(error.localizedDescription)")
+            }
         }
     }
 
@@ -447,7 +468,11 @@ final class PianoStore: ObservableObject {
         guard let output = try? await callRaw("status", inputJSON: "null"),
               let view = Self.decode(PianoStatusView.self, from: output) else { return }
         statusView = view
-        speed = view.speed
+        // A-M5: the engine's speed reaches here unclamped, unlike
+        // setSpeed's 0.5–2.0. A 0 or negative speed froze the
+        // preview position forever (ended never fires). Clamp to
+        // the same range; a non-finite value falls back to 1.
+        speed = view.speed.isFinite ? min(2, max(0.5, view.speed)) : 1
     }
 
     /// The saved calibration, read straight from calibration.json
@@ -557,9 +582,15 @@ final class PianoStore: ObservableObject {
 
     func savePendingCalibration() {
         guard let fit = pendingFit else { return }
-        recognizeText = nil
         let foundKeys = pendingFoundKeys
+        // A-L11: the sheet used to close (recognizeText = nil)
+        // BEFORE run()'s isBusy check, so a save tapped while
+        // "Recognize Again" was running closed the sheet and
+        // dropped the old result even though the save never ran.
+        // The close now lives inside run()'s body, which only
+        // executes once the busy check has passed.
         run(String(localized: "Save Calibration")) {
+            self.recognizeText = nil
             struct SaveInput: Encodable {
                 var x0: Double
                 var y0: Double
@@ -589,8 +620,26 @@ final class PianoStore: ObservableObject {
 
     // MARK: - Transport (silent on success, §2 item 13/15 pattern)
 
+    /// A-M1 / A-M2 (D12: the second tap gets the busy prompt,
+    /// exactly like run()): the transport actions used to fire
+    /// bare Tasks with no isBusy check, so a fast double-tap
+    /// sent two pauseresume / entergame commands — the second
+    /// one undoing the first.
+    private func busyGuard(title: String) -> Bool {
+        guard !isBusy else {
+            report = AlertState(
+                title: title,
+                message: String(localized: "The app is busy. Try again in a moment."))
+            return false
+        }
+        return true
+    }
+
     func playOrPauseResume() {
+        guard busyGuard(title: String(localized: "Playback")) else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 switch player.state {
                 case "playing", "paused":
@@ -608,7 +657,10 @@ final class PianoStore: ObservableObject {
     }
 
     func next() {
+        guard busyGuard(title: String(localized: "Next Song")) else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 _ = try await callReport("next")
                 AppLogLine("Play", "next tapped, song was \(player.song)")
@@ -627,7 +679,10 @@ final class PianoStore: ObservableObject {
     /// Silent on success; the engine's own message is the dialog
     /// when Sky cannot be opened.
     func enterGame() {
+        guard busyGuard(title: String(localized: "Enter the Game")) else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 let message = Self.decodeString(try await callRaw("entergame", inputJSON: "null"))
                 AppLogLine("Play", "enter game: \(message)")
@@ -648,7 +703,10 @@ final class PianoStore: ObservableObject {
     /// success like the rest of the transport; the status line
     /// and the row's Now Playing capsule show the result.
     func playQueue(at index: Int) {
+        guard busyGuard(title: String(localized: "Playback")) else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 _ = try await callRaw("queueplay", inputJSON: Self.encode(index))
                 let name = queue.entries.indices.contains(index) ? queue.entries[index].name : "?"
@@ -661,7 +719,10 @@ final class PianoStore: ObservableObject {
     }
 
     func stopPlayback() {
+        guard busyGuard(title: String(localized: "Stop")) else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 _ = try await callReport("stop")
                 AppLogLine("Play", "stop tapped, song was \(player.song)")
@@ -681,7 +742,14 @@ final class PianoStore: ObservableObject {
     /// the state.
     func setPlayMode(_ mode: String) {
         guard mode != queue.mode else { return }
+        // A-M1: the mode switch also goes through the engine, so
+        // it joins the same mutual exclusion — but silently: this
+        // is also called by refreshQueue's shuffle auto-fix, which
+        // must never pop a busy dialog on its own.
+        guard !isBusy else { return }
+        isBusy = true
         Task {
+            defer { isBusy = false }
             do {
                 let output = try await callRaw("setplaymode", inputJSON: Self.encode(mode))
                 if let view = Self.decode(PianoQueueView.self, from: output) {
@@ -700,7 +768,11 @@ final class PianoStore: ObservableObject {
         let clamped = min(2, max(0.5, (value * 20).rounded() / 20))
         Task {
             do {
-                _ = try await callReport("setspeed", input: String(format: "%.2f", clamped))
+                // A-L6: String(format:) follows the device locale —
+                // in a comma-decimal locale this sent "1,25" and
+                // the engine's parseFloat silently read it as 1.
+                // POSIX locale pins the decimal point.
+                _ = try await callReport("setspeed", input: String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), clamped))
                 speed = clamped
                 AppLogLine("Play", "speed -> \(clamped)")
             } catch {
@@ -1047,19 +1119,24 @@ final class PianoStore: ObservableObject {
         guard let output = try? await callRaw("listmine", inputJSON: Self.encode(Search(query: "", limit: 1))),
               let list = Self.decode(PianoSongList.self, from: output) else { return }
         mineTotal = list.total
+        mineRefreshToken += 1
     }
 
-    func fetchMine() async -> [PianoSongEntry] {
+    /// A-M3: failure used to fold into `[]` ("empty list"), and
+    /// the library page assigned it straight over the list — one
+    /// failed delete wiped the whole "My Library" page. Failure
+    /// now returns nil so callers keep the old list and say so.
+    func fetchMine() async -> [PianoSongEntry]? {
         struct Search: Encodable { var query: String; var limit: Int }
         guard let output = try? await callRaw("listmine", inputJSON: Self.encode(Search(query: "", limit: 100_000))),
-              let list = Self.decode(PianoSongList.self, from: output) else { return [] }
+              let list = Self.decode(PianoSongList.self, from: output) else { return nil }
         mineTotal = list.total
         return list.entries
     }
 
-    func deleteMine(id: String) async -> [PianoSongEntry] {
+    func deleteMine(id: String) async -> [PianoSongEntry]? {
         guard let output = try? await callRaw("deletemine", inputJSON: Self.encode(id)),
-              let list = Self.decode(PianoSongList.self, from: output) else { return [] }
+              let list = Self.decode(PianoSongList.self, from: output) else { return nil }
         mineTotal = list.total
         return list.entries
     }
@@ -1119,11 +1196,26 @@ final class PianoStore: ObservableObject {
 
     // MARK: - Anti-mistouch memory (§2 memory spec)
 
+    /// A-M6: the switch used to flip the UI and UserDefaults
+    /// first and swallow an engine write failure, leaving the
+    /// switch showing a state the engine never took. Now the
+    /// engine write goes first; the UI only moves once it
+    /// succeeds, and on failure the toggle snaps back, a dialog
+    /// says so, and the log records it.
     func setAutoSwipe(_ on: Bool) {
-        autoSwipe = on
-        UserDefaults.standard.set(on, forKey: Self.autoSwipeKey)
+        let previous = autoSwipe
         Task {
-            _ = try? await callReport("setautoswipe", input: on ? "on" : "off")
+            do {
+                _ = try await callReport("setautoswipe", input: on ? "on" : "off")
+                autoSwipe = on
+                UserDefaults.standard.set(on, forKey: Self.autoSwipeKey)
+                AppLogLine("AutoSwipe", "set to \(on ? "on" : "off")")
+            } catch {
+                AppLogLine("AutoSwipe", "set to \(on ? "on" : "off") failed, staying \(previous ? "on" : "off"): \(error.localizedDescription)")
+                report = AlertState(
+                    title: String(localized: "Swipe the Banner Away and Resume"),
+                    message: String(localized: "The setting could not be saved. Check the connection and try again."))
+            }
         }
     }
 
@@ -1133,7 +1225,13 @@ final class PianoStore: ObservableObject {
     /// existing choice survives the move; afterwards the engine never
     /// writes back over the user's choice.
     private func alignAutoSwipe() async {
-        guard let engineValue = try? await callReport("getautoswipe") else { return }
+        guard let engineValue = try? await callReport("getautoswipe") else {
+            // A-M6: a failed alignment used to vanish silently.
+            // It runs again on the next launch, so log it and
+            // leave the engine value alone until then.
+            AppLogLine("AutoSwipe", "startup alignment failed: could not read the engine value")
+            return
+        }
         let engineOn = engineValue == "on"
         if UserDefaults.standard.object(forKey: Self.autoSwipeKey) == nil {
             autoSwipe = engineOn
@@ -1141,7 +1239,11 @@ final class PianoStore: ObservableObject {
             return
         }
         if engineOn != autoSwipe {
-            _ = try? await callReport("setautoswipe", input: autoSwipe ? "on" : "off")
+            do {
+                _ = try await callReport("setautoswipe", input: autoSwipe ? "on" : "off")
+            } catch {
+                AppLogLine("AutoSwipe", "startup alignment failed: could not write the engine value: \(error.localizedDescription)")
+            }
         }
     }
 }

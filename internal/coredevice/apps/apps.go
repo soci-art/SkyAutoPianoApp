@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -25,6 +26,10 @@ const (
 	signalFeature    = "com.apple.coredevice.feature.sendsignaltoprocess"
 
 	errorCodeProcessUnknown = 10004
+	// The old process is still exiting when the relaunch reports 10004; a
+	// retry in the same millisecond races it, so the one retry waits a
+	// second for it to finish first.
+	launchRetryDelay = time.Second
 )
 
 type App struct {
@@ -65,13 +70,17 @@ func List(ctx context.Context, device *coredevice.Device) ([]App, error) {
 	if err != nil {
 		return nil, E.Cause(err, "apps: list applications")
 	}
+	// A bad entry must not poison the whole list: system apps have been
+	// seen without a version, and a future one may lack a name, so a bad
+	// entry is skipped and logged and the rest of the list still stands.
 	result := make([]App, 0, len(values))
 	for _, value := range values {
 		entry, _ := value.(map[string]any)
 		bundleID, hasBundleID := entry["bundleIdentifier"].(string)
 		name, hasName := entry["name"].(string)
 		if !hasBundleID || !hasName {
-			return nil, E.New("apps: unexpected application entry: ", fmt.Sprint(value))
+			device.Logger().Debug("apps: skipped an application entry without a bundle ID or name: ", fmt.Sprint(value))
+			continue
 		}
 		path, _ := entry["path"].(string)
 		version, _ := entry["version"].(string)
@@ -164,6 +173,12 @@ func Launch(ctx context.Context, device *coredevice.Device, bundleID, payloadURL
 	// Relaunching an app whose previous process is still exiting fails with CoreDeviceError 10004, "The process
 	// identifier of the launched application could not be determined" (iPhone18,2, iOS 27.2 24B115).
 	if featureError, isFeatureError := errors.AsType[*coredevice.FeatureError](err); isFeatureError && terminateExisting && featureError.Code == errorCodeProcessUnknown {
+		if ctx.Err() == nil {
+			select {
+			case <-ctx.Done():
+			case <-time.After(launchRetryDelay):
+			}
+		}
 		_, err = coredevice.InvokeFeature(ctx, conn, uuid.NewString(), launchFeature, "", input)
 	}
 	if err != nil {
@@ -204,13 +219,16 @@ func Processes(ctx context.Context, device *coredevice.Device) ([]Process, error
 		case uint64:
 			process.PID = pid
 		default:
-			return nil, E.New("apps: unexpected process token: ", fmt.Sprint(value))
+			// As in List: one bad token must not poison the whole list.
+			device.Logger().Debug("apps: skipped a process token without a process identifier: ", fmt.Sprint(value))
+			continue
 		}
 		if executableURL, ok := token["executableURL"].(map[string]any); ok {
 			relative, _ := executableURL["relative"].(string)
 			parsed, err := url.Parse(relative)
 			if err != nil {
-				return nil, E.Cause(err, "apps: parse the executable URL of process ", process.PID)
+				device.Logger().Debug("apps: skipped process ", process.PID, ": cannot parse its executable URL: ", err)
+				continue
 			}
 			process.Executable = parsed.Path
 		}

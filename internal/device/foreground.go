@@ -24,6 +24,10 @@ import (
 const (
 	appStatesBacklog = 250 * time.Millisecond
 	recentFront      = 250 * time.Millisecond
+	// The app-states stream is re-dialled this long after it breaks, so a
+	// tunnel jitter does not leave the launch events dead for the rest of
+	// the connection.
+	appStatesRedial = 2 * time.Second
 )
 
 // SpringBoard posted SubstantialTransition as the app in front changed, also
@@ -100,6 +104,8 @@ type foreground struct {
 	roles     map[uint64]uint64
 	shown     map[uint64]string
 	shownAt   time.Time
+	// Role entries that could not be parsed, for the log (B-L18b).
+	roleDropped int
 	wake      chan struct{}
 	following atomic.Bool
 	reading   atomic.Bool
@@ -190,14 +196,26 @@ func (f *foreground) readShown(ctx context.Context) (frontApplication, map[uint6
 		}
 		f.shown, f.shownAt = shown, asked
 	}
+	// When the role stream has seen these apps, their focal-role times are
+	// the tie-breaker below; they are snapshotted here, under the lock.
+	since := make(map[uint64]uint64, len(candidates))
+	for pid := range candidates {
+		since[pid] = f.focal[pid].since
+	}
 	f.access.Unlock()
 	front := frontApplication{pid: springboard, bundleID: springboardBundleID, at: asked, via: "processes"}
 	if bundleID, kept := candidates[current.pid]; kept {
 		front.pid, front.bundleID = current.pid, bundleID
 	} else {
+		// No fresh candidate and the previous front is gone: take the app
+		// that most recently took the focal role. On a tie take the
+		// lowest PID, a stable choice rather than a fresh guess from map
+		// order — the lowest PID never wins on its own.
+		first := true
 		for pid, bundleID := range candidates {
-			if front.bundleID == springboardBundleID || pid < front.pid {
+			if first || since[pid] > since[front.pid] || since[pid] == since[front.pid] && pid < front.pid {
 				front.pid, front.bundleID = pid, bundleID
+				first = false
 			}
 		}
 	}
@@ -312,18 +330,30 @@ func (f *foreground) track(ctx context.Context, stopped chan struct{}) {
 	if err := f.loadBundles(ctx); err != nil && ctx.Err() == nil {
 		f.conn.logger.Debug(E.Cause(err, "list apps"))
 	}
+	// The app-states stream can break while the connection lives (a tunnel
+	// jitter drops it); re-dial it instead of leaving the launch events
+	// dead for the rest of the connection.
+	var states *instruments.AppStates
 	var pushes <-chan instruments.AppState
 	var pushesDone <-chan struct{}
-	states, err := instruments.DialAppStates(ctx, ctx, f.conn.device)
-	if err != nil {
-		if ctx.Err() != nil {
+	var redial <-chan time.Time
+	dialStates := func() {
+		st, err := instruments.DialAppStates(ctx, ctx, f.conn.device)
+		if err != nil {
+			if ctx.Err() == nil {
+				f.conn.logger.Debug(E.Cause(err, "watch app states"))
+			}
+			redial = time.After(appStatesRedial)
 			return
 		}
-		f.conn.logger.Debug(E.Cause(err, "watch app states"))
-	} else {
-		defer states.Close()
-		pushes, pushesDone = states.States(), states.Done()
+		states, pushes, pushesDone = st, st.States(), st.Done()
 	}
+	dialStates()
+	defer func() {
+		if states != nil {
+			_ = states.Close()
+		}
+	}()
 	f.access.Lock()
 	clear(f.focal)
 	f.access.Unlock()
@@ -345,8 +375,14 @@ func (f *foreground) track(ctx context.Context, stopped chan struct{}) {
 			f.poke()
 			f.refresh(ctx)
 		case <-pushesDone:
-			f.conn.logger.Debug("watch app states: ", states.Err())
+			f.conn.logger.Debug("watch app states ended: ", states.Err())
+			_ = states.Close()
+			states = nil
 			pushes, pushesDone = nil, nil
+			redial = time.After(appStatesRedial)
+		case <-redial:
+			redial = nil
+			dialStates()
 		case <-notified:
 			f.poke()
 			f.refresh(ctx)
@@ -514,7 +550,8 @@ func (f *foreground) followRoles(ctx context.Context) error {
 
 // The roles set before the streams started are unknown, so every app the
 // processes show in front holds it, in no known order, until its role
-// changes.
+// changes. Their since values all start at zero, which role() treats as
+// "no order": a tie keeps the app already in front instead of guessing.
 func (f *foreground) seed(ctx context.Context) error {
 	front, shown, err := f.readShown(ctx)
 	if err != nil {
@@ -540,6 +577,14 @@ func (f *foreground) role(ctx context.Context, entry roleEntry) {
 	_, pidText, numbered := strings.Cut(head, ">:")
 	pid, err := strconv.ParseUint(pidText, 10, 64)
 	if !found || !changed || !numbered || end <= 0 || err != nil {
+		// A role entry that cannot be parsed is a format change in the
+		// log, not a quiet nothing: count it and log it, so the role
+		// stream cannot silently stop without a trace.
+		f.access.Lock()
+		f.roleDropped++
+		dropped := f.roleDropped
+		f.access.Unlock()
+		f.conn.logger.Warn("dropping a role entry that could not be parsed (", dropped, " dropped): ", entry.message)
 		return
 	}
 	f.access.Lock()
@@ -565,14 +610,37 @@ func (f *foreground) role(ctx context.Context, entry roleEntry) {
 		delete(f.focal, pid)
 	}
 	front := frontApplication{bundleID: springboardBundleID, at: at, via: "role"}
-	var latest uint64
+	// The focal role is taken in event order: the app that took it most
+	// recently is in front. A tie carries no order, so it keeps the app
+	// already in front; only when that app is gone does the lowest PID
+	// break it, as a stable choice rather than a fresh guess from map
+	// order.
+	var picks []uint64
 	for it, app := range f.focal {
-		if !f.listed[app.bundleID] {
-			continue
+		if f.listed[app.bundleID] {
+			picks = append(picks, it)
 		}
-		if front.pid == 0 || app.since > latest || app.since == latest && it == f.current.pid {
-			latest, front.pid, front.bundleID = app.since, it, app.bundleID
+	}
+	slices.SortFunc(picks, func(a, b uint64) int {
+		sa, sb := f.focal[a].since, f.focal[b].since
+		switch {
+		case sa > sb:
+			return -1
+		case sa < sb:
+			return 1
+		case a == f.current.pid:
+			return -1
+		case b == f.current.pid:
+			return 1
+		case a < b:
+			return -1
+		case a > b:
+			return 1
 		}
+		return 0
+	})
+	if len(picks) > 0 {
+		front.pid, front.bundleID = picks[0], f.focal[picks[0]].bundleID
 	}
 	f.access.Unlock()
 	if front.pid == 0 {
@@ -713,7 +781,10 @@ func (p *Phone) WatchApps(ctx context.Context, emit func(AppEvent)) error {
 	for {
 		c, operation, done, err := p.begin(ctx)
 		if err != nil {
-			return err
+			if err := p.watchBeginErr(ctx, err); err != nil {
+				return err
+			}
+			continue
 		}
 		var access sync.Mutex
 		var queued []ForegroundApp

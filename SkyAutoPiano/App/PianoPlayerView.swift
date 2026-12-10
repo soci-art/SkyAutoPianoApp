@@ -7,7 +7,6 @@ import SwiftUI
 @available(iOS 17.4, *)
 struct PianoPlayerView: View {
     @ObservedObject private var preview = PreviewStore.shared
-    @ObservedObject private var store = PianoStore.shared
 
     private var subtitle: String {
         guard let song = preview.current else { return "" }
@@ -91,18 +90,22 @@ struct PianoPlayerView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("接下来")
                             .font(.headline)
-                        Button {
-                            store.previewQueueEntry(at: next.index, previewID: next.entry.previewID)
-                        } label: {
-                            StageQueueEntryTopRow(
-                                index: next.index,
-                                entry: next.entry,
-                                isCurrent: false,
-                                isPreviewCurrent: preview.current?.source == .queue(next.entry.previewID),
-                                isPreviewPlaying: preview.isPlaying && preview.current?.source == .queue(next.entry.previewID)
-                            )
-                        }
-                        .buttonStyle(PianoPressButtonStyle(mode: .plain))
+                        // A-L1: this row used to be a Button wrapping
+                        // StageQueueEntryTopRow, which itself holds
+                        // a PianoPreviewButton — tapping the round
+                        // button while previewing fired BOTH the
+                        // pause (toggle) and the outer preview
+                        // (restart from the top). The outer Button
+                        // is gone: the row is display-only like the
+                        // queue page's rows, and only the round
+                        // button inside is tappable.
+                        StageQueueEntryTopRow(
+                            index: next.index,
+                            entry: next.entry,
+                            isCurrent: false,
+                            isPreviewCurrent: preview.current?.source == .queue(next.entry.previewID),
+                            isPreviewPlaying: preview.isPlaying && preview.current?.source == .queue(next.entry.previewID)
+                        )
                         .contentShape(Rectangle())
                     }
                 }

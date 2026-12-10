@@ -164,6 +164,15 @@ func (d *Device) Info() DeviceInfo {
 	return d.info
 }
 
+// Logger reports the logger the device was created with, for subpackages
+// that need to record a skipped entry without taking a logger of their own.
+func (d *Device) Logger() logger.ContextLogger {
+	if d.logger == nil {
+		return logger.NOP()
+	}
+	return d.logger
+}
+
 func (d *Device) HasService(name string) bool {
 	_, found := d.services[name]
 	return found

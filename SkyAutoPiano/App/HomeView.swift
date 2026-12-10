@@ -94,6 +94,9 @@ struct HomeView: View {
                     updateChecker.pendingUpdate = nil
                 }
                 Button(String(localized: "Remind Me Later"), role: .cancel) {
+                    // A-M9 (D3): "later" means the next cold
+                    // launch, not never.
+                    updateChecker.snoozeUntilNextLaunch()
                     updateChecker.pendingUpdate = nil
                 }
             } message: { info in
@@ -112,7 +115,7 @@ struct HomeView: View {
             #if os(iOS)
             .task {
                 if Platform.isSupported {
-                    await updateChecker.checkAutomatically()
+                    await updateChecker.checkAutomatically(launch: true)
                     // The store starts once, here — not on the Play
                     // page's appear. Tab switches used to stop its
                     // polling (the Play page disappeared), which

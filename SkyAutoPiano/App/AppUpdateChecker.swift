@@ -40,6 +40,16 @@ final class AppUpdateChecker: ObservableObject {
 
     private static let lastAutoCheckKey = "AppUpdateChecker.lastAutoCheck"
     private static let remindedKey = "AppUpdateChecker.reminded"
+    /// A-M9 (D3: "稍后提醒" = next cold launch): set when the
+    /// user taps Remind Me Later. The remindedKey stays put so
+    /// foreground returns do not re-prompt; the next launch
+    /// check clears both keys and prompts again.
+    private static let remindNextLaunchKey = "AppUpdateChecker.remindNextLaunch"
+
+    /// Called from the update alert's "Remind Me Later" button.
+    func snoozeUntilNextLaunch() {
+        UserDefaults.standard.set(true, forKey: Self.remindNextLaunchKey)
+    }
 
     /// Grace's fixed acceleration order for every GitHub fetch in
     /// the update path — her own proxy domain first, gh-proxy.com
@@ -78,15 +88,38 @@ final class AppUpdateChecker: ObservableObject {
 
     /// Automatic check on launch and whenever the app returns to the
     /// foreground: at most once an hour, silent on failure, and each
-    /// remote version+build is announced at most once.
-    func checkAutomatically() async {
+    /// remote version+build is announced at most once — except a
+    /// snoozed update, which is announced again on the next cold
+    /// launch (A-M9 / D3).
+    /// - Parameter launch: true for the launch check, false for a
+    ///   foreground return. Only a launch check honours a snooze.
+    func checkAutomatically(launch: Bool = false) async {
         let now = Date()
-        if let last = UserDefaults.standard.object(forKey: Self.lastAutoCheckKey) as? Date,
+        // A-M9: a snoozed update is re-announced on the next cold
+        // launch, and that launch check bypasses the hourly
+        // throttle (the snooze, not the clock, is what held the
+        // reminder back).
+        let snoozed = launch && UserDefaults.standard.bool(forKey: Self.remindNextLaunchKey)
+        if snoozed {
+            UserDefaults.standard.removeObject(forKey: Self.remindNextLaunchKey)
+            UserDefaults.standard.removeObject(forKey: Self.remindedKey)
+        }
+        if !snoozed,
+           let last = UserDefaults.standard.object(forKey: Self.lastAutoCheckKey) as? Date,
            now.timeIntervalSince(last) < 3600 {
             return
         }
+        let outcome = await fetchOutcome()
+        if case .failed = outcome {
+            // A-M9: a FAILED automatic check must not consume the
+            // hourly slot — the timestamp is only stamped on a
+            // check that actually reached the update source, so
+            // going back online within the hour still checks.
+            AppLogLine("Update", "automatic check failed; hourly slot not consumed")
+            return
+        }
         UserDefaults.standard.set(now, forKey: Self.lastAutoCheckKey)
-        guard case .update(let info) = await fetchOutcome() else {
+        guard case .update(let info) = outcome else {
             return
         }
         if UserDefaults.standard.string(forKey: Self.remindedKey) == info.display {
@@ -130,11 +163,13 @@ final class AppUpdateChecker: ObservableObject {
         var ipaSize: Int64?
     }
 
-    /// The newest release whose tag looks like a version and which
-    /// carries app-update.json — the daily charts releases carry only
-    /// hot.json and are skipped, exactly like on the piano page. The
-    /// release's IPA asset is picked up along the way so the update
-    /// can be downloaded in-app without a second lookup.
+    /// The newest FORMAL release whose tag looks like a version
+    /// and which carries app-update.json — the daily charts
+    /// releases carry only hot.json and are skipped, exactly like
+    /// on the piano page, and prereleases / drafts never count
+    /// (A-L9). The release's IPA asset is picked up along the way
+    /// so the update can be downloaded in-app without a second
+    /// lookup.
     private func resolveTargetRelease() async -> TargetRelease? {
         for urlString in Self.apiURLs {
             guard let url = URL(string: urlString),
@@ -143,6 +178,12 @@ final class AppUpdateChecker: ObservableObject {
                 continue
             }
             for release in releases {
+                // A-L9 (default: automatic checks only recognise
+                // formal releases): a prerelease or draft carrying
+                // app-update.json must never be offered as the
+                // latest formal version.
+                if release["prerelease"] as? Bool == true { continue }
+                if release["draft"] as? Bool == true { continue }
                 guard let tag = release["tag_name"] as? String,
                       tag.hasPrefix("v"),
                       tag.dropFirst().first?.isNumber == true,

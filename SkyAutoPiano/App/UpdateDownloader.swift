@@ -41,6 +41,12 @@ final class UpdateDownloader: ObservableObject {
     /// so it never races the dismissal of the alert that asked for it.
     func begin(_ info: UpdateInfo) {
         AppLogLine("Update", "download begin: \(info.version) (\(info.build ?? "-"))")
+        // A-L8: starting again must stop the download already in
+        // flight — the old code only cancelled the Task, not the
+        // URLSessionDownloadTask, so the old download ran on in
+        // the background and its staging file was left behind.
+        currentDownloadTask?.cancel()
+        currentDownloadTask = nil
         task?.cancel()
         let attempt = UUID()
         currentAttempt = attempt
@@ -132,7 +138,25 @@ final class UpdateDownloader: ObservableObject {
                 try? FileManager.default.removeItem(at: destination)
                 try FileManager.default.moveItem(at: staging, to: destination)
                 let bytes = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? NSNumber
-                AppLogLine("Update", "downloaded \(fileName) (\(bytes?.intValue ?? -1) bytes) from source \(index + 1)")
+                // A-M4: verify the size against the release API's
+                // ipaSize before calling the download complete —
+                // the gh-proxy cache has served a stale attachment
+                // under the same name before (2026-12-01), and a
+                // wrong-size file must never reach the share sheet.
+                // A mismatch drops this source and tries the next
+                // one instead of failing outright. When the release
+                // API gave no size at all there is nothing to
+                // compare against, so the file is accepted and the
+                // gap is logged.
+                let expectedSize = info.ipaSize
+                let actualSize = bytes?.int64Value
+                AppLogLine("Update", "downloaded \(fileName) (\(actualSize ?? -1) bytes, expected \(expectedSize ?? -1)) from source \(index + 1)")
+                if let expectedSize, let actualSize, actualSize != expectedSize {
+                    try? FileManager.default.removeItem(at: destination)
+                    AppLogLine("Update", "download \(info.version) rejected from source \(index + 1): size mismatch, expected \(expectedSize), got \(actualSize)")
+                    failureMessage = String(localized: "The downloaded file didn't match the release. Trying another source…")
+                    continue
+                }
                 state = .completed(info: info, fileURL: destination)
                 return
             } catch {

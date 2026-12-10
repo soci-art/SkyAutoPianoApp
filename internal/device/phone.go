@@ -629,12 +629,35 @@ func (p *Phone) Frontmost(ctx context.Context) (string, error) {
 	return front.bundleID, err
 }
 
+// watchBeginErr decides whether a watch subscription ends when its begin
+// fails. A cancelled caller and a closing connection end it; anything else
+// — a tunnel that blinked between connections — waits a second and tries
+// again, so the subscription survives the blink instead of dying with it.
+func (p *Phone) watchBeginErr(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if errors.Is(err, ErrDisconnected) {
+		return err
+	}
+	p.logger.Debug(E.Cause(err, "reconnect the watch"))
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(time.Second):
+	}
+	return nil
+}
+
 func (p *Phone) WatchForeground(ctx context.Context, emit func(string)) error {
 	var last string
 	for {
 		c, operation, done, err := p.begin(ctx)
 		if err != nil {
-			return err
+			if err := p.watchBeginErr(ctx, err); err != nil {
+				return err
+			}
+			continue
 		}
 		changed := make(chan struct{}, 1)
 		cancel := c.front.watch(func(ForegroundApp) {

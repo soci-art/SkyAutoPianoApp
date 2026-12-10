@@ -86,6 +86,16 @@ final class DeviceConnection {
         if autoUnlock.problem != nil {
             return String(localized: "Check Settings › Automatic Unlock.")
         }
+        // A-L10: a failed device used to count as available —
+        // unavailableReason never looked at phase, so the API,
+        // Cloudflare and Tailscale kept publishing a device that
+        // could not be reached. A failed phase (other than a
+        // pairing rejection, which already clears the pairing
+        // above and reports through it) now makes the device
+        // unavailable, which stops all three publishers.
+        if phase == .failed {
+            return String(localized: "The device connection failed.")
+        }
         return nil
     }
 

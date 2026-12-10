@@ -57,11 +57,23 @@ final class PairingStore {
         let device = try Self.check(record)
         var url = AppDirectory.pairingRecord
         try record.write(to: url, options: .atomic)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try url.setResourceValues(values)
+        // A-L3: the in-memory record used to be written only
+        // AFTER setResourceValues, so a failure there left the
+        // disk holding the new record while memory still held the
+        // old one until restart. Memory now moves first, while the
+        // write is known good; the backup-exclusion flag is
+        // best-effort after that — a failure there changes only
+        // backup behaviour, never the record itself, so it is
+        // logged, not thrown.
         self.record = record
         self.device = device
         revision += 1
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+            try url.setResourceValues(values)
+        } catch {
+            AppLogLine("Pairing", "save: record written but exclude-from-backup failed: \(error.localizedDescription)")
+        }
     }
 }

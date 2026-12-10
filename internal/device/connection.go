@@ -30,8 +30,12 @@ var (
 var retryDelays = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second}
 
 const (
-	stableConnection    = 30 * time.Second
-	defaultIdleTimeout  = 30 * time.Second
+	stableConnection = 30 * time.Second
+	// A song ends and the next one is picked after a pause: 40 s of that
+	// pause must not cost the session (the first note after it must not
+	// wait on a reconnect), so the idle timeout covers it three times over
+	// and still disconnects after two minutes of real idleness.
+	defaultIdleTimeout  = 120 * time.Second
 	displayPollInterval = 5 * time.Second
 	routeCheckInterval  = 5 * time.Second
 	failureRetry        = 10 * time.Second
@@ -133,6 +137,7 @@ type Connection struct {
 	detachedAt     time.Time
 	detachCause    error
 	attemptCancel  context.CancelCauseFunc
+	stallProbe     time.Time
 	deviceWake     chan struct{}
 	screen         rfb.ServerScreen
 	display        displayGeometry
@@ -172,7 +177,7 @@ func New(options Options) *Connection {
 	s.name.Store(&options.Name)
 	s.settings.Store(&Settings{})
 	s.ctx, s.cancel = context.WithCancel(context.Background())
-	s.notifier = newNotifier()
+	s.notifier = newNotifier(s.logger)
 	s.streams = newStreamManager(s.logger, s.streamingChanged)
 	s.screens = newScreenStreams(s)
 	s.input = newHIDQueue(s, s.logger)
@@ -862,10 +867,18 @@ type notifier struct {
 	queue  []func()
 	wake   chan struct{}
 	closed bool
+	// Notifications dropped while the observer was blocked, for the log.
+	dropped int
+	logger  logger.ContextLogger
 }
 
-func newNotifier() *notifier {
-	n := &notifier{wake: make(chan struct{}, 1)}
+// State notifications describe a level, not an edge, so the newest one
+// supersedes the stale ones: when the observer blocks, the queue keeps the
+// newest 256 and drops the oldest instead of growing without bound.
+const notifierQueueLimit = 256
+
+func newNotifier(logger logger.ContextLogger) *notifier {
+	n := &notifier{wake: make(chan struct{}, 1), logger: logger}
 	go n.run()
 	return n
 }
@@ -875,6 +888,13 @@ func (n *notifier) post(call func()) {
 	if n.closed {
 		n.access.Unlock()
 		return
+	}
+	if len(n.queue) >= notifierQueueLimit {
+		n.queue = n.queue[1:]
+		n.dropped++
+		if n.dropped == 1 || n.dropped%notifierQueueLimit == 0 {
+			n.logger.Warn("the device observer is slower than the device; dropping its oldest notification (", n.dropped, " dropped)")
+		}
 	}
 	n.queue = append(n.queue, call)
 	n.access.Unlock()

@@ -23,6 +23,15 @@ const (
 	restartLimit = 10 * time.Second
 	silentLimit  = 10 * time.Second
 	axIdle       = time.Second
+	// awaitStartedLimit bounds how long await waits for a job that has
+	// already started after its caller gave up: axauditd can wait up to
+	// 10000 s on an application that does not answer, and the wait must
+	// not hold the caller (and conn.close() behind it) hostage to that.
+	awaitStartedLimit = 5 * time.Second
+	// stallProbeInterval throttles the recovery probe in open(): while the
+	// service is gated for repeated stalls, a dial is tried at most once
+	// per interval to see whether it has recovered.
+	stallProbeInterval = 5 * time.Second
 )
 
 type axRun func(ctx context.Context, client *accessibility.RemoteClient) (any, error)
@@ -118,7 +127,13 @@ func (w *axWorker) await(ctx context.Context, job *axJob) (any, error) {
 	}
 	w.access.Unlock()
 	if started && job.key == "" {
-		<-job.done
+		// The caller gave up, but the job has started: wait for it only
+		// up to a bound, then return the cancellation instead of waiting
+		// on a service that may not answer for hours.
+		select {
+		case <-job.done:
+		case <-time.After(awaitStartedLimit):
+		}
 	}
 	return nil, E.Cause(ctx.Err(), "wait for the accessibility service")
 }
@@ -233,8 +248,9 @@ func (w *axWorker) execute(job *axJob) (any, error) {
 		w.ended()
 		// The device reset this connection, with axauditd still running, right
 		// after the application in front was relaunched (iPhone18,2, iOS 27.3
-		// 24C5037i).
-		if !job.action && !job.retried {
+		// 24C5037i). The reset most likely dropped the request before it
+		// ran, so any job — action or read — is retried once.
+		if !job.retried {
 			job.retried = true
 			return w.execute(job)
 		}
@@ -284,20 +300,39 @@ func (w *axWorker) open(ctx context.Context) (*accessibility.RemoteClient, error
 		w.ended()
 	}
 	s := w.conn.connection
+	var client *accessibility.RemoteClient
+	var err error
 	if err := s.stallsAllowed(); err != nil {
-		return nil, err
-	}
-	if !s.axClean() {
-		if err := w.restart("its state from before is not known to be clean"); err != nil {
-			w.logger.Debug(E.Cause(err, "restart axauditd"))
+		// Repeated stalls gate the service, but the gate is only as fresh
+		// as the last stall: if the service has recovered, the next open
+		// should find out instead of refusing until the window slides
+		// past. Probe with one dial, at most once per interval; a failed
+		// probe keeps the refusal, a successful one clears the stalls.
+		if !s.tryStallProbe() {
+			return nil, err
 		}
-	}
-	client, err := accessibility.DialRemote(w.conn.ctx, w.conn.owner, w.conn.device, w.conn.pushed)
-	if err != nil {
-		if errors.Is(err, accessibility.ErrStalled) {
-			return nil, w.stalled(&axJob{ctx: ctx}, err)
+		probe, dialErr := accessibility.DialRemote(w.conn.ctx, w.conn.owner, w.conn.device, w.conn.pushed)
+		if dialErr != nil {
+			if errors.Is(dialErr, accessibility.ErrStalled) {
+				return nil, w.stalled(&axJob{ctx: ctx}, dialErr)
+			}
+			return nil, err
 		}
-		return nil, err
+		s.clearStalls()
+		client = probe
+	} else {
+		if !s.axClean() {
+			if err := w.restart("its state from before is not known to be clean"); err != nil {
+				w.logger.Debug(E.Cause(err, "restart axauditd"))
+			}
+		}
+		client, err = accessibility.DialRemote(w.conn.ctx, w.conn.owner, w.conn.device, w.conn.pushed)
+		if err != nil {
+			if errors.Is(err, accessibility.ErrStalled) {
+				return nil, w.stalled(&axJob{ctx: ctx}, err)
+			}
+			return nil, err
+		}
 	}
 	w.client = client
 	listed, cancel := context.WithTimeout(w.conn.ctx, restartLimit)
@@ -543,4 +578,25 @@ func (s *Connection) stallsAllowed() error {
 	}
 	return E.Cause1(ErrUnavailable, E.New("the device's accessibility service stopped answering ", len(s.stalls), " times in ", stallWindow,
 		" and was restarted each time; it is tried again ", time.Until(s.stalls[0].Add(stallWindow)).Round(time.Second), " from now"))
+}
+
+// tryStallProbe claims one recovery probe while the service is gated for
+// repeated stalls: at most one probe per stallProbeInterval, so a gated
+// service is not dialled on every open.
+func (s *Connection) tryStallProbe() bool {
+	s.access.Lock()
+	defer s.access.Unlock()
+	if time.Since(s.stallProbe) < stallProbeInterval {
+		return false
+	}
+	s.stallProbe = time.Now()
+	return true
+}
+
+// clearStalls forgets the stall history after a recovery probe proved the
+// service answers again.
+func (s *Connection) clearStalls() {
+	s.access.Lock()
+	s.stalls = nil
+	s.access.Unlock()
 }

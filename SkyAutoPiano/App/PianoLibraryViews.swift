@@ -221,7 +221,16 @@ struct PianoLibraryView: View {
             PreviewStore.shared.loadDataIfNeeded()
             refreshSections()
             await store.refreshHot()
-            mineEntries = await store.fetchMine()
+            if let entries = await store.fetchMine() {
+                mineEntries = entries
+            } else {
+                // A-M3: a failed load leaves the previous list
+                // (empty on first entry) and says so, instead of
+                // presenting the failure as "no songs yet".
+                store.report = AlertState(
+                    title: String(localized: "My Library"),
+                    message: String(localized: "My Library could not be loaded. Check the connection and try again."))
+            }
         }
         // The built-in sections follow the library and the
         // search text only — a preview tick must not recompute
@@ -229,9 +238,17 @@ struct PianoLibraryView: View {
         .onChangeCompat(of: preview.library) { _ in refreshSections() }
         .onChangeCompat(of: query) { _ in refreshSections() }
         // An import lands in the engine's library, not in this
-        // view's snapshot — reload the list when the total moves.
-        .onChangeCompat(of: store.mineTotal) { _ in
-            Task { mineEntries = await store.fetchMine() }
+        // view's snapshot — reload the list when the content
+        // refresh token moves (A-L12: re-importing an existing
+        // song changes its content without moving the total, so
+        // watching the total alone missed it; the token moves on
+        // every successful refresh, total moved or not).
+        .onChangeCompat(of: store.mineRefreshToken) { _ in
+            Task {
+                if let entries = await store.fetchMine() {
+                    mineEntries = entries
+                }
+            }
         }
         .onAppear { appeared = true }
     }
@@ -470,7 +487,19 @@ struct PianoLibraryView: View {
                     .listRowSeparatorTint(StageTheme.cardBorder)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
-                            Task { mineEntries = await store.deleteMine(id: entry.id) }
+                            Task {
+                                // A-M3: a failed delete keeps the
+                                // old list and says so; the old
+                                // code assigned [] and the page
+                                // went blank.
+                                if let entries = await store.deleteMine(id: entry.id) {
+                                    mineEntries = entries
+                                } else {
+                                    store.report = AlertState(
+                                        title: String(localized: "My Library"),
+                                        message: String(localized: "The song could not be deleted. Check the connection and try again."))
+                                }
+                            }
                         } label: {
                             Text("Delete")
                         }

@@ -194,7 +194,10 @@ func (p *Phone) WatchState(ctx context.Context, name string, emit func(any)) err
 	for {
 		c, release, err := p.connection.acquire(ctx)
 		if err != nil {
-			return err
+			if err := p.watchBeginErr(ctx, err); err != nil {
+				return err
+			}
+			continue
 		}
 		changed, relayed, cancel := c.darwin.watch()
 		operation, stop := c.operation(ctx)

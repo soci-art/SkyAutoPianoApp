@@ -324,9 +324,10 @@ struct SettingsView: View {
     private var moreCard: some View {
         StageCard {
             VStack(alignment: .leading, spacing: 12) {
-                stageNavRow(color: .blue, systemImage: "book", title: Text("教程设置")) {
-                    TutorialSetupView(onFinish: {})
-                }
+                // D5 (Grace, 2026-12-11): the tutorial page is
+                // gone entirely, entry included — the tutorial
+                // told users to build a "stop" shortcut that
+                // Shortcuts cannot offer (stop is not exposed).
                 stageNavRow(color: .green, systemImage: "arrow.clockwise.circle", title: Text("Background Service")) {
                     BackgroundView()
                 }
@@ -378,6 +379,10 @@ struct SettingsView: View {
                             .foregroundStyle(.tertiary)
                     }
                     .foregroundStyle(.primary)
+                    // C1 (1.0.4): the whole row is the tap area —
+                    // this HStack+Spacer row had no contentShape,
+                    // so taps on the blank middle fell through.
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PianoPressButtonStyle(mode: .plain))
             }
@@ -400,6 +405,8 @@ struct SettingsView: View {
                             .foregroundStyle(.tertiary)
                     }
                     .foregroundStyle(.primary)
+                    // C2 (1.0.4): same whole-row fix as C1.
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PianoPressButtonStyle(mode: .plain))
                 stageNavRow(color: .gray, systemImage: "doc.text", title: Text("开源许可证 GPL-3.0")) {

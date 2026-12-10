@@ -83,15 +83,18 @@ final class PreviewStore: ObservableObject {
     @Published private(set) var library: [PianoLibraryEntry] = []
     @Published private(set) var dataReady = false
 
-    private static let lastSourceKey = "piano.preview.lastSource"
-    private static let lastTitleKey = "piano.preview.lastTitle"
-    private static let lastAuthorKey = "piano.preview.lastAuthor"
-
     private var songsNotes: [[Int]] = []
     private var mySongs: [PianoMySongFile] = []
     /// Inline notes of playlist entries previewed in this session,
-    /// keyed by the entry's preview identity (fix ⑱).
+    /// keyed by the entry's preview identity (fix ⑱). Capped
+    /// (A-L4): a long session previewing queue song after queue
+    /// song used to grow this without bound — long sheets are
+    /// tens of thousands of Ints each.
     private var queueNotes: [String: [Int]] = [:]
+    /// Insertion order for queueNotes, oldest first, so the cap
+    /// evicts the least recently previewed entry.
+    private var queueNotesOrder: [String] = []
+    private static let maxQueueNotes = 8
     private var loadingTask: Task<Void, Never>?
     private var speed: Double = 1
     private var speedCancellable: AnyCancellable?
@@ -147,19 +150,13 @@ final class PreviewStore: ObservableObject {
     private var lastPositionPublish: CFTimeInterval = 0
 
     private init() {
-        // Idle card (§4): the last previewed song, restored from its
-        // snapshot; the first library song takes over once the index
-        // has loaded and nothing was ever previewed.
-        let defaults = UserDefaults.standard
-        if let raw = defaults.string(forKey: Self.lastSourceKey) {
-            let title = defaults.string(forKey: Self.lastTitleKey) ?? ""
-            let author = defaults.string(forKey: Self.lastAuthorKey) ?? ""
-            if raw.hasPrefix("b"), let id = Int(raw.dropFirst()) {
-                current = PreviewSong(source: .builtin(id), title: title, author: author, noteCount: 0, durationMs: 0)
-            } else if raw.hasPrefix("m") {
-                current = PreviewSong(source: .mine(String(raw.dropFirst())), title: title, author: author, noteCount: 0, durationMs: 0)
-            }
-        }
+        // C5 (Grace, 2026-12-11): a cold start no longer restores
+        // the last previewed song — current stays nil and the
+        // card reads "Not Playing". The old init read the
+        // last-song snapshot from UserDefaults; the snapshot keys
+        // and the write in select() are gone with it. A warm
+        // start (back from the background) never runs init, so
+        // the in-session song is unaffected.
         speedCancellable = PianoStore.shared.$speed.sink { [weak self] value in
             Task { @MainActor in self?.applySpeed(value) }
         }
@@ -174,10 +171,23 @@ final class PreviewStore: ObservableObject {
         }
     }
 
+    /// A-M8: a failed index/songs load used to be a life
+    /// sentence — loadData swallowed every failure into `?? []`,
+    /// set dataReady = true unconditionally, and loadingTask was
+    /// never cleared, so loadDataIfNeeded refused to ever retry
+    /// in this launch. Now a failed load logs, leaves dataReady
+    /// false and clears loadingTask, so the next page entry
+    /// retries; only a load that actually produced the index and
+    /// the sheets counts as ready. A missing mysongs.json is
+    /// normal (nothing imported yet) and does not fail the load.
     private func loadData() async {
+        defer { loadingTask = nil }
         let store = SwipletStore.shared
         guard let assets = store.assetsDirectory(of: SwipletStore.bundledID),
-              let dataDirectory = store.dataDirectory(of: SwipletStore.bundledID) else { return }
+              let dataDirectory = store.dataDirectory(of: SwipletStore.bundledID) else {
+            AppLogLine("Preview", "library load failed: no assets/data directory")
+            return
+        }
         let indexURL = assets.appendingPathComponent("library/index.json")
         let songsURL = assets.appendingPathComponent("library/songs.json")
         let mineURL = dataDirectory.appendingPathComponent("mysongs.json")
@@ -189,12 +199,15 @@ final class PreviewStore: ObservableObject {
                 .flatMap { try? JSONDecoder().decode([PianoMySongFile].self, from: $0) } ?? []
             return (index, songs, mine)
         }.value
+        guard !loaded.0.isEmpty, !loaded.1.isEmpty else {
+            AppLogLine("Preview", "library load failed: index \(loaded.0.count) entries, songs \(loaded.1.count) sheets — will retry on next entry")
+            return
+        }
         library = loaded.0
         songsNotes = loaded.1
         mySongs = loaded.2
         dataReady = true
-        // Fill in the idle song's real metadata, or adopt the first
-        // library song when nothing was ever previewed.
+        // Fill in the idle song's real metadata.
         if let current {
             switch current.source {
             case .builtin(let id):
@@ -212,11 +225,11 @@ final class PreviewStore: ObservableObject {
             case .queue:
                 break // Notes arrive with the tap; nothing to refill.
             }
-        } else if let first = library.first {
-            current = PreviewSong(
-                source: .builtin(first.i), title: first.n, author: first.a,
-                noteCount: first.c, durationMs: first.d)
         }
+        // C5: no first-library-song adoption here any more — with
+        // nothing previewed, current stays nil and the card reads
+        // "Not Playing" instead of showing a song the user never
+        // picked.
     }
 
     /// songs.json is one nested array of integers ([[timeMs, key,
@@ -280,9 +293,23 @@ final class PreviewStore: ObservableObject {
 
     // MARK: - Selection
 
+    /// A-M7 (D4 default: tap gives a prompt, the row stays):
+    /// the hot chart can list a song whose bid is not in the
+    /// built-in index yet, and the old code returned silently —
+    /// a dead button. When the index is loaded and the song is
+    /// really not there, say so; while the index is still
+    /// loading, stay silent (the id cannot be judged yet).
     func preview(builtin id: Int) {
         loadDataIfNeeded()
-        guard let entry = library.first(where: { $0.i == id }) else { return }
+        guard let entry = library.first(where: { $0.i == id }) else {
+            if dataReady {
+                AppLogLine("Preview", "hot song \(id) is not in the built-in library")
+                PianoStore.shared.report = AlertState(
+                    title: String(localized: "Preview"),
+                    message: String(localized: "This song is not in the built-in library yet. Update the app to get the latest library."))
+            }
+            return
+        }
         select(PreviewSong(
             source: .builtin(id), title: entry.n, author: entry.a,
             noteCount: entry.c, durationMs: entry.d))
@@ -302,7 +329,18 @@ final class PreviewStore: ObservableObject {
     /// to the builtin/mine previews instead.
     func previewQueue(id: String, title: String, flatNotes: [Int]) {
         guard !flatNotes.isEmpty else { return }
+        // A-L4: keep only the most recently previewed queue
+        // songs; evict the oldest once the cap is reached.
+        if queueNotes[id] == nil {
+            queueNotesOrder.append(id)
+        } else {
+            queueNotesOrder.removeAll { $0 == id }
+            queueNotesOrder.append(id)
+        }
         queueNotes[id] = flatNotes
+        while queueNotesOrder.count > Self.maxQueueNotes {
+            queueNotes.removeValue(forKey: queueNotesOrder.removeFirst())
+        }
         select(PreviewSong(
             source: .queue(id), title: title, author: "",
             noteCount: flatNotes.count / 2, durationMs: flatNotes.dropLast().last ?? 0))
@@ -317,14 +355,6 @@ final class PreviewStore: ObservableObject {
         progress.set(0)
         basePosition = 0
         lights.reset()
-        let defaults = UserDefaults.standard
-        switch song.source {
-        case .builtin(let id): defaults.set("b\(id)", forKey: Self.lastSourceKey)
-        case .mine(let id): defaults.set("m\(id)", forKey: Self.lastSourceKey)
-        case .queue: break // Session-only; the idle card can't reload it after a relaunch.
-        }
-        defaults.set(song.title, forKey: Self.lastTitleKey)
-        defaults.set(song.author, forKey: Self.lastAuthorKey)
         play()
     }
 
@@ -405,7 +435,13 @@ final class PreviewStore: ObservableObject {
     }
 
     private func applySpeed(_ value: Double) {
-        guard value != speed else { return }
+        // A-M5: clamp here too, so even a speed that arrives by
+        // any other path can never be 0 / negative / non-finite
+        // when the tick divides by it (see PianoStore's clamp at
+        // the source, refreshStatusView).
+        let clamped = value.isFinite ? min(2, max(0.5, value)) : 1
+        guard clamped != speed else { return }
+        let value = clamped
         if isPlaying {
             basePosition = currentPosition()
             startStamp = CACurrentMediaTime()

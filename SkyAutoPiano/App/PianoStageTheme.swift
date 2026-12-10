@@ -133,18 +133,17 @@ struct ConsoleMusicBar: View {
 
     var body: some View {
         if let current = preview.current {
+            // A-M10: the play/pause button used to sit INSIDE the
+            // NavigationLink, so its tap also fired the link and
+            // navigated to the Player. The button now rides as an
+            // overlay on top of the link: taps on the round button
+            // hit the button, taps anywhere else on the pill hit
+            // the link. A clear spacer keeps the button's place in
+            // the row's layout.
             NavigationLink(value: PianoPage.player) {
                 HStack(spacing: 10) {
-                    Button {
-                        preview.toggle()
-                    } label: {
-                        Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 36, height: 36)
-                            .background(StageTheme.amber, in: Circle())
-                    }
-                    .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.92))
+                    Color.clear
+                        .frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: current.title)
                             .font(.subheadline.weight(.semibold))
@@ -174,6 +173,19 @@ struct ConsoleMusicBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PianoPressButtonStyle(mode: .plain))
+            .overlay(alignment: .leading) {
+                Button {
+                    preview.toggle()
+                } label: {
+                    Image(systemName: preview.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(StageTheme.amber, in: Circle())
+                }
+                .buttonStyle(PianoPressButtonStyle(mode: .filled, pressedScale: 0.92))
+                .padding(.leading, 12)
+            }
         }
     }
 }

@@ -65,20 +65,25 @@ func newHIDQueue(connection *Connection, logger logger.ContextLogger) *hidQueue 
 	}
 }
 
-func (q *hidQueue) push(item hidItem) {
+func (q *hidQueue) push(item hidItem) bool {
 	q.access.Lock()
-	if len(q.queue) >= inputQueueLimit && item.event != nil {
+	if len(q.queue) >= inputQueueLimit {
+		// Every kind of item counts against the same bound: a run loop
+		// stuck on a long grant used to let grant items pile up without
+		// limit while only viewer events were dropped. A dropped item
+		// reports back to its caller instead of queueing forever.
 		if !q.dropping {
-			q.logger.Warn("the device takes input slower than the viewer sends it; dropping input")
+			q.logger.Warn("the device input queue is full; dropping input")
 		}
 		q.dropping = true
 		q.access.Unlock()
-		return
+		return false
 	}
 	q.dropping = false
 	q.queue = append(q.queue, item)
 	q.access.Unlock()
 	q.signal()
+	return true
 }
 
 func (q *hidQueue) signal() {
@@ -133,7 +138,9 @@ func (q *hidQueue) sessionEnded(session *rfb.ServerSession) {
 
 func (q *hidQueue) forgetAndWait(c *conn) error {
 	forgotten := make(chan error, 1)
-	q.push(hidItem{forget: c, forgotten: forgotten})
+	if !q.push(hidItem{forget: c, forgotten: forgotten}) {
+		return E.Cause1(ErrUnavailable, E.New("the device input queue is full"))
+	}
 	select {
 	case err := <-forgotten:
 		return err
@@ -178,7 +185,9 @@ type hidGrant struct {
 
 func (q *hidQueue) acquire(ctx context.Context, c *conn) (*hidGrant, error) {
 	grant := &hidGrant{queue: q, conn: c, ctx: ctx, ready: make(chan struct{}), done: make(chan struct{})}
-	q.push(hidItem{grant: grant})
+	if !q.push(hidItem{grant: grant}) {
+		return nil, E.Cause1(ErrUnavailable, E.New("the device input queue is full"))
+	}
 	select {
 	case <-grant.ready:
 		return grant, nil

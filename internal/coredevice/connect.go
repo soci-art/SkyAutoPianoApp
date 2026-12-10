@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/netip"
 	"strings"
+	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
@@ -39,6 +40,14 @@ var ErrLoopbackAddress = E.New("remote pairing through a loopback address is ref
 	"it leaves the device's remotepairingd unable to set up tunnels until Developer Mode is turned off and on again; " +
 	"use the VPN's loopback address (such as 10.7.0.1) instead")
 
+// Connecting through a half-dead tunnel must end: without a deadline the
+// dials, the pairing verify and the tunnel open can each hang forever, the
+// retry backoff (which only runs once Connect returns) never runs, and every
+// operation keeps getting the stale attempt error. 8 s is below waitConn's
+// 10 s patience, so a timed-out attempt is reported and retried before the
+// waiter gives up on it.
+const remotePairingTimeout = 8 * time.Second
+
 func ConnectRemotePairing(ctx context.Context, options RemotePairingOptions) (*Device, error) {
 	if address := options.Address.Addr().Unmap(); address.IsLoopback() || address.IsUnspecified() {
 		return nil, ErrLoopbackAddress
@@ -46,7 +55,9 @@ func ConnectRemotePairing(ctx context.Context, options RemotePairingOptions) (*D
 	if options.Logger == nil {
 		options.Logger = logger.NOP()
 	}
-	var dialer net.Dialer
+	ctx, cancel := context.WithTimeout(ctx, remotePairingTimeout)
+	defer cancel()
+	var dialer net.Dialer{Timeout: remotePairingTimeout}
 	conn, err := dialer.DialContext(ctx, "tcp", options.Address.String())
 	if err != nil {
 		return nil, E.Cause(err, "connect to remote pairing")

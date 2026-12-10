@@ -369,11 +369,15 @@ func (p *Phone) act(ctx context.Context, do action) error {
 	err = do.input(ctx, c, geometry)
 	p.connection.trace(prepared, do.name, "prepared in "+prepared.Sub(began).String()+": connection "+connected.Sub(began).String()+
 		", lock and backlight "+checked.Sub(connected).String()+", geometry "+prepared.Sub(checked).String(), time.Since(prepared))
-	c.events.publish(Event{Kind: EventInput})
-	c.front.acted()
+	// A failed input is not an interaction: only a successful one is
+	// published and only it invalidates the front cache, so a failed touch
+	// neither counts as an act nor forces a fresh read of the front on a
+	// connection that has just recovered.
 	if err != nil {
 		return err
 	}
+	c.events.publish(Event{Kind: EventInput})
+	c.front.acted()
 	if do.check != nil {
 		if err = do.check(ctx, c); err != nil {
 			return E.Cause(err, "check the result")
@@ -474,8 +478,17 @@ func (p *Phone) Button(ctx context.Context, name string) error {
 	var check func(ctx context.Context, c *conn) error
 	if name == "home" {
 		check = func(ctx context.Context, c *conn) error {
-			_, err := c.front.waitFor(ctx, springboardBundleID, time.Now().Add(launchLimit))
-			return err
+			// waitFor reports a timeout as (front, nil), not an error, so
+			// the returned front must be compared: reaching SpringBoard
+			// is the result, not merely waiting for it.
+			front, err := c.front.waitFor(ctx, springboardBundleID, time.Now().Add(launchLimit))
+			if err != nil {
+				return err
+			}
+			if front != springboardBundleID {
+				return E.New("home button pressed, but ", front, " is still in front after ", launchLimit)
+			}
+			return nil
 		}
 	}
 	return p.act(ctx, action{

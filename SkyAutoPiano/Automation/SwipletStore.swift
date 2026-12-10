@@ -172,6 +172,9 @@ final class SwipletStore {
     private func performBundledInstall() async {
         guard let file = Self.bundledSwipletFile() else {
             AppDirectory.logger.error("the bundled swiplet is missing from the app resources")
+            // A-L13: install failures must also land in the
+            // exported app log, not only in the system log.
+            AppLogLine("Service", "install the bundled swiplet failed: the bundled swiplet is missing from the app resources")
             return
         }
         do {
@@ -179,6 +182,7 @@ final class SwipletStore {
             guard preview.id == Self.bundledID else {
                 discard(preview)
                 AppDirectory.logger.error("the bundled swiplet has the unexpected id \(preview.id, privacy: .public)")
+                AppLogLine("Service", "install the bundled swiplet failed: unexpected id \(preview.id)")
                 return
             }
             // Only a newer bundled copy replaces the installed one:
@@ -197,6 +201,7 @@ final class SwipletStore {
             // markers for this launch even when the install failed.
             stampEditionMarkers()
             AppDirectory.logger.error("install the bundled swiplet: \(error, privacy: .public)")
+            AppLogLine("Service", "install the bundled swiplet failed: \(error.localizedDescription)")
         }
     }
 
