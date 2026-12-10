@@ -1,68 +1,59 @@
 # SkyAutoPianoApp
 
-> **本仓库是 [Swipt](https://github.com/swipt-automation/swipt) 的 fork**，用于把《光遇》自动弹琴 **SkyAutoPiano** 做成一个独立 App：在 Swipt 宿主的应用层做适配，让插件版做不到的能力（页面内试听、画中画控制等）在 App 层实现。
->
-> 光遇自动弹琴 App，无需越狱和巨魔，无需另外单独安装游戏即可实现自动弹琴，不要求签名环境。
->
-> **目前状态：已发布 1.0.3，见 [Releases](https://github.com/soci-art/SkyAutoPianoApp/releases)。**
+光遇自动弹琴独立 App。基于 [Swipt](https://github.com/swipt-automation/swipt) 改造，把原先只能跑在插件里的能力做成完整 App。
 
-## 这是什么
+无需越狱、无需巨魔，安装后自己签名就能用。目前最新版本见 [Releases](https://github.com/soci-art/SkyAutoPianoApp/releases)。
 
-- 上游：[swipt-automation/swipt](https://github.com/swipt-automation/swipt)（作者 nekohasekai）——通用 iOS 自动化平台，GPL-3.0。本仓库与上游保持 fork 关系，上游的版权与许可声明完整保留（见文末上游 README 原文及 LICENSE）。
-- 本仓库的改动方向（规划中）：在宿主应用层为 SkyAutoPiano 做适配，例如把曲谱在页面内合成为钢琴声试听、用画中画窗口在游戏内控制播放（暂停/继续、上一首、下一首）等；构建按独立工程从源码进行，产物为未签名 IPA、由使用者自行签名。
-- 插件版仍在维护：SkyAutoPiano 插件（运行于官方 Swipt 内）的订阅与发布已转到订阅仓库 [soci-art/SkyAutoPianoSub](https://github.com/soci-art/SkyAutoPianoSub)，本仓库不发布插件订阅。
+插件版订阅请去 [SkyAutoPianoSub](https://github.com/soci-art/SkyAutoPianoSub)，本仓库只发独立 App。
 
-## 与上游的关系
+## 能做什么
 
-- 本仓库是衍生作品，遵循 GPL-3.0 发布；上游名称与标识的使用不代表上游作者的认可（上游许可声明中亦有此要求）。
-- 除为上述适配所做的改动外，其余代码与上游一致；问题若出在上游本体，请优先到上游仓库反馈。
+- **内置曲库**：一千多首现成谱子，按字母排序，支持搜索
+- **热歌榜**：合并网易云、QQ 音乐、酷狗、汽水音乐榜单，只显示曲库里有的歌
+- **我的曲库**：支持从剪贴板或本地文件导入 Sky Studio JSON
+- **播放队列**：自己加歌、排序，进入游戏后自动弹
+- **页面内试听**：点圆按钮就能用钢琴音色先听一遍（插件版做不到）
+- **键位校准**：自动识别 15 个琴键位置，支持重新识别和校验
+- **自动更新检查**：打开 App 会检查新版本
 
----
+## 使用流程（简版）
 
-# 上游 README 原文（Swipt）
+1. 安装并信任证书（自己签名）
+2. 打开 App，完成配对和 LocalDevVPN 相关设置
+3. 第一次使用先做一次键位校准
+4. 在曲库里把想弹的歌加进队列
+5. 点「进入游戏」，切到光遇开始播放
 
-<p align="center">
-  <img src="SkyAutoPiano/Assets.xcassets/SkyAutoPianoIcon.imageset/scroll.svg" alt="" width="160">
-</p>
+建议播放前打开专注模式（勿扰），避免通知把键位挡住。
 
-<h1 align="center">Swipt</h1>
+## 和插件版的区别
 
-<p align="center">The universal iOS automation platform.</p>
+| | 独立 App（本仓库） | 插件版 |
+|---|---|---|
+| 运行方式 | 独立安装 | 装在官方 Swipt 里 |
+| 页面内试听 | 有 | 无 |
+| 更新方式 | App 内检查 + Releases | 订阅链接 |
+| 签名 | 自己签 | 跟随 Swipt |
 
-## Requirements
+## 构建
 
-- iOS 27 (First-tier support)
-- iOS 17.4–26 (I do not have actual devices for testing)
+环境要求大致和上游 Swipt 一致，主要命令：
 
-## Architecture
-
-- Swipt SDK: A TypeScript SDK built upon CoreDevice, Accessibility services, and other developer services.
-- Swipt API (MCP-compatible): Allows you to run a JS REPL based on the Swipt SDK directly, enabling you to control an iPhone or iPad, manage and debug Swiplets.
-- Swipt CLI: A client for the Swipt API that offers a more comprehensive set of features than MCP.
-- Swiplet: Apps that run within Swipt, built using the Swipt SDK and SwiftUI.
-
-## Documentation
-
-https://swipt.io
-
-## LICENSE
-
-```text
-Copyright (C) 2026 by nekohasekai <i@sekai.icu>
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-In addition, no derivative work may use the name or imply association
-with this application without prior consent.
+```bash
+make build_ios          # Debug
+make build_ios_ipa      # 出未签名 IPA
+bun dev install         # 编译并装到设备
 ```
+
+更完整的说明见 `CLAUDE.md` 和 `Makefile`。
+
+## 和上游的关系
+
+本仓库是 [swipt-automation/swipt](https://github.com/swipt-automation/swipt) 的 fork，遵循 GPL-3.0。  
+除为光遇自动弹琴做的适配外，其余代码与上游保持一致。上游的问题请优先到原仓库反馈。
+
+使用本仓库名称或标识不代表上游作者认可。
+
+## License
+
+GPL-3.0，详见 [LICENSE](LICENSE)。
