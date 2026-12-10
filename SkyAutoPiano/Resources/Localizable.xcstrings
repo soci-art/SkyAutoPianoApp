@@ -211,16 +211,6 @@
         }
       }
     },
-    "Add Manually": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手动添加"
-          }
-        }
-      }
-    },
     "Add Repository": {
       "localizations": {
         "zh-Hans": {
@@ -231,52 +221,12 @@
         }
       }
     },
-    "Add Shortcut": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加快捷指令"
-          }
-        }
-      }
-    },
-    "Add Shortcuts Automatically (Pairing Required)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动添加快捷指令（需已配对）"
-          }
-        }
-      }
-    },
     "Add Swiplet": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "添加 Swiplet"
-          }
-        }
-      }
-    },
-    "Add “Next Song”": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加「下一首」"
-          }
-        }
-      }
-    },
-    "Add “Pause / Resume”": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加「暂停/继续」"
           }
         }
       }
@@ -331,42 +281,12 @@
         }
       }
     },
-    "Assistive Dot (In-Game Control)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小圆点（游戏里控制）"
-          }
-        }
-      }
-    },
     "Authentication": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "认证"
-          }
-        }
-      }
-    },
-    "Auto Setup": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动设置"
-          }
-        }
-      }
-    },
-    "Auto-Add": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动添加"
           }
         }
       }
@@ -527,16 +447,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "校准状态"
-          }
-        }
-      }
-    },
-    "Can't reach the device right now, so the automatic trip can't run. Check these three, then try again: LocalDevVPN is connected, Wi-Fi is on, and the pairing file is valid.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "现在连不上设备，没法自动前往。请确认这三样，然后再试一次：LocalDevVPN 已连接、Wi-Fi 已连、配对文件有效。"
           }
         }
       }
@@ -867,16 +777,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷贝"
-          }
-        }
-      }
-    },
-    "Couldn't open the Shortcuts app.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没能打开快捷指令 App。"
           }
         }
       }
@@ -1411,16 +1311,6 @@
         }
       }
     },
-    "Go to AssistiveTouch Automatically (Pairing Required)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动前往辅助触控（需已配对）"
-          }
-        }
-      }
-    },
     "Go to Settings › Privacy & Security › Developer Mode.": {
       "localizations": {
         "zh-Hans": {
@@ -1487,16 +1377,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "如何获取此文件"
-          }
-        }
-      }
-    },
-    "How to Use": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "怎么用"
           }
         }
       }
@@ -2111,16 +1991,6 @@
         }
       }
     },
-    "One-Tap Add (Pairing Required)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一键添加（需已配对）"
-          }
-        }
-      }
-    },
     "Open LocalDevVPN": {
       "localizations": {
         "zh-Hans": {
@@ -2177,16 +2047,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他设备"
-          }
-        }
-      }
-    },
-    "Pair first to use the automatic actions.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先配对才能用自动添加与自动前往。"
           }
         }
       }
@@ -3201,16 +3061,6 @@
         }
       }
     },
-    "The app builds the three shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用自己去快捷指令里把三个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
-          }
-        }
-      }
-    },
     "The file is not a swiplet.": {
       "localizations": {
         "zh-Hans": {
@@ -3881,32 +3731,12 @@
         }
       }
     },
-    "Control playback from the AssistiveTouch dot once you are in the game — no need to switch back to the app: single tap = pause or resume, double tap = next song, long press = open the song picker.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进游戏后用辅助触控的小圆点控制播放，不用切回应用：单点＝暂停或继续，轻点两下＝下一首，长按＝打开切歌选单。"
-          }
-        }
-      }
-    },
     "The app builds the four shortcuts in the Shortcuts app by itself. It only taps a button once it has positively identified it, and stops instead of guessing when the screen does not match.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "应用自己去快捷指令里把四个指令建好，每一步都先认准了按钮才点，认不准就停下来。"
-          }
-        }
-      }
-    },
-    "Add “Switch Song”": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加「切换歌曲」"
           }
         }
       }

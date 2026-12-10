@@ -609,18 +609,18 @@ final class PianoPiPController: NSObject {
             // A failed layer is flushed back to a working state,
             // then given the current frame.
             layer.flush()
-            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
-                layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued after flush (layer was failed), pts \(pts), pipActive \(pipActive), \(diag)")
+            if let result = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
+                layer.enqueue(result.sample)
+                AppLogLine("PiP", "push enqueued after flush (layer was failed), pts \(pts), pipActive \(pipActive), \(diag), ioSurface \(result.ioSurface)")
             } else {
                 AppLogLine("PiP", "push dropped: sample creation failed after flush, pts \(pts), \(diag)")
             }
             return
         }
         if layer.isReadyForMoreMediaData {
-            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
-                layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued, pts \(pts), pipActive \(pipActive), \(diag)")
+            if let result = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
+                layer.enqueue(result.sample)
+                AppLogLine("PiP", "push enqueued, pts \(pts), pipActive \(pipActive), \(diag), ioSurface \(result.ioSurface)")
             } else {
                 AppLogLine("PiP", "push dropped: sample creation failed, pts \(pts), \(diag)")
             }
@@ -635,9 +635,9 @@ final class PianoPiPController: NSObject {
         // frame forever.
         if pipActive || content != lastContent {
             layer.flush()
-            if let sample = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
-                layer.enqueue(sample)
-                AppLogLine("PiP", "push enqueued after flush (layer not ready), pts \(pts), pipActive \(pipActive), \(diag)")
+            if let result = Self.sampleBuffer(from: image, presentationTime: presentationTime) {
+                layer.enqueue(result.sample)
+                AppLogLine("PiP", "push enqueued after flush (layer not ready), pts \(pts), pipActive \(pipActive), \(diag), ioSurface \(result.ioSurface)")
             } else {
                 AppLogLine("PiP", "push dropped: sample creation failed after not-ready flush, pts \(pts), \(diag)")
             }
@@ -717,12 +717,23 @@ final class PianoPiPController: NSObject {
         return sum / Double(size * size) / 255.0
     }
 
-    private static func sampleBuffer(from image: CGImage, presentationTime: CMTime) -> CMSampleBuffer? {
+    private static func sampleBuffer(from image: CGImage, presentationTime: CMTime) -> (sample: CMSampleBuffer, ioSurface: Bool)? {
         let width = image.width
         let height = image.height
+        // 1.0.3(2): IOSurface backing. The PiP window renders
+        // out-of-process, and only an IOSurface-backed buffer
+        // can cross into it; without this key the buffer is not
+        // guaranteed IOSurface-backed. This is the remaining
+        // structural difference with CabinPlay (whose frames are
+        // VideoToolbox-decoded, hence IOSurface-backed by
+        // construction) after timebase/PTS was ruled out by the
+        // Apple docs (nil controlTimebase = host-clock timeline;
+        // DisplayImmediately bypasses timestamps) and paused was
+        // disproven on device (delegatePaused false, still black).
         let attributes: [String: Any] = [
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:],
         ]
         var pixelBuffer: CVPixelBuffer?
         guard CVPixelBufferCreate(
@@ -797,7 +808,7 @@ final class PianoPiPController: NSObject {
                                  Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
                                  Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
         }
-        return sample
+        return (sample, CVPixelBufferGetIOSurface(buffer) != nil)
     }
 }
 

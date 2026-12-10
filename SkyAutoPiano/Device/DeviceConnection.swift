@@ -47,6 +47,11 @@ final class DeviceConnection {
     // "not connected" — one failed probe no longer flips the
     // status. Reset on any success.
     @PerceptionIgnored private var consecutiveFailures = 0
+    // 1.0.3(2): last unavailable message logged, so the
+    // transition log below fires once per change, not per
+    // re-registration. Starts "" (not nil) so the first call
+    // with the device available logs nothing.
+    @PerceptionIgnored private var lastUnavailableMessage: String? = ""
     @PerceptionIgnored private var isBrowsing = false
     @PerceptionIgnored private var ready: (() -> Void)?
 
@@ -69,7 +74,13 @@ final class DeviceConnection {
         if !pairing.isPaired {
             return String(localized: "Pair this device in SkyAutoPiano first.")
         }
-        if usesCellular {
+        // Cellular only blocks when there is no Wi-Fi: Grace
+        // corrected this on 2026-12-10 ("开着蜂窝数据，只要连着
+        // wifi 也不影响") — the old unconditional gate wrongly
+        // marked the device unavailable while she was on Wi-Fi,
+        // and the engine folded that into "没找到光遇 App".
+        // Symmetric with probe()'s gate below.
+        if usesCellular, !usesWiFi {
             return String(localized: "SkyAutoPiano only stops working on cellular data, due to Apple’s restrictions on developer services.")
         }
         if autoUnlock.problem != nil {
@@ -225,6 +236,14 @@ final class DeviceConnection {
         }
         if isAvailable != message.isEmpty {
             isAvailable = message.isEmpty
+        }
+        // Log every unavailable transition with the path flags
+        // so the next device log adjudicates the gate (1.0.3(2)):
+        // a "cellular" message while wifi is true would prove
+        // the gate wrong again.
+        if message != lastUnavailableMessage {
+            lastUnavailableMessage = message
+            AppLogLine("Device", "unavailable: \(message.isEmpty ? "none" : message) (cellular \(usesCellular) wifi \(usesWiFi))")
         }
         configure { $0.setUnavailable(message) }
     }

@@ -84,7 +84,7 @@ struct SettingsView: View {
                     pipCard
                     antiMistouchCard
                 }
-                tutorialCard
+                calibrationCard
                 appCard
                 if Platform.isSupported {
                     moreCard
@@ -286,15 +286,11 @@ struct SettingsView: View {
         }
     }
 
-    private var tutorialCard: some View {
+    // 1.0.3(2): the tutorial and Assistive Dot rows were deleted
+    // here (Grace, 2026-12-10) — only calibration remains.
+    private var calibrationCard: some View {
         StageCard {
             VStack(alignment: .leading, spacing: 12) {
-                stageNavRow(color: .blue, systemImage: "book", title: Text("使用教程")) {
-                    PianoTutorialView()
-                }
-                stageNavRow(color: .orange, systemImage: "circle.grid.cross", title: Text("Assistive Dot")) {
-                    PianoDotView()
-                }
                 // The calibration screen has no home card any more
                 // (Console has no home cards) — it is reached here.
                 stageNavRow(color: .purple, systemImage: "keyboard", title: Text("键位校准")) {

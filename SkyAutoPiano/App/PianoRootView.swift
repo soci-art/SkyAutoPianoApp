@@ -8,8 +8,6 @@ import UIKit
 enum PianoPage: Hashable {
     case library
     case queue
-    case dot
-    case tutorial
     case player
     case calibration
 }
@@ -23,8 +21,6 @@ extension View {
             switch page {
             case .library: PianoLibraryView()
             case .queue: PianoQueueListView()
-            case .dot: PianoDotView()
-            case .tutorial: PianoTutorialView()
             case .player: PianoPlayerView()
             case .calibration: PianoCalibrationView()
             }

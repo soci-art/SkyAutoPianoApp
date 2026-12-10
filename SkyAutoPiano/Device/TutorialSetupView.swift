@@ -4,14 +4,9 @@ import SwiftUI
 /// First-run tutorial setup (spec items 8 and 10): after the setup
 /// pages, before the main app. The header always shows the live
 /// connection state (loopback VPN found / device paired). The first
-/// step is pairing; what follows depends on the branch:
-///
-/// - Paired: the automatic path - the app walks the remaining setup
-///   itself, and every step is recognition-driven (item 11): a step
-///   only taps what it has positively identified, and stops instead
-///   of guessing when the screen does not match.
-/// - Not paired: the manual path - plain-language instructions with
-///   the exact settings paths, nothing automatic.
+/// step is pairing; the rest is manual — plain-language
+/// instructions with the exact settings paths, nothing automatic.
+/// (1.0.3(2): the automatic path went with the Assistive Dot page.)
 ///
 /// The tutorial no longer gates the first launch (the whole setup
 /// gate was removed, NATIVE-PLAN §5): it is simply a page that stays
@@ -49,17 +44,13 @@ struct TutorialSetupView: View {
                     }
                 }
 
-                if pairing.isPaired {
-                    Section("自动设置（已配对）") {
-                        Text("已配对，下面这些由应用自己完成：打开系统设置、找到「辅助触控」、确认小圆点打开。每一步都先认准了屏幕上的按钮才点，认不准就停下来，绝不乱点。")
-                        Text("要开始自动设置，回首页弹琴页，点小圆点那一区的「自动前往辅助触控」。")
-                    }
-                } else {
-                    Section("手动设置（未配对）") {
-                        Text("1. 打开 LocalDevVPN 并连接。")
-                        Text("2. 系统设置 → 辅助功能 → 触控 → 辅助触控：打开小圆点。")
-                        Text("3. 在「快捷指令」App 里建好三个快捷指令，再回辅助触控里把单点、轻点两下、长按分别绑上。")
-                    }
+                // 1.0.3(2): the automatic path is gone with the
+                // Assistive Dot page (Grace, 2026-12-10) — setup
+                // is manual for everyone now, paired or not.
+                Section("手动设置") {
+                    Text("1. 打开 LocalDevVPN 并连接。")
+                    Text("2. 系统设置 → 辅助功能 → 触控 → 辅助触控：打开小圆点。")
+                    Text("3. 在「快捷指令」App 里建好三个快捷指令，再回辅助触控里把单点、轻点两下、长按分别绑上。")
                 }
 
                 Section {

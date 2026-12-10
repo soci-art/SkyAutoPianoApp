@@ -1,6 +1,7 @@
 import AudioToolbox
 import AVFoundation
 import Combine
+import Darwin
 import Foundation
 import QuartzCore
 import SwiftUI
@@ -447,19 +448,88 @@ final class PreviewStore: ObservableObject {
     /// run is no longer current — a tap landing mid-tick can
     /// select a new song before the hop is dispatched, and the
     /// stale hop must not touch the new song.
+    /// 1.0.3(2): the tick also looks 50 ms ahead and schedules
+    /// each note at its exact due host time (see the loop), so
+    /// the 25 ms quantization no longer jitters onsets; the
+    /// lights still fire only for notes due now.
     private func startClock() {
         stopClock()
         guard let run = currentRun else { return }
         clockTask = Task.detached(priority: .userInitiated) { [weak self, run] in
             var cursor = run.startCursor
             var lastUiHop: CFTimeInterval = 0
+            // 1.0.3(2) timing diagnostics: the next device log
+            // adjudicates whether the 25 ms tick or the
+            // scheduling is the jitter source. maxWakeLate is
+            // the tick-interval overshoot over 25 ms (loop-body
+            // time included, not sleep alone); immediate counts
+            // soon notes that arrived within 2 ms of their due
+            // time (due notes always schedule immediately and
+            // are not counted); strikes is counted at dispatch,
+            // so a strike dropped by strikeAudio's audioReady
+            // guard still counts. All three are approximate
+            // diagnostics, not exact measurements.
+            var tickCount = 0
+            var maxWakeLateMs = 0.0
+            var strikeCount = 0
+            var immediateFallbackCount = 0
+            var maxLeadMs = 0.0
+            var lastTickStamp: CFTimeInterval?
+            func logTimingSummary() {
+                AppLogLine("Preview", "timing: ticks \(tickCount), maxWakeLate \(String(format: "%.1f", maxWakeLateMs))ms, strikes \(strikeCount), immediate \(immediateFallbackCount), maxLead \(String(format: "%.1f", maxLeadMs))ms")
+            }
             while !Task.isCancelled {
+                let tickStamp = CACurrentMediaTime()
+                if let last = lastTickStamp {
+                    maxWakeLateMs = max(maxWakeLateMs, (tickStamp - last) * 1000 - 25)
+                }
+                lastTickStamp = tickStamp
+                tickCount += 1
                 let (basePosition, startStamp, speed) = run.timing()
                 let position = basePosition + (CACurrentMediaTime() - startStamp) * 1000 * speed
+                // Lookahead scheduling (1.0.3(2)): the 25 ms
+                // tick quantizes every note up to 25 ms late,
+                // and scheduleBuffer(at: nil) adds one render
+                // quantum on top — together up to ~35 ms of
+                // jitter per note, audible on a sparse song
+                // like 暖暖. So the tick now also takes notes
+                // due within the next 50 ms and schedules each
+                // at its exact due host time; the lights still
+                // fire only for notes due now, so they never
+                // lead the sound. A note due in ≤2 ms, or
+                // already due, schedules immediately, as before.
+                let horizon = position + 50
                 var dueKeys: [Int] = []
-                while cursor < run.notes.count, Double(run.notes[cursor].time) <= position {
+                var strikes: [(key: Int, dueHost: Double)] = []
+                var batchKeys = Set<Int>()
+                while cursor < run.notes.count {
                     let note = run.notes[cursor]
-                    if note.key >= 0, note.key < 15 {
+                    let noteTime = Double(note.time)
+                    if noteTime > horizon { break }
+                    guard note.key >= 0, note.key < 15 else { cursor += 1; continue }
+                    // One note per key per tick: the pair has
+                    // two slots, and a third same-key note in
+                    // the window would stop() a slot holding a
+                    // scheduled note. Leave it for the next
+                    // tick — it then fires (slightly late, as
+                    // before) instead of being lost, and notes
+                    // after it wait one tick too. Known limit:
+                    // same-key repeats denser than one tick keep
+                    // the cursor behind position and the notes
+                    // bunch up late; piano songs rarely repeat
+                    // one key that fast.
+                    if batchKeys.contains(note.key) { break }
+                    batchKeys.insert(note.key)
+                    let dueHost = startStamp + (noteTime - basePosition) / speed / 1000
+                    if noteTime > position {
+                        if dueHost - tickStamp <= 0.002 { immediateFallbackCount += 1 }
+                        // speed == 0 makes dueHost ±inf (see
+                        // audioTime) — never let that into the max.
+                        let leadMs = (dueHost - tickStamp) * 1000
+                        if leadMs.isFinite { maxLeadMs = max(maxLeadMs, leadMs) }
+                    }
+                    strikes.append((key: note.key, dueHost: dueHost))
+                    if noteTime <= position {
                         dueKeys.append(note.key)
                     }
                     cursor += 1
@@ -467,8 +537,9 @@ final class PreviewStore: ObservableObject {
                 // Written back before the hop, so a pause in this
                 // window still resumes from the exact cursor.
                 run.setCursor(cursor)
-                if !dueKeys.isEmpty {
-                    self?.audioQueue.async { [weak self] in self?.strikeAudio(keys: dueKeys) }
+                if !strikes.isEmpty {
+                    strikeCount += strikes.count
+                    self?.audioQueue.async { [weak self] in self?.strikeAudio(notes: strikes) }
                 }
                 let ended = position > Double(run.durationMs) + 400
                 // Fire-and-forget, and only when there is UI
@@ -492,9 +563,13 @@ final class PreviewStore: ObservableObject {
                         self?.tickMain(run: run, position: position, keys: dueKeys, ended: ended)
                     }
                 }
-                if ended { return }
+                if ended {
+                    logTimingSummary()
+                    return
+                }
                 try? await Task.sleep(nanoseconds: 25_000_000)
             }
+            logTimingSummary()
         }
     }
 
@@ -687,9 +762,14 @@ final class PreviewStore: ObservableObject {
     /// never kill a note a strike just started. The light is lit
     /// by the tick's main-actor hop, not here — the @Published
     /// write stays on the main thread, as the brief requires.
-    nonisolated private func strikeAudio(keys: [Int]) {
+    /// 1.0.3(2): each note carries its exact due host time and
+    /// is scheduled with an AVAudioTime at that moment, so the
+    /// 25 ms tick no longer quantizes onsets; a past/near due
+    /// time (nil) schedules immediately, as before.
+    nonisolated private func strikeAudio(notes: [(key: Int, dueHost: Double)]) {
         guard audioReady else { return }
-        for key in keys {
+        for note in notes {
+            let key = note.key
             guard key < buffers.count, key < keyNodes.count else { continue }
             // Re-striking a key cuts that key's old note first: the old
             // node fades out on its own, the new note starts at once
@@ -700,10 +780,37 @@ final class PreviewStore: ObservableObject {
             let node = keyNodes[key][other]
             node.stop()
             node.volume = keyVolume
-            node.scheduleBuffer(buffers[key], at: nil, options: [], completionHandler: nil)
+            node.scheduleBuffer(buffers[key], at: Self.audioTime(forHostSeconds: note.dueHost), options: [], completionHandler: nil)
             node.play()
             activeSlot[key] = other
         }
+    }
+
+    /// mach host-time ticks per second, via mach_timebase_info
+    /// (nanoseconds per tick on arm64, but read, not assumed).
+    nonisolated private static let machTicksPerSecond: Double = {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        return 1_000_000_000 * Double(info.denom) / Double(info.numer)
+    }()
+
+    /// Exact-time scheduling (1.0.3(2)): an AVAudioTime for an
+    /// absolute host-clock moment, so a note sounds at its due
+    /// time instead of whenever the 25 ms tick happens to fire.
+    /// Returns nil when the moment is already past (≤2 ms away)
+    /// — the caller schedules those immediately, as before.
+    /// The finite guards are load-bearing: speed reaches the
+    /// tick unclamped from the engine status (refreshStatusView),
+    /// so speed == 0 would make dueHost ±inf and UInt64(inf)
+    /// trap on the audio queue — nil keeps it a silent
+    /// immediate schedule instead of a crash.
+    nonisolated private static func audioTime(forHostSeconds seconds: Double) -> AVAudioTime? {
+        let delta = seconds - CACurrentMediaTime()
+        guard delta.isFinite, delta > 0.002 else { return nil }
+        let tickDelta = delta * machTicksPerSecond
+        guard tickDelta.isFinite, tickDelta < Double(UInt64.max) else { return nil }
+        let ticks = mach_absolute_time() + UInt64(tickDelta)
+        return AVAudioTime(hostTime: ticks)
     }
 }
 
