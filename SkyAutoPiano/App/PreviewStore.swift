@@ -682,21 +682,24 @@ final class PreviewStore: ObservableObject {
 /// ever held for scalar reads/writes, never across an
 /// await or another lock, so it cannot deadlock.
 ///
-/// It lives at file scope on purpose: nested inside the
-/// @MainActor PreviewStore it inherited MainActor isolation,
-/// and the detached clock task could not call timing() or
-/// setCursor() from outside the actor (run #47 failed on
-/// exactly that). At file scope it is nonisolated, and the
-/// lock is what makes the shared timing/cursor safe.
+/// It lives at file scope on purpose, and every member is
+/// explicitly nonisolated: nested inside the @MainActor
+/// PreviewStore it inherited MainActor isolation (run #47),
+/// and merely moving it to file scope did NOT clear the
+/// isolation in the Xcode 27 compiler — run #48 still
+/// reported timing()/setCursor() as main-actor-isolated.
+/// Stating nonisolated on each member is what makes the
+/// detached clock task able to call them; the lock, not
+/// the actor, is what makes the shared timing/cursor safe.
 private final class PreviewRun: @unchecked Sendable {
-    let notes: [(time: Int, key: Int)]
-    let durationMs: Int
-    let startCursor: Int
-    private let lock = NSLock()
-    private var _basePosition: Double
-    private var _startStamp: CFTimeInterval
-    private var _speed: Double
-    private var _cursor: Int
+    nonisolated let notes: [(time: Int, key: Int)]
+    nonisolated let durationMs: Int
+    nonisolated let startCursor: Int
+    private nonisolated let lock = NSLock()
+    private nonisolated(unsafe) var _basePosition: Double
+    private nonisolated(unsafe) var _startStamp: CFTimeInterval
+    private nonisolated(unsafe) var _speed: Double
+    private nonisolated(unsafe) var _cursor: Int
 
     init(notes: [(time: Int, key: Int)], durationMs: Int, startCursor: Int, basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
         self.notes = notes
@@ -708,11 +711,11 @@ private final class PreviewRun: @unchecked Sendable {
         self._cursor = startCursor
     }
 
-    func timing() -> (basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+    nonisolated func timing() -> (basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
         lock.withLock { (_basePosition, _startStamp, _speed) }
     }
 
-    func rebase(basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+    nonisolated func rebase(basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
         lock.withLock {
             _basePosition = basePosition
             _startStamp = startStamp
@@ -720,11 +723,11 @@ private final class PreviewRun: @unchecked Sendable {
         }
     }
 
-    func cursor() -> Int {
+    nonisolated func cursor() -> Int {
         lock.withLock { _cursor }
     }
 
-    func setCursor(_ value: Int) {
+    nonisolated func setCursor(_ value: Int) {
         lock.withLock { _cursor = value }
     }
 }
