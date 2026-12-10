@@ -113,7 +113,17 @@ final class PianoPiPController: NSObject {
         // (main-runloop timer, main-queue observers, .receive(on:
         // .main)), so assumeIsolated is the codebase's way in
         // (ContinuedTask does the same).
+        // .dropFirst() (build 16): @Published emits its current
+        // value on subscription, and that first emission called
+        // teardown() whenever the switch was off at creation —
+        // the stray "PiP teardown" lines ~75 ms after every
+        // engine-status timeout in the build-15 logs (the
+        // controller was created when start()'s awaits finally
+        // returned). The init's own `if store.pipEnabled` below
+        // already handles the initial state, so only real
+        // changes belong here.
         store.$pipEnabled
+            .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] enabled in
                 MainActor.assumeIsolated {
@@ -358,7 +368,20 @@ final class PianoPiPController: NSObject {
     /// paused or idle only a changed card is pushed.
     private func refresh(pushAlways: Bool) {
         let status = readStatus()
-        let paused = status.state != "playing"
+        // Paused means the engine player is genuinely paused
+        // (build 16): idle is NOT paused — the card is a live
+        // display in every state (playing walks the progress,
+        // paused freezes it under a "Paused" line, idle shows
+        // "Not Playing"), and the build-15 device log showed the
+        // idle answer (true) with readyForDisplay false on every
+        // push and a black window during a preview, while the
+        // render, the layer identity and the whole PiP lifecycle
+        // were healthy. CabinPlay's working PiP answers false
+        // for its live stream. Keeping true for the genuinely
+        // paused engine preserves the PiP chrome's play button,
+        // so the window can still be resumed from it — the
+        // always-false shape would have taken that away.
+        let paused = status.state == "paused"
         if paused != pausedForDelegate {
             pausedForDelegate = paused
             // The system caches the delegate's answers; a state
@@ -559,9 +582,12 @@ final class PianoPiPController: NSObject {
         // readyForDisplay (the user-visible-content signal,
         // distinct from status), bounds, and both layer
         // identities — the one the ContentSource holds and the
-        // one receiving the frames — plus the paused answer the
-        // delegate is giving the system while the window is up.
-        let diag = "bright \(bright), readyForDisplay \(layer.isReadyForDisplay), bounds \(Int(layer.bounds.width))x\(Int(layer.bounds.height)), layerId \(ObjectIdentifier(layer)), srcLayerId \(String(describing: contentLayerId)), paused \(pausedForDelegate)"
+        // one receiving the frames — plus the delegate's paused
+        // answer (false before the window is up, the engine's
+        // paused state once it is) next to the engine's paused
+        // state itself.
+        let delegatePaused = (pipController?.isPictureInPictureActive == true) && pausedForDelegate
+        let diag = "bright \(bright), readyForDisplay \(layer.isReadyForDisplay), bounds \(Int(layer.bounds.width))x\(Int(layer.bounds.height)), layerId \(ObjectIdentifier(layer)), srcLayerId \(String(describing: contentLayerId)), delegatePaused \(delegatePaused), enginePaused \(pausedForDelegate)"
         // Stamped with a host-clock read (build 14): the layer
         // runs on its default host-clock timebase — no custom
         // control timebase — so a host-clock PTS is the same
@@ -891,8 +917,14 @@ extension PianoPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
         // PiP integration reference states it flatly). Our
         // 2026-12-08 device log failed in exactly that shape —
         // idle player, paused = true, instant -1001. Once the
-        // window is up, the real state takes over (announced via
-        // invalidatePlaybackState whenever it flips).
+        // window is up, the engine's real state takes over
+        // (announced via invalidatePlaybackState whenever it
+        // flips) — and idle counts as not paused (build 16,
+        // see refresh()): during a preview the engine is idle,
+        // the card is live, and the build-15 log showed the idle
+        // answer true with readyForDisplay false on every push.
+        // CabinPlay's working PiP answers false for its live
+        // stream with the same infinite live time range.
         if !pictureInPictureController.isPictureInPictureActive {
             return false
         }

@@ -221,6 +221,21 @@ final class PianoStore: ObservableObject {
     /// (§3), aligns the remembered settings and starts watching the
     /// status file.
     func start() async {
+        // The PiP controller is created here, before any await
+        // (build 16): it used to be created at the end of
+        // start(), after awaits that block 12–16 s while the
+        // engine is unreachable — and the switch's $pipEnabled
+        // sink (the only path to prepareIfNeeded) does not exist
+        // until the controller does, so the switch did nothing
+        // at all in that window (build-15 log 2026-12-10
+        // 19:20:07–19:20:31: four toggles, zero prepare). The
+        // home is on screen when start runs, so the key window
+        // is there.
+        #if os(iOS)
+        if pipController == nil {
+            pipController = PianoPiPController(store: self)
+        }
+        #endif
         refreshVPNInstalled()
         if !started {
             started = true
@@ -237,11 +252,6 @@ final class PianoStore: ObservableObject {
             PreviewStore.shared.loadDataIfNeeded()
         }
         startWatching()
-        #if os(iOS)
-        if pipController == nil {
-            pipController = PianoPiPController(store: self)
-        }
-        #endif
     }
 
     func stop() {

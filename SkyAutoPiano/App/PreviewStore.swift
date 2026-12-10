@@ -431,17 +431,28 @@ final class PreviewStore: ObservableObject {
     /// to fire notes and sweep lights, and that cadence competed
     /// with scrolling on the same thread. The detached loop only
     /// times and detects due notes; the audio scheduling goes to
-    /// the serial audio queue, and the lights, the throttled
-    /// progress publish and the natural end hop to the main
-    /// actor once per tick, batched. Notes fire from the tick's
-    /// own local `position`, so a delayed main-actor hop never
-    /// delays a note — and the position comes from the wall
-    /// clock, so a late tick catches up instead of drifting.
+    /// the serial audio queue. The main-actor hop (build 16) is
+    /// fire-and-forget and only on ticks with UI work — due keys
+    /// to light, a due progress publish, or the natural end —
+    /// so an empty tick never wakes the main thread at all, and
+    /// the tick never waits for main: the old code awaited
+    /// MainActor.run on every tick, so a slow hop delayed the
+    /// next tick and the notes caught up in bursts (Grace
+    /// 2026-12-10: the preview audio stutters even while just
+    /// listening). Notes fire from the tick's own local
+    /// `position`, so a delayed hop never delays a note — and
+    /// the position comes from the wall clock, so a late tick
+    /// catches up instead of drifting. The hop carries the run
+    /// it was computed from, and tickMain ignores a hop whose
+    /// run is no longer current — a tap landing mid-tick can
+    /// select a new song before the hop is dispatched, and the
+    /// stale hop must not touch the new song.
     private func startClock() {
         stopClock()
         guard let run = currentRun else { return }
         clockTask = Task.detached(priority: .userInitiated) { [weak self, run] in
             var cursor = run.startCursor
+            var lastUiHop: CFTimeInterval = 0
             while !Task.isCancelled {
                 let (basePosition, startStamp, speed) = run.timing()
                 let position = basePosition + (CACurrentMediaTime() - startStamp) * 1000 * speed
@@ -460,8 +471,26 @@ final class PreviewStore: ObservableObject {
                     self?.audioQueue.async { [weak self] in self?.strikeAudio(keys: dueKeys) }
                 }
                 let ended = position > Double(run.durationMs) + 400
-                await MainActor.run { [weak self] in
-                    self?.tickMain(position: position, keys: dueKeys, ended: ended)
+                // Fire-and-forget, and only when there is UI
+                // work: lights for due keys, a progress publish
+                // due (same 200 ms as tickMain's own throttle),
+                // or the natural end. The 200 ms clock is only
+                // reset by a timer hop, never by a due-keys hop,
+                // so the progress publish stays on a steady 5 Hz
+                // instead of drifting with the note spacing.
+                // tickMain still guards isPlaying and throttles
+                // the publish itself, so a hop that lands after
+                // a pause is a harmless no-op, and an empty tick
+                // wakes nothing.
+                let now = CACurrentMediaTime()
+                let progressDue = now - lastUiHop >= 0.2
+                if !dueKeys.isEmpty || ended || progressDue {
+                    if progressDue {
+                        lastUiHop = now
+                    }
+                    Task { @MainActor [weak self, position, dueKeys, ended, run] in
+                        self?.tickMain(run: run, position: position, keys: dueKeys, ended: ended)
+                    }
                 }
                 if ended { return }
                 try? await Task.sleep(nanoseconds: 25_000_000)
@@ -474,11 +503,18 @@ final class PreviewStore: ObservableObject {
         clockTask = nil
     }
 
-    /// One main-actor hop per tick, batched: the lights, the
+    /// The main-actor half of a tick, batched: the lights, the
     /// throttled progress publish and the natural end — the only
-    /// tick work that needs the main thread.
-    private func tickMain(position: Double, keys: [Int], ended: Bool) {
+    /// tick work that needs the main thread. Reached only from
+    /// the detached clock's conditional fire-and-forget hop. The
+    /// run check is the stale-hop guard: a hop computed for a
+    /// run that is no longer current (a song was selected while
+    /// the tick was mid-computation) must not light the new
+    /// song's keys, write back its progress, or — worst — run
+    /// the natural-end branch and kill the new song.
+    private func tickMain(run: PreviewRun, position: Double, keys: [Int], ended: Bool) {
         guard isPlaying else { return }
+        guard currentRun === run else { return }
         let now = CACurrentMediaTime()
         if now - lastPositionPublish >= 0.2 {
             lastPositionPublish = now
