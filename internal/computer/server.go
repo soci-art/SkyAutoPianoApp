@@ -136,7 +136,7 @@ func Run(ctx context.Context, options Options) error {
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener, "", nil) }()
 	fmt.Fprintln(options.Output, "Device:", paired.Name, "("+paired.UDID+")")
-	fmt.Fprintln(options.Output, "Swipt API:", url())
+	fmt.Fprintln(options.Output, "SkyAutoPiano API:", url())
 	fmt.Fprintln(options.Output, "MCP:", url()+api.MCPPath)
 	select {
 	case <-ctx.Done():

@@ -521,7 +521,7 @@ function evaluateExtension(source, availableResult) {
     setInterval: ignored,
     clearTimeout: ignored,
     clearInterval: ignored,
-    navigator: { userAgent: "Swipt", language: "en", languages: ["en"] },
+    navigator: { userAgent: "SkyAutoPiano", language: "en", languages: ["en"] },
   });
   const factory = vm.runInContext(
     `(function (require, module, exports) {${source}\n})`,

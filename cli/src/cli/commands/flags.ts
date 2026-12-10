@@ -38,7 +38,7 @@ export const nightlyOption: Options = {
 };
 
 export const setupStepOptions: Options = {
-  "no-setup-pair": { type: "boolean", help: tr("don't pair Swipt") },
+  "no-setup-pair": { type: "boolean", help: tr("don't pair SkyAutoPiano") },
   "no-setup-api": {
     type: "boolean",
     help: tr("don't publish the API to the local network"),
@@ -48,7 +48,7 @@ export const setupStepOptions: Options = {
 export const setupOptions: Options = {
   "no-setup": {
     type: "boolean",
-    help: tr("don't pair Swipt, trust its developer or publish its API"),
+    help: tr("don't pair SkyAutoPiano, trust its developer or publish its API"),
   },
   ...setupStepOptions,
 };

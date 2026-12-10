@@ -39,22 +39,22 @@ $(RUNTIME_BUNDLE): $(RUNTIME_BUNDLE_INPUTS)
 runtime_bundle: $(RUNTIME_BUNDLE)
 
 build_ios: runtime_bundle
-	xcodebuild build -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme Swipt -configuration Debug -destination 'generic/platform=iOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
+	xcodebuild build -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme SkyAutoPiano -configuration Debug -destination 'generic/platform=iOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
 
 build_macos:
-	xcodebuild build -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme 'Swipt macOS' -configuration Debug -destination 'generic/platform=macOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
+	xcodebuild build -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme 'SkyAutoPiano macOS' -configuration Debug -destination 'generic/platform=macOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
 
 build_ios_ipa: lib sky-piano
 	bun dev frameworks
 	$(MAKE) archive_ios_ipa
 
 archive_ios_ipa: runtime_bundle sky-piano
-	rm -rf build/Swipt-iOS.xcarchive build/Payload build/Swipt.ipa
-	xcodebuild archive -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme Swipt -configuration Release -destination 'generic/platform=iOS' -archivePath build/Swipt-iOS.xcarchive \
+	rm -rf build/SkyAutoPiano-iOS.xcarchive build/Payload build/SkyAutoPiano.ipa
+	xcodebuild archive -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme SkyAutoPiano -configuration Release -destination 'generic/platform=iOS' -archivePath build/SkyAutoPiano-iOS.xcarchive \
 		CODE_SIGNING_ALLOWED=NO | xcbeautify
 	mkdir build/Payload
-	cp -R build/Swipt-iOS.xcarchive/Products/Applications/Swipt.app build/Payload/
-	cd build && zip -qry Swipt.ipa Payload
+	cp -R build/SkyAutoPiano-iOS.xcarchive/Products/Applications/SkyAutoPiano.app build/Payload/
+	cd build && zip -qry SkyAutoPiano.ipa Payload
 	rm -rf build/Payload
 
 altstore_icon:
@@ -65,7 +65,7 @@ altstore_icon:
 	# AltStore draws icons on a white background, clipped to a circle or a height/5 corner radius
 	# (AltStore fafd76e, AltStore/Components/AppIconImageView.swift:46-65); the source is
 	# full-bleed, so no transparent corners or edge highlight can show up as a white border.
-	sips -z 512 512 Swipt/Assets.xcassets/AppIcon.appiconset/icon-1024.png --out build/altstore/icon.png > /dev/null
+	sips -z 512 512 SkyAutoPiano/Assets.xcassets/AppIcon.appiconset/icon-1024.png --out build/altstore/icon.png > /dev/null
 
 altstore_source: altstore_icon
 	go run ./internal/cmd/build_altstore_source
@@ -73,7 +73,7 @@ altstore_source: altstore_icon
 fmt:
 	golangci-lint fmt
 	bun fmt
-	go run ./internal/cmd/format_xcstrings $$(find Swipt -name '*.xcstrings')
+	go run ./internal/cmd/format_xcstrings $$(find SkyAutoPiano -name '*.xcstrings')
 
 lint:
 	golangci-lint run ./...

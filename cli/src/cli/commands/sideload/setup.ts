@@ -5,7 +5,7 @@ import { passcodeOptions, setupStepOptions } from "../flags";
 
 export const setup = defineCommand({
   name: "setup",
-  short: tr("Set up Swipt"),
+  short: tr("Set up SkyAutoPiano"),
   args: [0, 0],
   options: {
     ...passcodeOptions(tr("set up auto-unlock with this passcode")),

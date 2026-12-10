@@ -88,7 +88,7 @@ export const WorkerNavigator = defineInterface(
     }
 
     get userAgent(): string {
-      return "Swipt";
+      return "SkyAutoPiano";
     }
 
     get language(): string {

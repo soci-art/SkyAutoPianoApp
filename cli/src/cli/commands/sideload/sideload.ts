@@ -8,7 +8,7 @@ import { update } from "./update";
 
 export const sideload = defineCommand({
   name: "sideload",
-  short: tr("Sideload Swipt"),
+  short: tr("Sideload SkyAutoPiano"),
   options: sideloadOptions,
   commands: [install, update, setup, uninstall],
 });

@@ -301,7 +301,7 @@ function checkWorklets(root) {
   if (version !== expected) {
     throw new Error(
       tr(
-        "The project has react-native-worklets {version}, but Swipt runs {expected}; install react-native-worklets@{expected} or remove it.",
+        "The project has react-native-worklets {version}, but SkyAutoPiano runs {expected}; install react-native-worklets@{expected} or remove it.",
         { version, expected },
       ),
     );

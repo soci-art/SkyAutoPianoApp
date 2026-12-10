@@ -5,7 +5,7 @@ import { nightlyOption, passcodeOptions, setupOptions } from "../flags";
 
 export const update = defineCommand({
   name: "update",
-  short: tr("Update or renew Swipt"),
+  short: tr("Update or renew SkyAutoPiano"),
   args: [0, 0],
   options: {
     ...passcodeOptions(tr("unlock device with this passcode")),

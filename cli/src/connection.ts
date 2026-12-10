@@ -141,7 +141,7 @@ export async function findPublished(name, signal) {
   return found.find(matches);
 }
 
-export async function runningSwipt(name, signal) {
+export async function runningSkyAutoPiano(name, signal) {
   const wanted = label(name);
   const stored = load();
   await discover(signal, stored, (services) =>
@@ -264,7 +264,7 @@ export async function attach(context) {
       }
       throw new Error(
         tr(
-          'There is no device; turn on Swipt › Developer › Local Network, or connect one with "swipt device add URL".',
+          'There is no device; turn on SkyAutoPiano › Developer › Local Network, or connect one with "swipt device add URL".',
         ),
       );
     }
@@ -392,7 +392,7 @@ export async function list({ signal }) {
   if (names.length === 0 && locked.length === 0) {
     console.error(
       tr(
-        'No device publishes Swipt on the local network; turn on Swipt › Developer › Local Network, or connect one with "swipt device add URL".',
+        'No device publishes SkyAutoPiano on the local network; turn on SkyAutoPiano › Developer › Local Network, or connect one with "swipt device add URL".',
       ),
     );
     return;

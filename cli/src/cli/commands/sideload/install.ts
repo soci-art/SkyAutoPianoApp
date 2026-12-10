@@ -5,7 +5,7 @@ import { nightlyOption, passcodeOptions, setupOptions } from "../flags";
 
 export const install = defineCommand({
   name: "install",
-  short: tr("Install Swipt"),
+  short: tr("Install SkyAutoPiano"),
   args: [0, 0],
   options: {
     ...passcodeOptions(tr("set up auto-unlock with this passcode")),

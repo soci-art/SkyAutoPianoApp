@@ -1,7 +1,7 @@
 const [encodedMessages, id, mode, unlock, launchError] = args;
 const messages = JSON.parse(encodedMessages);
 const filled = (message, value) => message.replace(/\{\w+\}/, () => value);
-const name = "Swipt";
+const name = "SkyAutoPiano";
 const settings = "com.apple.Preferences";
 const springboard = "com.apple.springboard";
 const developerPattern =

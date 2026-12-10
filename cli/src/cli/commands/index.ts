@@ -9,6 +9,6 @@ import { version } from "./version";
 
 export const root = defineCommand({
   name: "swipt",
-  short: tr("Swipt CLI"),
+  short: tr("SkyAutoPiano CLI"),
   commands: [project, device, swiplet, repl, sideload, version],
 });

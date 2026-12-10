@@ -24,8 +24,8 @@ const (
 	// pymobiledevice3/remote/core_device/hid_service.py:123, 445).
 	keyboardServiceID = 0x1_0000_2001
 
-	keyboardProduct      = "Swipt Keyboard"
-	keyboardManufacturer = "Swipt"
+	keyboardProduct      = "SkyAutoPiano Keyboard"
+	keyboardManufacturer = "SkyAutoPiano"
 )
 
 type KeyboardMode int

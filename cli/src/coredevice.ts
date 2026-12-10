@@ -41,7 +41,7 @@ export async function devicectl(args, { parse = false } = {}) {
     if (text.includes("4016")) {
       throw new Error(
         tr(
-          "CoreDevice can't reach the device while its loopback VPN is on; turn off Swipt's VPN on the device, then run this again.",
+          "CoreDevice can't reach the device while its loopback VPN is on; turn off SkyAutoPiano's VPN on the device, then run this again.",
         ),
       );
     }

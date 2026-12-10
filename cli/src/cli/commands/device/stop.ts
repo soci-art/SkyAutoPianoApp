@@ -11,7 +11,7 @@ const stopServer = (context) =>
 
 export const stop = defineCommand({
   name: "stop",
-  short: tr("Stop the Swipt server"),
+  short: tr("Stop the SkyAutoPiano server"),
   args: [0, 0],
   options: deviceOption,
   run: stopServer,

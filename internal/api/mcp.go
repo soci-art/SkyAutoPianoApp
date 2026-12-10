@@ -40,7 +40,7 @@ type jsInput struct {
 }
 
 func (s *Server) newMCP() (*mcp.Server, http.Handler) {
-	server := mcp.NewServer(&mcp.Implementation{Name: "swipt", Title: "Swipt", Version: serverVersion()}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "swipt", Title: "SkyAutoPiano", Version: serverVersion()}, &mcp.ServerOptions{
 		Tasks: &mcp.TaskOptions{CreateAfter: taskAfter},
 	})
 	mcp.AddTool(server, &mcp.Tool{

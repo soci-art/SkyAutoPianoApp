@@ -15,7 +15,7 @@ import { syncLocales } from "./strings";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = path.join(
   root,
-  "build/DerivedData/Build/Products/Debug-iphoneos/Swipt.app",
+  "build/DerivedData/Build/Products/Debug-iphoneos/SkyAutoPiano.app",
 );
 const builds = path.join(root, "build/dev-install.json");
 const goSources = [
@@ -113,7 +113,7 @@ const frameworks = () => {
       "node_modules/react-native/scripts/setup-apple-spm.js",
       "update",
       "--product-name",
-      "Swipt",
+      "SkyAutoPiano",
       "--yes",
     ]);
   update();
@@ -209,7 +209,7 @@ async function installApp(context) {
 
 const commands = [
   ["frameworks", "Install the React Native frameworks"],
-  ["install [-d NAME|UDID]", "Build Swipt and install it on the device"],
+  ["install [-d NAME|UDID]", "Build SkyAutoPiano and install it on the device"],
   ["strings", "Sync cli/locales with the strings of the CLI"],
 ];
 

@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	userAgent     = "Swipt"
+	userAgent     = "SkyAutoPiano"
 	redirectLimit = 20
 )
 

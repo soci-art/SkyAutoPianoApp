@@ -56,7 +56,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-SWIPLET = Path("Swipt/sky-piano.swiplet")
+SWIPLET = Path("SkyAutoPiano/sky-piano.swiplet")
 FINGERS = 15
 VERSION_FLOOR = "0.4.13"
 PROBE_NAME = "probe3"

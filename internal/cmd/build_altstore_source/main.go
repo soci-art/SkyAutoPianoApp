@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	ipaPath    = "build/Swipt.ipa"
+	ipaPath    = "build/SkyAutoPiano.ipa"
 	outputPath = "build/altstore"
 )
 

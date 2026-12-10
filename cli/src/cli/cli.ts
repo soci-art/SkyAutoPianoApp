@@ -200,20 +200,20 @@ function printError(error, target, operation?) {
     switch (error.code) {
       case Code.Unavailable:
         exit = 5;
-        message = tr("Swipt at {url} is unreachable: {message}", {
+        message = tr("SkyAutoPiano at {url} is unreachable: {message}", {
           url: target.url,
           message,
         });
         break;
       case Code.Unauthenticated:
         message = tr(
-          "{message}; connect with the URL from Swipt › Developer: swipt device add {url}",
+          "{message}; connect with the URL from SkyAutoPiano › Developer: swipt device add {url}",
           { message, url: connection.withToken(target.url) },
         );
         break;
       case Code.Unimplemented:
         message = tr(
-          "Swipt at {url} doesn't have this command; update Swipt.",
+          "SkyAutoPiano at {url} doesn't have this command; update SkyAutoPiano.",
           { url: target.url },
         );
         break;

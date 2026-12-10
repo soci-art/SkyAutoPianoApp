@@ -4,7 +4,7 @@ import { defineCommand } from "../../command";
 
 export const uninstall = defineCommand({
   name: "uninstall",
-  short: tr("Remove Swipt"),
+  short: tr("Remove SkyAutoPiano"),
   args: [0, 0],
   run: sideload.uninstall,
 });

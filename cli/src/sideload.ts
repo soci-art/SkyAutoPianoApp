@@ -20,7 +20,7 @@ import select from "@inquirer/select";
 import { UsageError, open } from "./client";
 import {
   findPublished,
-  runningSwipt,
+  runningSkyAutoPiano,
   tryUnlock,
   withToken,
 } from "./connection";
@@ -621,10 +621,10 @@ const teamChoice = ({ id, name }) => ({
 
 async function sideloadedDevices(
   devices,
-  missing = tr("Swipt isn't sideloaded on any online iPhone or iPad."),
+  missing = tr("SkyAutoPiano isn't sideloaded on any online iPhone or iPad."),
 ) {
   const sideloaded = await step(
-    tr("looking for Swipt on the devices"),
+    tr("looking for SkyAutoPiano on the devices"),
     () =>
       Promise.all(
         devices.map((device) =>
@@ -649,7 +649,7 @@ async function sideloadedDevices(
 async function locate(context, device, fresh = false) {
   const { options } = context;
   const listed = await step(
-    tr("checking Swipt on {device}", { device: device.name }),
+    tr("checking SkyAutoPiano on {device}", { device: device.name }),
     () => apps(device),
     { transient: true },
   );
@@ -689,7 +689,7 @@ async function locate(context, device, fresh = false) {
       tr("Choose a team"),
       teams.map(teamChoice),
       new Error(
-        `${tr("Swipt is sideloaded on {device} by more than one team; choose one with --team ID:", { device: device.name })}\n${teamList(teams)}`,
+        `${tr("SkyAutoPiano is sideloaded on {device} by more than one team; choose one with --team ID:", { device: device.name })}\n${teamList(teams)}`,
       ),
     );
     return { team, current: found.find((app) => app.team === team) };
@@ -726,12 +726,12 @@ async function locate(context, device, fresh = false) {
   return { team: found[0]?.team, current: found[0] };
 }
 
-const buildText = (app) => `Swipt ${app.version} (${app.bundleVersion})`;
+const buildText = (app) => `SkyAutoPiano ${app.version} (${app.bundleVersion})`;
 
 async function signingPeriod(device, id, team) {
   const names = [id, "*"].map((it) => `iOS Team Provisioning Profile: ${it}`);
   const profiles = await step(
-    tr("checking Swipt on {device}", { device: device.name }),
+    tr("checking SkyAutoPiano on {device}", { device: device.name }),
     () => provisioningProfiles(device.udid),
     { transient: true },
   );
@@ -772,7 +772,7 @@ async function askPasscode(context) {
   const type = await select<string | null>(
     {
       message: tr(
-        "Set up auto-unlock? Swipt can then unlock this device by itself.",
+        "Set up auto-unlock? SkyAutoPiano can then unlock this device by itself.",
       ),
       theme: selectTheme,
       choices: [
@@ -838,7 +838,7 @@ async function findInstalled(context) {
       sideloadedDevices(
         devices,
         tr(
-          'Swipt isn\'t sideloaded on any online iPhone or iPad; install it with "swipt sideload install".',
+          'SkyAutoPiano isn\'t sideloaded on any online iPhone or iPad; install it with "swipt sideload install".',
         ),
       ),
   });
@@ -847,11 +847,11 @@ async function findInstalled(context) {
     throw new Error(
       team === undefined
         ? tr(
-            'Swipt isn\'t sideloaded on {device}; install it with "swipt sideload install".',
+            'SkyAutoPiano isn\'t sideloaded on {device}; install it with "swipt sideload install".',
             { device: device.name },
           )
         : tr(
-            'Swipt isn\'t sideloaded on {device} by team {team}; install it with "swipt sideload install".',
+            'SkyAutoPiano isn\'t sideloaded on {device} by team {team}; install it with "swipt sideload install".',
             { device: device.name, team },
           ),
     );
@@ -860,7 +860,7 @@ async function findInstalled(context) {
 }
 
 async function downloadIPA(context, release) {
-  const name = `Swipt-${release.ipa.id}.ipa`;
+  const name = `SkyAutoPiano-${release.ipa.id}.ipa`;
   const ipa = path.join(downloads, name);
   if (fs.existsSync(ipa)) {
     return ipa;
@@ -1001,11 +1001,11 @@ async function deploy(
             message:
               release.tag === "nightly"
                 ? tr(
-                    "Downgrade Swipt on {device} from {version} to {releaseVersion}? Swipt resets its data when the earlier version can't read it.",
+                    "Downgrade SkyAutoPiano on {device} from {version} to {releaseVersion}? SkyAutoPiano resets its data when the earlier version can't read it.",
                     versions,
                   )
                 : tr(
-                    "Downgrade Swipt on {device} from nightly {version} to stable {releaseVersion}? Swipt resets its data when the earlier version can't read it.",
+                    "Downgrade SkyAutoPiano on {device} from nightly {version} to stable {releaseVersion}? SkyAutoPiano resets its data when the earlier version can't read it.",
                     versions,
                   ),
             theme: selectTheme,
@@ -1034,7 +1034,7 @@ async function deploy(
         !context.options["no-setup"] &&
         !context.options["no-setup-pair"] &&
         !(await step(
-          tr("checking Swipt on {device}", { device: device.name }),
+          tr("checking SkyAutoPiano on {device}", { device: device.name }),
           () => containerHasFile(device, id, pairingPath),
           { transient: true },
         ));
@@ -1073,7 +1073,7 @@ async function deploy(
     const signing = device.virtual
       ? undefined
       : await step(
-          tr("preparing signing for Swipt with team {team} through Xcode", {
+          tr("preparing signing for SkyAutoPiano with team {team} through Xcode", {
             team: xcodeTeams().find((it) => it.id === team)?.name ?? team,
           }),
           (update) => provision(work, id, team, device, update),
@@ -1082,7 +1082,7 @@ async function deploy(
     const app =
       signing === undefined
         ? await unpack(ipa, work)
-        : await step(tr("re-signing Swipt"), async (update) => {
+        : await step(tr("re-signing SkyAutoPiano"), async (update) => {
             const unpacked = await unpack(ipa, work);
             await resign(unpacked, id, signing, update);
             return unpacked;
@@ -1101,7 +1101,7 @@ async function installOnGuest(device, id, app) {
   try {
     const signed = path.join(work, "Payload", path.basename(app));
     await exec("ditto", [app, signed]);
-    await step(tr("re-signing Swipt"), async (update) => {
+    await step(tr("re-signing SkyAutoPiano"), async (update) => {
       const entitlements = path.join(work, "entitlements.plist");
       fs.writeFileSync(entitlements, guestEntitlements(id));
       execFileSync("plutil", [
@@ -1113,7 +1113,7 @@ async function installOnGuest(device, id, app) {
       ]);
       await resign(signed, id, { identity: "-", entitlements }, update);
     });
-    const archive = path.join(work, "Swipt.ipa");
+    const archive = path.join(work, "SkyAutoPiano.ipa");
     await exec("zip", ["-qry1", archive, "Payload"], { cwd: work });
     await step(tr("installing on {device}", { device: device.name }), () =>
       installApp(device, archive, id),
@@ -1132,8 +1132,8 @@ export async function installAndOpen(
 ) {
   if (current !== undefined) {
     const running = await step(
-      tr("checking Swipt on {device}", { device: device.name }),
-      () => runningSwipt(device.name, context.signal),
+      tr("checking SkyAutoPiano on {device}", { device: device.name }),
+      () => runningSkyAutoPiano(device.name, context.signal),
       { transient: true },
     );
     if (running !== undefined) {
@@ -1159,7 +1159,7 @@ export async function installAndOpen(
   }
   const result = (
     await step(
-      tr("checking Swipt on {device}", { device: device.name }),
+      tr("checking SkyAutoPiano on {device}", { device: device.name }),
       () => apps(device),
       { transient: true },
     )
@@ -1211,14 +1211,14 @@ const setupArgument = "--setup";
 
 async function printAPI(context, device) {
   const found = await step(
-    tr("checking Swipt on {device}", { device: device.name }),
+    tr("checking SkyAutoPiano on {device}", { device: device.name }),
     () => findPublished(device.name, context.signal),
     { transient: true },
   );
   if (found === undefined) {
     console.error(
       tr(
-        "{device} wasn't found on the local network; find its API URLs in Swipt › Developer › Local Network.",
+        "{device} wasn't found on the local network; find its API URLs in SkyAutoPiano › Developer › Local Network.",
         { device: device.name },
       ),
     );
@@ -1237,13 +1237,13 @@ async function openConfigured(context, device, id, passcode, updated?, app?) {
   const publishes = !context.options["no-setup-api"];
   if (device.virtual) {
     await step(
-      tr("opening Swipt on {device}", { device: device.name }),
+      tr("opening SkyAutoPiano on {device}", { device: device.name }),
       async () => {
         await savePreferences(device, id, {
           autoUnlockSetUp: true,
           developerLocalNetworkEnabled: publishes,
         });
-        await configureGuest(device, id, "Swipt");
+        await configureGuest(device, id, "SkyAutoPiano");
         await launchApp(device, id);
       },
     );
@@ -1278,7 +1278,7 @@ async function openConfigured(context, device, id, passcode, updated?, app?) {
 
 async function launch(device, id, args?) {
   try {
-    await step(tr("opening Swipt on {device}", { device: device.name }), () =>
+    await step(tr("opening SkyAutoPiano on {device}", { device: device.name }), () =>
       launchApp(device, id, args),
     );
     return true;
@@ -1300,7 +1300,7 @@ async function launch(device, id, args?) {
       );
       console.log(
         tr(
-          "Its developer isn't trusted yet; trust it in the Settings page opened on {device}, then open Swipt.",
+          "Its developer isn't trusted yet; trust it in the Settings page opened on {device}, then open SkyAutoPiano.",
           { device: device.name },
         ),
       );
@@ -1450,7 +1450,7 @@ async function pair(device, id, overwrite = false) {
   if (
     !overwrite &&
     (await step(
-      tr("checking Swipt on {device}", { device: device.name }),
+      tr("checking SkyAutoPiano on {device}", { device: device.name }),
       () => containerHasFile(device, id, pairingPath),
       { transient: true },
     ))
@@ -1469,11 +1469,11 @@ async function pair(device, id, overwrite = false) {
         } catch (error) {
           if (typeof error.code === "number") {
             warning = tr(
-              "Pairing failed, so Swipt pairs in Settings instead: {error}",
+              "Pairing failed, so SkyAutoPiano pairs in Settings instead: {error}",
               { error: error.stderr.trim() },
             );
           } else if (error.code === "ENOENT") {
-            warning = tr("{hint}; Swipt pairs in Settings instead.", {
+            warning = tr("{hint}; SkyAutoPiano pairs in Settings instead.", {
               hint: serverHint,
             });
           }
@@ -1531,7 +1531,7 @@ async function serve(udid, passcode, signal, diskImage) {
       ),
     );
     readline.createInterface({ input: server.stdout }).on("line", (line) => {
-      const found = /^Swipt API: (\S+)/.exec(line);
+      const found = /^SkyAutoPiano API: (\S+)/.exec(line);
       if (found) {
         const parsed = new URL(found[1]);
         parsed.hostname = "127.0.0.1";
@@ -1582,7 +1582,7 @@ async function trustAndOpen(context, device, id, given, updated, diskImage) {
   let passcode = given;
   try {
     await step(
-      tr("opening Swipt on {device}", { device: device.name }),
+      tr("opening SkyAutoPiano on {device}", { device: device.name }),
       async (update) => {
         if (updated) {
           try {
@@ -1718,14 +1718,14 @@ export async function uninstall(context) {
   if (current === undefined) {
     throw new Error(
       team === undefined
-        ? tr("Swipt isn't sideloaded on {device}.", { device: device.name })
-        : tr("Swipt isn't sideloaded on {device} by team {team}.", {
+        ? tr("SkyAutoPiano isn't sideloaded on {device}.", { device: device.name })
+        : tr("SkyAutoPiano isn't sideloaded on {device} by team {team}.", {
             device: device.name,
             team,
           }),
     );
   }
-  await step(tr("removing Swipt from {device}", { device: device.name }), () =>
+  await step(tr("removing SkyAutoPiano from {device}", { device: device.name }), () =>
     uninstallApp(device, current.bundleIdentifier),
   );
   console.log(

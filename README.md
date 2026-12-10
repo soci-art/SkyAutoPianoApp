@@ -20,7 +20,7 @@
 # 上游 README 原文（Swipt）
 
 <p align="center">
-  <img src="Swipt/Resources/AppIcon.icon/Assets/scroll.svg" alt="" width="160">
+  <img src="SkyAutoPiano/Assets.xcassets/SkyAutoPianoIcon.imageset/scroll.svg" alt="" width="160">
 </p>
 
 <h1 align="center">Swipt</h1>
