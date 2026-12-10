@@ -426,57 +426,6 @@ final class PreviewStore: ObservableObject {
 
     // MARK: - Clock
 
-    /// One playback run (build 15): the immutable note schedule
-    /// plus the timing base and the note cursor the background
-    /// tick reads. The timing triple (base, stamp, speed) is
-    /// re-based by applySpeed on the main thread while the run
-    /// lives, and the cursor is written back by the tick after
-    /// every iteration so a pause/resume loses no note — so
-    /// both sit behind one lock; the notes, duration and start
-    /// cursor never change after creation. The lock is only
-    /// ever held for scalar reads/writes, never across an
-    /// await or another lock, so it cannot deadlock.
-    private final class PreviewRun: @unchecked Sendable {
-        let notes: [(time: Int, key: Int)]
-        let durationMs: Int
-        let startCursor: Int
-        private let lock = NSLock()
-        private var _basePosition: Double
-        private var _startStamp: CFTimeInterval
-        private var _speed: Double
-        private var _cursor: Int
-
-        init(notes: [(time: Int, key: Int)], durationMs: Int, startCursor: Int, basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
-            self.notes = notes
-            self.durationMs = durationMs
-            self.startCursor = startCursor
-            self._basePosition = basePosition
-            self._startStamp = startStamp
-            self._speed = speed
-            self._cursor = startCursor
-        }
-
-        func timing() -> (basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
-            lock.withLock { (_basePosition, _startStamp, _speed) }
-        }
-
-        func rebase(basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
-            lock.withLock {
-                _basePosition = basePosition
-                _startStamp = startStamp
-                _speed = speed
-            }
-        }
-
-        func cursor() -> Int {
-            lock.withLock { _cursor }
-        }
-
-        func setCursor(_ value: Int) {
-            lock.withLock { _cursor = value }
-        }
-    }
-
     /// The 25 ms clock runs on a detached task (build 15): the
     /// old MainActor loop woke the main thread 40 times a second
     /// to fire notes and sweep lights, and that cadence competed
@@ -719,5 +668,63 @@ final class PreviewStore: ObservableObject {
             node.play()
             activeSlot[key] = other
         }
+    }
+}
+
+/// One playback run (build 15): the immutable note schedule
+/// plus the timing base and the note cursor the background
+/// tick reads. The timing triple (base, stamp, speed) is
+/// re-based by applySpeed on the main thread while the run
+/// lives, and the cursor is written back by the tick after
+/// every iteration so a pause/resume loses no note — so
+/// both sit behind one lock; the notes, duration and start
+/// cursor never change after creation. The lock is only
+/// ever held for scalar reads/writes, never across an
+/// await or another lock, so it cannot deadlock.
+///
+/// It lives at file scope on purpose: nested inside the
+/// @MainActor PreviewStore it inherited MainActor isolation,
+/// and the detached clock task could not call timing() or
+/// setCursor() from outside the actor (run #47 failed on
+/// exactly that). At file scope it is nonisolated, and the
+/// lock is what makes the shared timing/cursor safe.
+private final class PreviewRun: @unchecked Sendable {
+    let notes: [(time: Int, key: Int)]
+    let durationMs: Int
+    let startCursor: Int
+    private let lock = NSLock()
+    private var _basePosition: Double
+    private var _startStamp: CFTimeInterval
+    private var _speed: Double
+    private var _cursor: Int
+
+    init(notes: [(time: Int, key: Int)], durationMs: Int, startCursor: Int, basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+        self.notes = notes
+        self.durationMs = durationMs
+        self.startCursor = startCursor
+        self._basePosition = basePosition
+        self._startStamp = startStamp
+        self._speed = speed
+        self._cursor = startCursor
+    }
+
+    func timing() -> (basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+        lock.withLock { (_basePosition, _startStamp, _speed) }
+    }
+
+    func rebase(basePosition: Double, startStamp: CFTimeInterval, speed: Double) {
+        lock.withLock {
+            _basePosition = basePosition
+            _startStamp = startStamp
+            _speed = speed
+        }
+    }
+
+    func cursor() -> Int {
+        lock.withLock { _cursor }
+    }
+
+    func setCursor(_ value: Int) {
+        lock.withLock { _cursor = value }
     }
 }

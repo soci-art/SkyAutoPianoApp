@@ -258,10 +258,10 @@ final class PianoPiPController: NSObject {
         }
         contentLayerId = ObjectIdentifier(layer)
         readyForDisplayObserver = NotificationCenter.default.addObserver(
-            forName: AVSampleBufferDisplayLayerReadyForDisplayDidChangeNotification,
+            forName: NSNotification.Name.AVSampleBufferDisplayLayerReadyForDisplayDidChange,
             object: layer, queue: .main
         ) { [weak layer] _ in
-            AppLogLine("PiP", "readyForDisplay -> \(layer?.readyForDisplay ?? false)")
+            AppLogLine("PiP", "readyForDisplay -> \(layer?.isReadyForDisplay ?? false)")
         }
         AppLogLine("PiP", "prepare diag: host \(host.frame) window \(window.bounds.size) layerBounds \(layer.bounds.size) layerId \(ObjectIdentifier(layer)) pipPossible \(controller.isPictureInPicturePossible)")
         AppLogLine("PiP", "prepared: host-clock PTS, layer status \(layer.status.rawValue)")
@@ -561,7 +561,7 @@ final class PianoPiPController: NSObject {
         // identities — the one the ContentSource holds and the
         // one receiving the frames — plus the paused answer the
         // delegate is giving the system while the window is up.
-        let diag = "bright \(bright), readyForDisplay \(layer.readyForDisplay), bounds \(Int(layer.bounds.width))x\(Int(layer.bounds.height)), layerId \(ObjectIdentifier(layer)), srcLayerId \(String(describing: contentLayerId)), paused \(pausedForDelegate)"
+        let diag = "bright \(bright), readyForDisplay \(layer.isReadyForDisplay), bounds \(Int(layer.bounds.width))x\(Int(layer.bounds.height)), layerId \(ObjectIdentifier(layer)), srcLayerId \(String(describing: contentLayerId)), paused \(pausedForDelegate)"
         // Stamped with a host-clock read (build 14): the layer
         // runs on its default host-clock timebase — no custom
         // control timebase — so a host-clock PTS is the same
