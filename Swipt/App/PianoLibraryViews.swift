@@ -43,23 +43,23 @@ private struct PianoEqualizerBars: View {
 /// The round preview button at the end of a song row (§4
 /// PreviewStore): a play glyph when the song is not loaded in the
 /// preview player, animated equalizer bars while it is previewing,
-/// ❚❚ while it is loaded but paused. All state comes from the one
-/// shared PreviewStore — the row stores nothing, so switching songs
-/// resets the previous row on its own. Shared with the queue sheet
-/// and the Player, so it is internal, not private.
+/// ❚❚ while it is loaded but paused. `isCurrent` / `isPlaying`
+/// arrive as plain values from the parent, which subscribes to
+/// the store once — the button itself never observes the store,
+/// so a progress tick can't re-render every row (build 13).
+/// Shared with the queue sheet and the Player, so it is
+/// internal, not private.
 @available(iOS 17.4, *)
 struct PianoPreviewButton: View {
-    @ObservedObject private var preview = PreviewStore.shared
     let source: PreviewSong.Source
+    let isCurrent: Bool
+    let isPlaying: Bool
     let onPlay: () -> Void
-
-    private var isCurrent: Bool { preview.current?.source == source }
-    private var isPlaying: Bool { isCurrent && preview.isPlaying }
 
     var body: some View {
         Button {
             if isCurrent {
-                preview.toggle()
+                PreviewStore.shared.toggle()
             } else {
                 onPlay()
             }
@@ -96,18 +96,19 @@ struct PianoPreviewButton: View {
 /// row body itself does nothing, so the two never collide.
 @available(iOS 17.4, *)
 private struct PianoSongRow: View {
-    @ObservedObject private var preview = PreviewStore.shared
     let name: String
     let meta: String
     var rank: Int?
     var previewSource: PreviewSong.Source?
+    /// Plain values from the parent (see PianoPreviewButton):
+    /// whether this row's song is the previewing one, and
+    /// whether it is sounding. No defaults — every call site
+    /// must pass them, so a forgotten row can't silently show
+    /// the wrong state. The row never observes the store.
+    var isPreviewCurrent: Bool
+    var isPreviewPlaying: Bool
     var onPreview: (() -> Void)?
     let onAdd: () -> Void
-
-    private var isPreviewPlaying: Bool {
-        guard let previewSource else { return false }
-        return preview.isPlaying && preview.current?.source == previewSource
-    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -127,7 +128,7 @@ private struct PianoSongRow: View {
             }
             Spacer()
             if let previewSource, let onPreview {
-                PianoPreviewButton(source: previewSource, onPlay: onPreview)
+                PianoPreviewButton(source: previewSource, isCurrent: isPreviewCurrent, isPlaying: isPreviewPlaying, onPlay: onPreview)
             }
             Button(action: onAdd) {
                 Image(systemName: "plus")
@@ -253,6 +254,18 @@ struct PianoLibraryView: View {
         .buttonStyle(PianoPressButtonStyle(mode: .plain, pressedScale: 0.96))
     }
 
+    /// Whether `source` is the song the preview player has
+    /// loaded, and whether it is sounding — plain values the
+    /// rows take as input (build 13). One place, so all three
+    /// library sections stay in sync.
+    private func isPreviewCurrent(source: PreviewSong.Source) -> Bool {
+        preview.current?.source == source
+    }
+
+    private func isPreviewPlaying(source: PreviewSong.Source) -> Bool {
+        preview.isPlaying && preview.current?.source == source
+    }
+
     // MARK: - Built-in
 
     @ViewBuilder
@@ -277,6 +290,8 @@ struct PianoLibraryView: View {
                             name: entry.n,
                             meta: metaText(for: entry),
                             previewSource: .builtin(entry.i),
+                            isPreviewCurrent: isPreviewCurrent(source: .builtin(entry.i)),
+                            isPreviewPlaying: isPreviewPlaying(source: .builtin(entry.i)),
                             onPreview: { preview.preview(builtin: entry.i) }
                         ) {
                             store.addToQueue(id: "b\(entry.i)")
@@ -380,6 +395,8 @@ struct PianoLibraryView: View {
                     PianoSongRow(
                         name: row.name, meta: row.meta, rank: index + 1,
                         previewSource: .builtin(row.bid),
+                        isPreviewCurrent: isPreviewCurrent(source: .builtin(row.bid)),
+                        isPreviewPlaying: isPreviewPlaying(source: .builtin(row.bid)),
                         onPreview: { PreviewStore.shared.preview(builtin: row.bid) }
                     ) {
                         store.addToQueue(id: "b\(row.bid)")
@@ -425,6 +442,8 @@ struct PianoLibraryView: View {
                     PianoSongRow(
                         name: entry.name, meta: entry.meta,
                         previewSource: .mine(entry.id),
+                        isPreviewCurrent: isPreviewCurrent(source: .mine(entry.id)),
+                        isPreviewPlaying: isPreviewPlaying(source: .mine(entry.id)),
                         onPreview: { PreviewStore.shared.previewMine(id: entry.id) }
                     ) {
                         store.addToQueue(id: entry.id)
@@ -517,7 +536,9 @@ struct PianoQueueListView: View {
                             StageQueueEntryTopRow(
                                 index: index,
                                 entry: entry,
-                                isCurrent: isCurrent(index)
+                                isCurrent: isCurrent(index),
+                                isPreviewCurrent: preview.current?.source == .queue(entry.previewID),
+                                isPreviewPlaying: preview.isPlaying && preview.current?.source == .queue(entry.previewID)
                             )
                             // Per-song speed gear (acceptance fix
                             // ⑬): the same three presets as the

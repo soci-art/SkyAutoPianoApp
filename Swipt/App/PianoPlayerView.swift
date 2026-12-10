@@ -97,7 +97,9 @@ struct PianoPlayerView: View {
                             StageQueueEntryTopRow(
                                 index: next.index,
                                 entry: next.entry,
-                                isCurrent: false
+                                isCurrent: false,
+                                isPreviewCurrent: preview.current?.source == .queue(next.entry.previewID),
+                                isPreviewPlaying: preview.isPlaying && preview.current?.source == .queue(next.entry.previewID)
                             )
                         }
                         .buttonStyle(PianoPressButtonStyle(mode: .plain))

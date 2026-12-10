@@ -110,6 +110,16 @@ final class PreviewStore: ObservableObject {
     /// Last time the decay sweep published key lights (throttled
     /// to 100ms; strikes light their key at once).
     private var lastLightPublish: CFTimeInterval = 0
+    /// Last time the tick published the position (throttled to
+    /// 200ms, build 13). The tick itself still runs every 25ms
+    /// and fires notes on time from its own local position; only
+    /// the @Published value is throttled, so the progress bar and
+    /// time text refresh at most 5 times a second instead of 40
+    /// — and the library and queue pages stop re-rendering on
+    /// every tick. Direct assignments (select / pause / natural
+    /// end) still publish at once: those are state changes, not
+    /// the periodic tick.
+    private var lastPositionPublish: CFTimeInterval = 0
 
     private init() {
         // Idle card (§4): the last previewed song, restored from its
@@ -385,7 +395,14 @@ final class PreviewStore: ObservableObject {
     private func tick() {
         guard isPlaying, let current else { return }
         let position = currentPosition()
-        positionMs = position
+        // Notes fire from the tick's own local `position`, so the
+        // publish throttle below never delays a note — only the
+        // @Published value is throttled (see lastPositionPublish).
+        let now = CACurrentMediaTime()
+        if now - lastPositionPublish >= 0.2 {
+            lastPositionPublish = now
+            positionMs = position
+        }
         while nextNote < notes.count, Double(notes[nextNote].time) <= position {
             let note = notes[nextNote]
             if note.key >= 0, note.key < 15 {

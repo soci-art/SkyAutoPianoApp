@@ -350,10 +350,16 @@ struct StageKeyStateGrid: View {
 /// The top line of a queue row, shared by the Queue page and the
 /// Player: number, name + meta, a Now Playing capsule, and the
 /// preview button. Rows are display-only — no tap-to-play anywhere.
+/// `isPreviewCurrent` / `isPreviewPlaying` arrive as plain values
+/// from the parent (see PianoPreviewButton): the button never
+/// observes the store, so a progress tick can't re-render every
+/// queue row (build 13).
 struct StageQueueEntryTopRow: View {
     let index: Int
     let entry: PianoQueueEntry
     let isCurrent: Bool
+    let isPreviewCurrent: Bool
+    let isPreviewPlaying: Bool
 
     @ObservedObject private var store = PianoStore.shared
 
@@ -380,7 +386,7 @@ struct StageQueueEntryTopRow: View {
                     .padding(.vertical, 3)
                     .background(StageTheme.ok.opacity(0.18), in: Capsule())
             }
-            PianoPreviewButton(source: .queue(entry.previewID)) {
+            PianoPreviewButton(source: .queue(entry.previewID), isCurrent: isPreviewCurrent, isPlaying: isPreviewPlaying) {
                 store.previewQueueEntry(at: index, previewID: entry.previewID)
             }
         }
