@@ -237,8 +237,8 @@ struct SettingsView: View {
 
     /// The PiP switch, moved here from Home (Stage mockup):
     /// while the switch is on, the floating window shows the
-    /// song, progress and next song live. The live card itself
-    /// lives on its own page, one tap below.
+    /// song and its progress live (1.0.4(2): no next-song line;
+    /// the live-card page is gone).
     private var pipCard: some View {
         StageCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -246,7 +246,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("画中画")
                             .font(.headline)
-                        Text("开启后，切到游戏里，角落的小窗实时显示歌名、进度和下一首；没在播放就显示「未在播放」。")
+                        Text("开启后，切到游戏里，角落的小窗实时显示歌名、进度；没在播放就显示「未在播放」。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -256,9 +256,6 @@ struct SettingsView: View {
                     }
                     .labelsHidden()
                     .disabled(!piano.pipSupported)
-                }
-                stageNavRow(color: .purple, systemImage: "pip", title: Text("实时画面")) {
-                    PianoPiPView()
                 }
             }
         }
