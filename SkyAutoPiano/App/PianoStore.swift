@@ -738,8 +738,9 @@ final class PianoStore: ObservableObject {
     /// touches the queue: the list stays alphabetical, and in
     /// shuffle mode the service picks the next song at random
     /// from its own in-memory bag. The switch never rebuilds the
-    /// queue and is silent on success — the two mode boxes show
-    /// the state.
+    /// queue and is silent on success. There is no mode switch in
+    /// the UI (build 8 removed the mode boxes); the only caller
+    /// is refreshQueue's default enforcement below.
     func setPlayMode(_ mode: String) {
         guard mode != queue.mode else { return }
         // A-M1: the mode switch also goes through the engine, so
@@ -826,12 +827,14 @@ final class PianoStore: ObservableObject {
         guard let output = try? await callRaw("queueview", inputJSON: "null"),
               let view = Self.decode(PianoQueueView.self, from: output) else { return }
         queue = view
-        // Build 8 (Grace, 2026-12-10): shuffle is gone — a queue
-        // saved while shuffle was on is forced back to sequential
-        // once, here. After the first success the mode is normal
-        // and this never fires again.
-        if view.mode == "shuffle" {
-            setPlayMode("normal")
+        // 1.0.4(2) (Grace, 2026-12-12): shuffle is the default —
+        // the mirror of build 8's force the other way. A queue
+        // saved while sequential was on is forced to shuffle
+        // once, here. After the first success the mode is shuffle
+        // and this never fires again. There is no mode switch in
+        // the UI (build 8 removed it), so the default is the mode.
+        if view.mode == "normal" {
+            setPlayMode("shuffle")
         }
     }
 

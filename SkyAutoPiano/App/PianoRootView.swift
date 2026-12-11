@@ -218,7 +218,8 @@ struct PianoEntryRow: View {
 /// 15-key grid, speed boxes, and the Enter the Game button. The
 /// button jumps to the game and does NOT start playback — only
 /// the dot's start/pause gesture starts playback. The queue is
-/// its own tab now (alphabetical, no shuffle); the log,
+/// its own tab now (alphabetical display; playback shuffles by
+/// default, 1.0.4(2)); the log,
 /// calibration, import and library live on their own pages;
 /// Clear Play Queue is gone entirely (build 12). The now-playing
 /// card is gone too (1.0.4 / C7, Grace: the card sat two-thirds

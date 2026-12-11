@@ -9,29 +9,31 @@ import UIKit
 
 /// Picture in picture (build 8, §2 item 16 made real): while the
 /// switch is on, a small floating window follows the player — the
-/// current song's name, its progress and the next song — for as
-/// long as the app sits in the background (in the game). The
-/// switch alone decides whether the window exists; the playback
-/// state only decides what it shows: playing walks the progress,
-/// paused freezes it under a "Paused" line, and idle shows the
-/// head of the queue under a "Not Playing" line — the content is
-/// live, re-read and re-pushed every second (Grace, 2026-12-08).
+/// current song's name and its progress — for as long as the app
+/// sits in the background (in the game). The switch alone decides
+/// whether the window exists; the playback state only decides
+/// what it shows: playing walks the progress, paused freezes it
+/// under a "Paused" line, and idle shows "Not Playing" — the
+/// content is live, re-read and re-pushed every second (Grace,
+/// 2026-12-08; 1.0.4(2): no next-song line, idle reads Not
+/// Playing instead of the queue head).
 ///
 /// The window is an AVPictureInPictureController over an
 /// AVSampleBufferDisplayLayer: the card is drawn with
 /// CoreGraphics into sample buffers. The card is designed for the
 /// small end of the PiP size range — a wide, short 2.35:1 frame
-/// at 640×272, one line for the title, a thin progress bar, one
-/// small line for the next song.
+/// at 640×272: a centered title, a time row (elapsed left, total
+/// right), a thin progress bar.
 ///
 /// Progress has no engine field to read: status.json carries the
-/// state, the song, its 1-based queue position and how many notes
-/// the service has already submitted (notesPlayed), but no clock.
-/// The position shown is therefore derived — the song-time of the
-/// notesPlayed-th note of the queue entry (its notes ride in
-/// queue.json; library-referenced entries resolve through the
-/// preview store's index / mysongs.json), over the song-time of
-/// the last note. PianoStore's polling is the primary source;
+/// state, the song and its 1-based queue position, but no clock.
+/// The position shown is therefore a wall clock kept here: the
+/// controller records when the current song started playing,
+/// freezes the count while paused, and resets it when the song
+/// changes. The song's total length still comes from its queue
+/// entry (its notes ride in queue.json; library-referenced
+/// entries resolve through the preview store's index /
+/// mysongs.json). PianoStore's polling is the primary source;
 /// this controller also re-reads the same status.json on its own
 /// one-second tick, because PianoStore stops polling while the
 /// settings tab is up and the window must not go stale then.
@@ -45,9 +47,14 @@ final class PianoPiPController: NSObject {
     /// not re-rendered while paused or idle.
     private struct Content: Equatable {
         var title: String
-        var statusLine: String
+        /// Left half of the time row: the elapsed time, or
+        /// "已暂停 · elapsed" while paused. Empty when there is
+        /// no time to show (idle).
+        var elapsed: String
+        /// Right half of the time row: the song's total length.
+        /// Empty when the length is unknown.
+        var total: String
         var fraction: Double?
-        var nextName: String?
     }
 
     /// The queue.json entry shape this controller needs (the same
@@ -61,14 +68,12 @@ final class PianoPiPController: NSObject {
     }
 
     /// Progress facts of the song on the card, resolved once per
-    /// song (and per queue file stamp).
+    /// song (and per queue file stamp). Only the length is needed
+    /// now (1.0.4(2)): the position is a wall clock, not a note
+    /// count, so the note times are no longer kept.
     private struct ResolvedSong {
         var key: String
-        var totalNotes: Int
         var durationMs: Int
-        /// Song-times of the notes in order, when the entry's
-        /// notes are at hand; nil for count/duration-only entries.
-        var noteTimes: [Int]?
     }
 
     private static let frameSize = CGSize(width: 640, height: 272)
@@ -109,6 +114,14 @@ final class PianoPiPController: NSObject {
     private var resolvedSong: ResolvedSong?
     private var queueCacheStamp = ""
     private var queueCache: [QueueFileEntry] = []
+    /// Wall-clock progress (1.0.4(2)): the song key the clock is
+    /// running for, the milliseconds already banked before the
+    /// current playing stretch, and when that stretch started
+    /// (nil while paused). The position is banked + since-resume,
+    /// so it advances only while the engine is playing.
+    private var clockSongKey: String?
+    private var clockBaseMs = 0
+    private var clockResumeAt: Date?
 
     /// Read by the sample-buffer playback delegate, which is not
     /// actor-isolated; refreshed on every content build.
@@ -466,67 +479,77 @@ final class PianoPiPController: NSObject {
                 entryIndex = found
             }
             let entry = entryIndex.map { entries[$0] }
-            let resolved = entry.map { resolve(entry: $0, status: status) }
-            let total = resolved?.totalNotes ?? 0
-            let duration = resolved?.durationMs ?? 0
-            var position: Int?
-            if let times = resolved?.noteTimes, !times.isEmpty {
-                position = status.notesPlayed > 0
-                    ? times[min(status.notesPlayed, times.count) - 1]
-                    : 0
-            } else if total > 0, duration > 0 {
-                position = duration * min(status.notesPlayed, total) / total
-            }
+            let duration = entry.map { resolve(entry: $0, status: status) }?.durationMs ?? 0
+            // Wall-clock position (1.0.4(2)): advances only while
+            // playing, freezes while paused, resets on song
+            // change. One value drives both the bar and the left
+            // time, so they can never disagree.
+            let position = wallClockPosition(
+                key: "\(status.queueIndex)|\(status.song)",
+                state: status.state, durationMs: duration)
             var fraction: Double?
-            if total > 0 {
-                fraction = min(1, Double(status.notesPlayed) / Double(total))
-            } else if let position, duration > 0 {
+            if duration > 0 {
                 fraction = min(1, Double(position) / Double(duration))
             }
-            var statusLine = ""
-            if let position, duration > 0 {
-                statusLine = "\(Self.formatTime(position)) / \(Self.formatTime(duration))"
-            }
+            let elapsed = Self.formatTime(position)
+            var left = elapsed
             if status.state == "paused" {
-                let paused = String(localized: "Paused")
-                statusLine = statusLine.isEmpty ? paused : "\(paused) · \(statusLine)"
+                left = "\(String(localized: "Paused")) · \(elapsed)"
             }
-            // The engine reports the real next song (in shuffle
-            // mode its bag's pick, which the alphabetical list
-            // cannot show); fall back to the list's next entry
-            // when the field is absent or stale.
-            let nextName: String? = {
-                if status.nextIndex >= 1, entries.indices.contains(status.nextIndex - 1) {
-                    return entries[status.nextIndex - 1].name
-                }
-                return entryIndex.flatMap { index in
-                    entries.indices.contains(index + 1) ? entries[index + 1].name : nil
-                }
-            }()
             return Content(
                 title: status.song.isEmpty ? (entry?.name ?? "SkyAutoPiano") : status.song,
-                statusLine: statusLine,
-                fraction: fraction,
-                nextName: nextName)
+                elapsed: left,
+                total: duration > 0 ? Self.formatTime(duration) : "",
+                fraction: fraction)
         default:
             // Idle: the card says so, in the app's own words —
-            // Grace, 2026-12-08: the window's content is live,
-            // and when nothing is playing it must read Not
-            // Playing. The title keeps the head of the queue (what
-            // would play first); with no queue it is the app name.
-            if let head = entries.first {
-                return Content(
-                    title: head.name,
-                    statusLine: String(localized: "Not Playing"),
-                    fraction: nil,
-                    nextName: entries.count > 1 ? entries[1].name : nil)
-            }
+            // Grace, 2026-12-12: when nothing is playing the card
+            // reads Not Playing, not the head of the queue. No
+            // time, no bar, no next song, with or without a queue.
+            resetClock()
             return Content(
-                title: "SkyAutoPiano",
-                statusLine: String(localized: "Not Playing"),
-                fraction: nil,
-                nextName: nil)
+                title: String(localized: "Not Playing"),
+                elapsed: "",
+                total: "",
+                fraction: nil)
         }
+    }
+
+    /// Wall-clock position for the current song, in milliseconds.
+    /// Playing advances it (banked + since-resume); paused banks
+    /// the stretch so far and freezes; any other state resets the
+    /// clock. A new song key resets to zero first. Clamped to the
+    /// song length when known, so the bar and the left time — both
+    /// read this one value — stay in step.
+    private func wallClockPosition(key: String, state: String, durationMs: Int) -> Int {
+        if key != clockSongKey {
+            clockSongKey = key
+            clockBaseMs = 0
+            clockResumeAt = nil
+        }
+        let now = Date()
+        switch state {
+        case "playing":
+            let resumeAt = clockResumeAt ?? now
+            clockResumeAt = resumeAt
+            let position = clockBaseMs + Int(now.timeIntervalSince(resumeAt) * 1000)
+            return durationMs > 0 ? min(position, durationMs) : position
+        case "paused":
+            if let resumeAt = clockResumeAt {
+                clockBaseMs += Int(now.timeIntervalSince(resumeAt) * 1000)
+                clockResumeAt = nil
+            }
+            return durationMs > 0 ? min(clockBaseMs, durationMs) : clockBaseMs
+        default:
+            resetClock()
+            return 0
+        }
+    }
+
+    private func resetClock() {
+        clockSongKey = nil
+        clockBaseMs = 0
+        clockResumeAt = nil
     }
 
     private func resolve(entry: QueueFileEntry, status: PianoPlayerStatus) -> ResolvedSong {
@@ -534,36 +557,28 @@ final class PianoPiPController: NSObject {
         if let resolvedSong, resolvedSong.key == key {
             return resolvedSong
         }
-        var total = entry.noteCount ?? 0
+        // Only the length is needed (1.0.4(2)): the position is a
+        // wall clock, so the note times are not kept — but the
+        // length still comes from the latest note's song-time when
+        // the entry carries inline notes.
         var duration = 0
-        var noteTimes: [Int]?
         if let notes = entry.notes, !notes.isEmpty {
-            var times: [Int] = []
-            times.reserveCapacity(notes.count / 2)
             var index = 0
             while index + 1 < notes.count {
-                times.append(notes[index])
+                duration = max(duration, notes[index])
                 index += 2
             }
-            noteTimes = times
-            duration = times.max() ?? 0
-            if total == 0 { total = times.count }
         } else if let bid = entry.bid,
                   let libraryEntry = PreviewStore.shared.library.first(where: { $0.i == bid }) {
-            total = libraryEntry.c
             duration = libraryEntry.d
         } else if let mid = entry.mid, let notes = mySongNotes(id: mid) {
-            var times: [Int] = []
             var index = 0
             while index + 1 < notes.count {
-                times.append(notes[index])
+                duration = max(duration, notes[index])
                 index += 2
             }
-            noteTimes = times
-            duration = times.max() ?? 0
-            if total == 0 { total = times.count }
         }
-        let resolved = ResolvedSong(key: key, totalNotes: total, durationMs: duration, noteTimes: noteTimes)
+        let resolved = ResolvedSong(key: key, durationMs: duration)
         resolvedSong = resolved
         return resolved
     }
@@ -601,7 +616,10 @@ final class PianoPiPController: NSObject {
 
     private static func formatTime(_ ms: Int) -> String {
         let seconds = max(0, ms) / 1000
-        return "\(seconds / 60):\(String(format: "%02d", seconds % 60))"
+        // 1.0.4(2): minutes zero-padded like the seconds, so the
+        // card reads 01:23 as the approved schematic shows (was
+        // 1:23). PiP-local: only the card's time row uses this.
+        return "\(String(format: "%02d", seconds / 60)):\(String(format: "%02d", seconds % 60))"
     }
 
     // MARK: - Rendering
@@ -689,9 +707,11 @@ final class PianoPiPController: NSObject {
         AppLogLine("PiP", "push dropped: layer not ready, pts \(pts), pipActive \(pipActive), \(diag)")
     }
 
-    /// The card, drawn for the small window: dark card, one title
-    /// line, one status line, a thin progress bar, one next-song
-    /// line (left out when there is no next song).
+    /// The card, drawn for the small window (1.0.4(2): title 42
+    /// centered, time row split elapsed-left / total-right, thin
+    /// progress bar; no next-song line; idle is a single centered
+    /// "Not Playing"). Coordinates are the schematic's
+    /// (mockups/pip/pip-schematic-v1.png): canvas 640x272.
     private static func render(_ content: Content) -> CGImage? {
         let size = frameSize
         let format = UIGraphicsImageRendererFormat()
@@ -700,36 +720,46 @@ final class PianoPiPController: NSObject {
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             UIColor(red: 0.11, green: 0.11, blue: 0.118, alpha: 1).setFill()
             UIBezierPath(rect: CGRect(origin: .zero, size: size)).fill()
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.lineBreakMode = .byTruncatingTail
+            let centeredParagraph = NSMutableParagraphStyle()
+            centeredParagraph.alignment = .center
+            centeredParagraph.lineBreakMode = .byTruncatingTail
+            let plainParagraph = NSMutableParagraphStyle()
+            plainParagraph.lineBreakMode = .byTruncatingTail
             let titleAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 30, weight: .semibold),
+                .font: UIFont.systemFont(ofSize: 42, weight: .semibold),
                 .foregroundColor: UIColor.white,
-                .paragraphStyle: paragraph,
+                .paragraphStyle: centeredParagraph,
             ]
-            NSAttributedString(string: content.title, attributes: titleAttributes)
-                .draw(in: CGRect(x: 28, y: 38, width: 584, height: 40))
             let lineAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 22, weight: .regular),
+                .font: UIFont.systemFont(ofSize: 30, weight: .regular),
                 .foregroundColor: UIColor.white.withAlphaComponent(0.62),
-                .paragraphStyle: paragraph,
+                .paragraphStyle: plainParagraph,
             ]
-            if !content.statusLine.isEmpty {
-                NSAttributedString(string: content.statusLine, attributes: lineAttributes)
-                    .draw(in: CGRect(x: 28, y: 90, width: 584, height: 30))
+            if content.elapsed.isEmpty && content.total.isEmpty && content.fraction == nil {
+                // Idle: the single line sits centered both ways
+                // (schematic: 42pt title in a 584x52 box at y=110).
+                NSAttributedString(string: content.title, attributes: titleAttributes)
+                    .draw(in: CGRect(x: 28, y: 110, width: 584, height: 52))
+                return
+            }
+            NSAttributedString(string: content.title, attributes: titleAttributes)
+                .draw(in: CGRect(x: 28, y: 58, width: 584, height: 52))
+            if !content.elapsed.isEmpty {
+                NSAttributedString(string: content.elapsed, attributes: lineAttributes)
+                    .draw(in: CGRect(x: 28, y: 134, width: 584, height: 38))
+            }
+            if !content.total.isEmpty {
+                let total = NSAttributedString(string: content.total, attributes: lineAttributes)
+                let width = total.size().width
+                total.draw(in: CGRect(x: 28 + 584 - width, y: 134, width: width, height: 38))
             }
             if let fraction = content.fraction {
-                let track = CGRect(x: 28, y: 146, width: 584, height: 6)
+                let track = CGRect(x: 28, y: 204, width: 584, height: 6)
                 UIColor.white.withAlphaComponent(0.22).setFill()
                 UIBezierPath(roundedRect: track, cornerRadius: 3).fill()
                 let filledWidth = max(6, track.width * CGFloat(min(1, max(0, fraction))))
                 UIColor.systemBlue.setFill()
                 UIBezierPath(roundedRect: CGRect(x: track.minX, y: track.minY, width: filledWidth, height: track.height), cornerRadius: 3).fill()
-            }
-            if let nextName = content.nextName {
-                let text = String(format: String(localized: "Next: %@"), nextName)
-                NSAttributedString(string: text, attributes: lineAttributes)
-                    .draw(in: CGRect(x: 28, y: 176, width: 584, height: 30))
             }
         }
         return image.cgImage

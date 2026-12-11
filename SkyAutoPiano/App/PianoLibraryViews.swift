@@ -559,11 +559,13 @@ struct PianoQueueListView: View {
 
     var body: some View {
         List {
-            // Build 8 (Grace, 2026-12-10): shuffle is gone, so
-            // the queue is one alphabetical list and its rows are
-            // display-only — tapping a row no longer plays the
-            // song. The preview button and the gear picker keep
-            // their own touches; swipe left still removes a song.
+            // Build 8 (Grace, 2026-12-10): the queue is one
+            // alphabetical list and its rows are display-only —
+            // tapping a row no longer plays the song. The preview
+            // button and the gear picker keep their own touches;
+            // swipe left still removes a song. 1.0.4(2): playback
+            // is shuffle by default again — the list stays
+            // alphabetical, only the play order is random.
             if store.queue.entries.isEmpty {
                 Section {
                     Text("The play queue is empty. Add songs from the built-in or my library.")
@@ -638,10 +640,16 @@ struct PianoQueueListView: View {
         .onAppear { appeared = true }
     }
 
-    /// "N Songs · Played in Order" (build 8: shuffle is gone,
-    /// so the header no longer has a shuffle variant).
+    /// "N Songs · Shuffle Play" / "N Songs · Played in Order"
+    /// by the engine's actual mode (1.0.4(2): shuffle is the
+    /// default, so the header must not claim sequential play).
+    /// The count is the alphabetical list; the order word is the
+    /// playback order.
     private var queueHeader: String {
-        String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
+        if store.queue.mode == "shuffle" {
+            return String(format: String(localized: "%lld Songs · Shuffle Play"), store.queue.entries.count)
+        }
+        return String(format: String(localized: "%lld Songs · Played in Order"), store.queue.entries.count)
     }
 
     private func isCurrent(_ index: Int) -> Bool {
