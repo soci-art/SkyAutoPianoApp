@@ -40,9 +40,11 @@ nonisolated final class AppLog: @unchecked Sendable {
     /// A-L14: once the file is over the cap, every append used
     /// to trigger a full read + rewrite (~1 MB of file IO per
     /// second from the PiP tick). Trims now run at most once a
-    /// minute, or immediately when the file has doubled past the
-    /// cap; a failed trim backs off the same way instead of
-    /// retrying on every line.
+    /// minute; a failed trim backs off the same way instead of
+    /// retrying on every line. 1.0.4(3): the cap is hard — the
+    /// old "immediately when doubled past the cap" escape let
+    /// the file reach 1 MB, and append() drops lines while a
+    /// trim is throttled so the file never grows past the cap.
     private var lastTrimAttempt: Date?
 
     private init() {
@@ -61,6 +63,20 @@ nonisolated final class AppLog: @unchecked Sendable {
     }
 
     private func append(_ line: String) {
+        // Hard cap (1.0.4(3)): never grow past maxBytes. Over
+        // the cap with a trim still throttled (inside the
+        // one-minute window), drop this line instead of writing
+        // it — the next write after the window trims and
+        // recording resumes. Over the cap with the window
+        // expired, trim first so even the boundary write cannot
+        // put the file over the cap by a line.
+        if let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
+           size.intValue > maxBytes {
+            if let last = lastTrimAttempt, Date().timeIntervalSince(last) < 60 {
+                return
+            }
+            trimIfNeeded()
+        }
         let data = Data(line.utf8)
         if let handle = try? FileHandle(forWritingTo: fileURL) {
             defer { try? handle.close() }
@@ -79,10 +95,12 @@ nonisolated final class AppLog: @unchecked Sendable {
     private func trimIfNeeded() {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
               size.intValue > maxBytes else { return }
-        // A-L14 throttle: at most one trim attempt a minute
-        // unless the file has doubled past the cap.
+        // A-L14 throttle: at most one trim attempt a minute.
+        // 1.0.4(3): the old doubling escape is gone — the cap
+        // is hard, so a trim is never skipped for being early
+        // on size; append() sheds lines while this waits.
         let now = Date()
-        if let last = lastTrimAttempt, now.timeIntervalSince(last) < 60, size.intValue < maxBytes * 2 {
+        if let last = lastTrimAttempt, now.timeIntervalSince(last) < 60 {
             return
         }
         lastTrimAttempt = now

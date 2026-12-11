@@ -117,8 +117,9 @@ final class PreviewStore: ObservableObject {
     nonisolated let audioQueue = DispatchQueue(label: "io.skyautopiano.app.preview-audio")
 
     // Audio: one player pair per key (15 keys × 2 nodes), so
-    // re-striking a key cuts that key's old note with a short
-    // release fade on the idle node instead of stealing a shared
+    // re-striking a key stops that key's old note at once
+    // (1.0.4(3): the short release fade was the hiss — each
+    // gain step is a click) instead of stealing a shared
     // voice — dense songs no longer queue 30+ full-volume samples
     // on 24 round-robin players. All pairs feed one submix through
     // a dynamics processor (limiter), then the main mixer.
@@ -783,9 +784,14 @@ final class PreviewStore: ObservableObject {
                 self.submix?.volume = 0.9
             }
         } else {
+            // 1.0.4(3): the old 4-step ramp was a click source
+            // (each 25% gain step is a discontinuity — the same
+            // stepped-fade hiss as the re-trigger fade). 16 steps
+            // of 5 ms keep the 80 ms total and cut each step to
+            // ~6%, below what the ear resolves as a click.
             stopFadeTask = Task.detached(priority: .userInitiated) { [weak self] in
-                for step in 1 ... 4 {
-                    try? await Task.sleep(nanoseconds: 20_000_000)
+                for step in 1 ... 16 {
+                    try? await Task.sleep(nanoseconds: 5_000_000)
                     if Task.isCancelled {
                         // Cancelled mid-fade (play() restarts the
                         // nodes): leave the gain where play puts
@@ -794,7 +800,7 @@ final class PreviewStore: ObservableObject {
                         return
                     }
                     self?.audioQueue.async { [weak self] in
-                        self?.submix?.volume = 0.9 * Float(1 - Double(step) / 4)
+                        self?.submix?.volume = 0.9 * Float(1 - Double(step) / 16)
                     }
                 }
                 if Task.isCancelled {
@@ -805,27 +811,6 @@ final class PreviewStore: ObservableObject {
                     guard let self else { return }
                     for pair in self.keyNodes { for player in pair { player.stop() } }
                     self.submix?.volume = 0.9
-                }
-            }
-        }
-    }
-
-    /// Fade one node's old note out over ~30ms, then stop it.
-    /// Aborts at once if the node is struck again mid-fade (it
-    /// became the sounding slot again) — the volume ramp must
-    /// never touch a live note. The steps run on the serial
-    /// audio queue, so the slot guard reads the same queue the
-    /// strikes write: a re-strike between steps aborts the fade
-    /// before it can touch the live note — exactly the old
-    /// MainActor Task's guard, without the main thread.
-    nonisolated private func fadeOutKeyNode(key: Int, slot: Int) {
-        for step in 1 ... 3 {
-            audioQueue.asyncAfter(deadline: .now() + .milliseconds(10 * step)) { [weak self] in
-                guard let self, self.activeSlot.indices.contains(key), self.activeSlot[key] != slot else { return }
-                let node = self.keyNodes[key][slot]
-                node.volume = self.keyVolume * Float(1 - Double(step) / 3)
-                if step == 3 {
-                    node.stop()
                 }
             }
         }
@@ -847,11 +832,12 @@ final class PreviewStore: ObservableObject {
             let key = note.key
             guard key < buffers.count, key < keyNodes.count else { continue }
             // Re-striking a key cuts that key's old note first: the old
-            // node fades out on its own, the new note starts at once
-            // on the pair's idle node.
+            // node stops at once (1.0.4(3): the 30 ms stepped fade
+            // was the hiss — each gain step is a click), the new note
+            // starts at once on the pair's idle node and masks the cut.
             let slot = activeSlot[key]
             let other = 1 - slot
-            fadeOutKeyNode(key: key, slot: slot)
+            keyNodes[key][slot].stop()
             let node = keyNodes[key][other]
             node.stop()
             node.volume = keyVolume
