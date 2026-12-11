@@ -73,12 +73,6 @@ struct PianoPiPView: View {
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
             }
-            if let next = snap.nextName {
-                Text(verbatim: "\(String(localized: "Next Song"))：\(next)")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
-            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

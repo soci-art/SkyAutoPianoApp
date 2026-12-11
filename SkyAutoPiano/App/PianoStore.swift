@@ -908,7 +908,6 @@ final class PianoStore: ObservableObject {
         var fraction: Double?
         var positionMs: Int?
         var durationMs: Int
-        var nextName: String?
     }
 
     private struct NowPlayingFileEntry: Decodable {
@@ -955,16 +954,6 @@ final class PianoStore: ObservableObject {
             } else if let position, duration > 0 {
                 fraction = min(1, Double(position) / Double(duration))
             }
-            // The engine reports the real next song; fall back to
-            // the list's next entry when the field is absent.
-            let nextName: String? = {
-                if player.nextIndex >= 1, entries.indices.contains(player.nextIndex - 1) {
-                    return entries[player.nextIndex - 1].name
-                }
-                return entryIndex.flatMap { index in
-                    entries.indices.contains(index + 1) ? entries[index + 1].name : nil
-                }
-            }()
             let meta = entryIndex.flatMap { queue.entries.indices.contains($0) ? queue.entries[$0].meta : nil } ?? ""
             return NowPlayingSnapshot(
                 title: player.song.isEmpty ? (entryIndex.map { entries[$0].name } ?? "SkyAutoPiano") : player.song,
@@ -972,8 +961,7 @@ final class PianoStore: ObservableObject {
                 state: player.state,
                 fraction: fraction,
                 positionMs: position,
-                durationMs: duration,
-                nextName: nextName)
+                durationMs: duration)
         default:
             // Idle: the card says so — the title keeps the head of
             // the queue (what would play first); with no queue it
@@ -985,8 +973,7 @@ final class PianoStore: ObservableObject {
                     state: "idle",
                     fraction: nil,
                     positionMs: nil,
-                    durationMs: 0,
-                    nextName: entries.count > 1 ? entries[1].name : nil)
+                    durationMs: 0)
             }
             return NowPlayingSnapshot(
                 title: "SkyAutoPiano",
@@ -994,8 +981,7 @@ final class PianoStore: ObservableObject {
                 state: "idle",
                 fraction: nil,
                 positionMs: nil,
-                durationMs: 0,
-                nextName: nil)
+                durationMs: 0)
         }
     }
 
