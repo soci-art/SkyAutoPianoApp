@@ -117,9 +117,8 @@ final class PreviewStore: ObservableObject {
     nonisolated let audioQueue = DispatchQueue(label: "io.skyautopiano.app.preview-audio")
 
     // Audio: one player pair per key (15 keys × 2 nodes), so
-    // re-striking a key stops that key's old note at once
-    // (1.0.4(3): the short release fade was the hiss — each
-    // gain step is a click) instead of stealing a shared
+    // re-striking a key fades that key's old note out on its
+    // own node (fadeOutKeyNode) instead of stealing a shared
     // voice — dense songs no longer queue 30+ full-volume samples
     // on 24 round-robin players. All pairs feed one submix through
     // a dynamics processor (limiter), then the main mixer.
@@ -831,19 +830,66 @@ final class PreviewStore: ObservableObject {
         for note in notes {
             let key = note.key
             guard key < buffers.count, key < keyNodes.count else { continue }
-            // Re-striking a key cuts that key's old note first: the old
-            // node stops at once (1.0.4(3): the 30 ms stepped fade
-            // was the hiss — each gain step is a click), the new note
-            // starts at once on the pair's idle node and masks the cut.
+            // Re-striking a key ends that key's old note first: the
+            // old node fades out smoothly, timed to reach silence
+            // as the new note attacks (fadeOutKeyNode). The 30 ms
+            // 3-step fade was the hiss (each 33% gain step is a
+            // click); stopping at once (1.0.4(3)) traded it for a
+            // sharper exposed truncation click — measured ~20 dB
+            // above the sample's own attack HF, landing before
+            // the new attack, unmasked.
             let slot = activeSlot[key]
             let other = 1 - slot
-            keyNodes[key][slot].stop()
+            fadeOutKeyNode(key: key, slot: slot, endingAt: note.dueHost)
             let node = keyNodes[key][other]
             node.stop()
             node.volume = keyVolume
             node.scheduleBuffer(buffers[key], at: Self.audioTime(forHostSeconds: note.dueHost), options: [], completionHandler: nil)
             node.play()
             activeSlot[key] = other
+        }
+    }
+
+    /// Smoothly end a re-struck key's old note (1.0.4(4)): 16
+    /// fine gain steps over 10 ms, timed to reach silence at
+    /// the new note's due time, then stop. Each ~6% step is a
+    /// discontinuity ~24 dB below a hard stop's — under the
+    /// sample's own attack HF, so no audible click whether the
+    /// fade ends before the attack or overlaps its first
+    /// milliseconds; the ≤10 ms fading overlap is far less
+    /// energy than the old 30 ms fade's hiss. Steps run on the
+    /// serial audio queue, guarded by the slot bookkeeping: if
+    /// the key is re-struck again mid-fade, this slot is the
+    /// sounding one again and the remaining steps stand down
+    /// (that strike already reset the node's volume).
+    nonisolated private func fadeOutKeyNode(key: Int, slot: Int, endingAt dueHost: Double) {
+        let steps = 16
+        let fadeSeconds = 0.010
+        // dueHost is ±inf when speed == 0 (see audioTime); the
+        // new note then schedules immediately, so end the old
+        // note at once too. The delay is also capped at the
+        // tick's lookahead — a longer computed gap means the
+        // schedule moved, and ending early but smoothly still
+        // beats an exposed hard cut.
+        let gap = dueHost - CACurrentMediaTime()
+        guard gap.isFinite else {
+            keyNodes[key][slot].stop()
+            return
+        }
+        let startDelay = min(0.05, max(0, gap - fadeSeconds))
+        for step in 1 ... steps {
+            let delay = startDelay + fadeSeconds * Double(step) / Double(steps)
+            audioQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, key < self.keyNodes.count,
+                      self.activeSlot[key] != slot else { return }
+                let node = self.keyNodes[key][slot]
+                if step == steps {
+                    node.stop()
+                    node.volume = self.keyVolume
+                } else {
+                    node.volume = self.keyVolume * Float(steps - step) / Float(steps)
+                }
+            }
         }
     }
 
