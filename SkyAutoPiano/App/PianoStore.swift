@@ -838,20 +838,24 @@ final class PianoStore: ObservableObject {
         }
     }
 
-    func addToQueue(id: String) {
-        Task {
-            do {
-                let message = try await callReport("queueadd", input: id)
-                // Adding stays quiet on success (the queue entry row
-                // shows the new count); failures surface as a dialog.
-                if message.contains("没找到") || message.contains("读不出来") {
-                    report = AlertState(title: String(localized: "Play Queue"), message: message)
-                }
-                AppLogLine("Play", "queueadd \(id): \(message)")
-                await refreshQueue()
-            } catch {
-                report = AlertState(String(localized: "Play Queue"), error: error)
+    /// Add to the play queue; returns whether it landed, so
+    /// the library row can confirm on the button itself (the
+    /// + morphs to a checkmark — Grace, 2026-12-14: adding
+    /// used to be silent on success, so the tap read as
+    /// nothing happening). Failures surface as a dialog.
+    func addToQueue(id: String) async -> Bool {
+        do {
+            let message = try await callReport("queueadd", input: id)
+            let failed = message.contains("没找到") || message.contains("读不出来")
+            if failed {
+                report = AlertState(title: String(localized: "Play Queue"), message: message)
             }
+            AppLogLine("Play", "queueadd \(id): \(message)")
+            await refreshQueue()
+            return !failed
+        } catch {
+            report = AlertState(String(localized: "Play Queue"), error: error)
+            return false
         }
     }
 

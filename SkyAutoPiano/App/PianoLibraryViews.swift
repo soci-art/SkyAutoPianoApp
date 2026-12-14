@@ -108,7 +108,24 @@ private struct PianoSongRow: View {
     var isPreviewCurrent: Bool
     var isPreviewPlaying: Bool
     var onPreview: (() -> Void)?
-    let onAdd: () -> Void
+    /// Adds to the play queue; true when it landed, so the
+    /// button can confirm with a checkmark morph.
+    let onAdd: () async -> Bool
+
+    /// Success confirmation on the button itself (Grace,
+    /// 2026-12-14): the + morphs to a checkmark on the ok
+    /// green for a second, then back. Adding used to be
+    /// silent, so the tap read as nothing happening.
+    @State private var justAdded = false
+    @State private var revertTask: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Spring pop for the checkmark confirmation; a plain
+    /// crossfade under Reduce Motion (no scale there either).
+    private var confirmAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15)
+            : .spring(response: 0.32, dampingFraction: 0.55)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -130,14 +147,32 @@ private struct PianoSongRow: View {
             if let previewSource, let onPreview {
                 PianoPreviewButton(source: previewSource, isCurrent: isPreviewCurrent, isPlaying: isPreviewPlaying, onPlay: onPreview)
             }
-            Button(action: onAdd) {
-                Image(systemName: "plus")
+            Button {
+                Task { @MainActor in
+                    guard await onAdd() else { return }
+                    withAnimation(confirmAnimation) {
+                        justAdded = true
+                    }
+                    revertTask?.cancel()
+                    revertTask = Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        guard !Task.isCancelled else { return }
+                        withAnimation(confirmAnimation) {
+                            justAdded = false
+                        }
+                    }
+                }
+            } label: {
+                Image(systemName: justAdded ? "checkmark" : "plus")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 30, height: 30)
-                    .background(StageTheme.amber, in: Circle())
+                    .background(justAdded ? StageTheme.ok : StageTheme.amber, in: Circle())
+                    .scaleEffect(justAdded && !reduceMotion ? 1.12 : 1)
+                    .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(PianoPressButtonStyle(pressedScale: 0.92))
+            .animation(confirmAnimation, value: justAdded)
         }
         .modifier(PianoRowHighlightModifier(active: isPreviewPlaying))
     }
@@ -325,7 +360,7 @@ struct PianoLibraryView: View {
                             isPreviewPlaying: isPreviewPlaying(source: .builtin(entry.i)),
                             onPreview: { preview.preview(builtin: entry.i) }
                         ) {
-                            store.addToQueue(id: "b\(entry.i)")
+                            await store.addToQueue(id: "b\(entry.i)")
                         }
                         .modifier(StageRowStagger(index: index, appeared: appeared))
                         .listRowBackground(Color.clear)
@@ -433,7 +468,7 @@ struct PianoLibraryView: View {
                         isPreviewPlaying: isPreviewPlaying(source: .builtin(row.bid)),
                         onPreview: { PreviewStore.shared.preview(builtin: row.bid) }
                     ) {
-                        store.addToQueue(id: "b\(row.bid)")
+                        await store.addToQueue(id: "b\(row.bid)")
                     }
                     .modifier(StageRowStagger(index: index, appeared: appeared))
                     .listRowBackground(Color.clear)
@@ -480,7 +515,7 @@ struct PianoLibraryView: View {
                         isPreviewPlaying: isPreviewPlaying(source: .mine(entry.id)),
                         onPreview: { PreviewStore.shared.previewMine(id: entry.id) }
                     ) {
-                        store.addToQueue(id: entry.id)
+                        await store.addToQueue(id: entry.id)
                     }
                     .modifier(StageRowStagger(index: index, appeared: appeared))
                     .listRowBackground(Color.clear)
